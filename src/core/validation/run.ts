@@ -1,9 +1,10 @@
 import { mulberry32 } from '@/core/math/prng'
 import { mae, r2, rmse } from '@/core/metrics/regression'
 import { canUseMape, mape, mase } from '@/core/metrics/forecast'
-import type { Predictor } from '@/core/types'
+import type { ForecastPredictor, Predictor } from '@/core/types'
 import type { ForecastCandidate, ModelFamily, RegressionCandidate } from '@/core/models/registry'
 import { familiesFor } from '@/core/models/registry'
+import { fitHoltWithInitialSearch } from '@/core/models/holt'
 import { makeRepeatedFolds } from './kfold'
 import { rollingOrigins } from './rolling'
 
@@ -286,12 +287,17 @@ export function runComparison(config: RunConfig): RunResult {
     const truths: number[] = []
     const indices: number[] = []
     let trainScale: number[] = []
+    /** Holt 只在初始窗口定参，之后固定，避免每个测试点重复网格搜索 */
+    let holtFitter: ((series: number[]) => ForecastPredictor) | null = null
 
     try {
       for (const split of splits) {
         const yTrain = config.y.slice(0, split.trainEnd)
         if (trainScale.length === 0) trainScale = yTrain
-        const model = candidate.fit(yTrain)
+        const model =
+          family.id === 'holt'
+            ? (holtFitter ??= fitHoltWithInitialSearch(yTrain))(yTrain)
+            : candidate.fit(yTrain)
         const value = model.predict()
         predictions.push(value)
         truths.push(config.y[split.testIndex]!)

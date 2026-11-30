@@ -62,3 +62,14 @@ export function fitHoltBest(y: number[]): HoltFit {
     beta: best.beta,
   }
 }
+
+/**
+ * 滚动原点专用：只在初始训练窗口定参一次，之后固定超参。
+ * 避免每个测试点重搜 19×19 网格，也符合方法段落「初始窗口定参后固定」的声明。
+ */
+export function fitHoltWithInitialSearch(
+  initial: number[],
+): (y: number[]) => ForecastPredictor {
+  const { alpha, beta } = fitHoltBest(initial)
+  return (y) => fitHolt(y, alpha, beta)
+}

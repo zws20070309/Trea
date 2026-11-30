@@ -4,7 +4,7 @@ import { fitOls } from '@/core/models/ols'
 import { fitRidge } from '@/core/models/ridge'
 import { fitKnn } from '@/core/models/knn'
 import { fitTree } from '@/core/models/tree'
-import { fitHolt, fitHoltBest } from '@/core/models/holt'
+import { fitHolt, fitHoltBest, fitHoltWithInitialSearch } from '@/core/models/holt'
 import { fitDrift } from '@/core/models/drift'
 import { fitOlsTrend } from '@/core/models/olsTrend'
 import { fitNaive } from '@/core/models/naive'
@@ -79,6 +79,17 @@ describe('时序模型', () => {
     expect(fit.alpha).toBeGreaterThanOrEqual(0.05)
     expect(fit.beta).toBeGreaterThanOrEqual(0.05)
     expect(Number.isFinite(fit.predictor.predict())).toBe(true)
+  })
+
+  it('Holt 在初始窗口定参后固定，不随窗口扩展重搜', () => {
+    const initial = [1, 2, 3, 4, 5, 6, 7, 8]
+    const expanded = [...initial, 20, 1, 18]
+    const fitter = fitHoltWithInitialSearch(initial)
+    const fixed = fitHoltBest(initial)
+    expect(fitter(expanded).predict()).toBeCloseTo(
+      fitHolt(expanded, fixed.alpha, fixed.beta).predict(),
+      10,
+    )
   })
 
   it('Drift 沿首尾连线外推一步', () => {
