@@ -1,0 +1,31 @@
+$ vue-tsc --noEmit && vite build
+[36mvite v8.4.0 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 101 modules transformed.
+✗ Build failed in 269ms
+error during build:
+Build failed with 1 error:
+
+[plugin vite:vue] D:/Desktop/Trea/src/views/ExportView.vue:11:17
+RolldownError: Element is missing end tag.
+SyntaxError: Element is missing end tag.
+    at createCompilerError (D:\Desktop\Trea\node_modules\.pnpm\@vue+compiler-core@3.5.46\node_modules\@vue\compiler-core\dist\compiler-core.cjs.prod.js:1374:17)
+    at emitError (D:\Desktop\Trea\node_modules\.pnpm\@vue+compiler-core@3.5.46\node_modules\@vue\compiler-core\dist\compiler-core.cjs.prod.js:3006:5)
+    at Object.onend (D:\Desktop\Trea\node_modules\.pnpm\@vue+compiler-core@3.5.46\node_modules\@vue\compiler-core\dist\compiler-core.cjs.prod.js:2634:7)
+    at Tokenizer.finish (D:\Desktop\Trea\node_modules\.pnpm\@vue+compiler-core@3.5.46\node_modules\@vue\compiler-core\dist\compiler-core.cjs.prod.js:1246:14)
+    at Tokenizer.parse (D:\Desktop\Trea\node_modules\.pnpm\@vue+compiler-core@3.5.46\node_modules\@vue\compiler-core\dist\compiler-core.cjs.prod.js:1224:10)
+    at Object.baseParse (D:\Desktop\Trea\node_modules\.pnpm\@vue+compiler-core@3.5.46\node_modules\@vue\compiler-core\dist\compiler-core.cjs.prod.js:3038:13)
+    at Object.parse (D:\Desktop\Trea\node_modules\.pnpm\@vue+compiler-dom@3.5.46\node_modules\@vue\compiler-dom\dist\compiler-dom.cjs.prod.js:705:23)
+    at Object.parse$1 [as parse] (D:\Desktop\Trea\node_modules\.pnpm\@vue+compiler-sfc@3.5.46\node_modules\@vue\compiler-sfc\dist\compiler-sfc.cjs.js:1918:24)
+    at createDescriptor (file:///D:/Desktop/Trea/node_modules/.pnpm/@vitejs+plugin-vue@6.0.11_v_a92c65474f2f3e6896bf1ac5d4248e47/node_modules/@vitejs/plugin-vue/dist/index.mjs:50:42)
+    at transformMain (file:///D:/Desktop/Trea/node_modules/.pnpm/@vitejs+plugin-vue@6.0.11_v_a92c65474f2f3e6896bf1ac5d4248e47/node_modules/@vitejs/plugin-vue/dist/index.mjs:1358:33)
+    at aggregateBindingErrorsIntoJsError (file:///D:/Desktop/Trea/node_modules/.pnpm/rolldown@1.3.4/node_modules/rolldown/dist/shared/error-z4CTM_u3.mjs:110:18)
+    at unwrapBindingResult (file:///D:/Desktop/Trea/node_modules/.pnpm/rolldown@1.3.4/node_modules/rolldown/dist/shared/error-z4CTM_u3.mjs:78:128)
+    at #build (file:///D:/Desktop/Trea/node_modules/.pnpm/rolldown@1.3.4/node_modules/rolldown/dist/shared/rolldown-CiTwiklC.mjs:121:26)
+    at async buildEnvironment (file:///D:/Desktop/Trea/node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11_jiti@2.7.0/node_modules/vite/dist/node/chunks/node.js:35414:66)
+    at async Object.build (file:///D:/Desktop/Trea/node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11_jiti@2.7.0/node_modules/vite/dist/node/chunks/node.js:35850:19)
+    at async Object.buildApp (file:///D:/Desktop/Trea/node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11_jiti@2.7.0/node_modules/vite/dist/node/chunks/node.js:35847:153)
+    at async CAC.<anonymous> (file:///D:/Desktop/Trea/node_modules/.pnpm/vite@8.4.0_@types+node@26.6.11_jiti@2.7.0/node_modules/vite/dist/node/cli.js:1032:3) {
+  errors: [Getter/Setter]
+}
+[ELIFECYCLE] Command failed with exit code 1.
