@@ -99,7 +99,7 @@ async function runSensitivity(): Promise<void> {
       description="这是唯一允许下判断的一页。结论只有三种，且必须附上证据：检验名、校正方式、效应大小。"
     />
 
-    <div v-if="run.status === 'running'" class="mt-8 rounded border border-line bg-paper-2 p-6">
+    <div v-if="run.status === 'running'" class="mt-8 rounded border border-line bg-paper-2 p-6" aria-live="polite">
       <p class="text-sm">正在计算：已完成 {{ run.progress.done }} / {{ run.progress.total }} 次拟合</p>
       <div class="mt-3 h-1 w-full overflow-hidden rounded bg-line">
         <div class="h-full bg-brand transition-[width] duration-150" :style="{ width: `${percent}%` }" />

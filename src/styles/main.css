@@ -68,6 +68,12 @@
     border-radius: 3px;
   }
 
+  /* 视觉上隐藏的原生控件（如语气切换单选框）由外层标签承担焦点提示 */
+  label:has(> input.sr-only:focus-visible) {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
