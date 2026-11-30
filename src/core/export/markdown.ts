@@ -1,5 +1,5 @@
 import type { RunResult } from '@/core/validation/run'
-import type { Verdict } from '@/core/verdict/decide'
+import { combinationReference, type Verdict } from '@/core/verdict/decide'
 import type { Reason } from '@/core/verdict/reasons'
 
 export type Tone = 'strict' | 'concise' | 'plain'
@@ -105,6 +105,12 @@ export function renderMarkdown(
       `| ${model.familyLabel} | ${model.candidateLabel} | ${num(model.summary.rmse)} | ${num(model.summary.mae)} | ${num(model.summary.r2)} | ${num(model.loss)} | ${model.params} |`,
     )
   }
+  const combo = combinationReference(result)
+  if (combo) {
+    lines.push(
+      `| 等权组合（参考） | 不参与判定 | ${num(combo.rmse)} | ${num(combo.mae)} | — | ${num(combo.loss)} | — |`,
+    )
+  }
   lines.push('')
   lines.push('> 等权组合为参考行，不参与判定。')
   lines.push('')
@@ -139,7 +145,7 @@ export function renderMarkdown(
   lines.push('2. **嵌套模型**：Naive 与 Drift 等嵌套比较下，Diebold-Mariano 检验偏保守，结果仅供参考。')
   lines.push('3. **独立同分布假设**：解释模式默认样本独立；分组或重复测量数据不适用随机 K 折。')
   lines.push('4. **时序定参**：Holt 的超参在初始窗口定参后固定，可能略微低估其自适应能力。')
-  lines.push('5. **复现边界**：`evaluate.py` 只从 `predictions.csv` 重算指标，不重跑模型。')
+  lines.push('5. **复现边界**：`evaluate.py` 只从 `predictions.csv` 重算导出折（repeat=0, fold=0）的描述性指标，不重跑模型。')
   lines.push('')
   return lines.join('\n')
 }
@@ -161,6 +167,12 @@ export function renderLatex(result: RunResult): string {
   for (const model of result.models) {
     lines.push(
       `    ${escapeLatex(model.familyLabel)} & ${num(model.summary.rmse)} & ${num(model.summary.mae)} & ${num(model.summary.r2)} & ${num(model.loss)} \\\\`,
+    )
+  }
+  const combo = combinationReference(result)
+  if (combo) {
+    lines.push(
+      `    ${escapeLatex('等权组合（参考）')} & ${num(combo.rmse)} & ${num(combo.mae)} & -- & ${num(combo.loss)} \\\\`,
     )
   }
   lines.push('    \\bottomrule')
@@ -187,7 +199,7 @@ export function renderMethods(result: RunResult, verdict: Verdict): string {
       result.mode === 'regression'
         ? `共 ${result.repetitions} 次重复、每次 ${result.folds} 折，超参数在训练折内部通过内层交叉验证选择，测试折不参与任何统计量计算`
         : '训练集占比 70%，扩展窗口逐点向前推进，每次只预测下一个观测值'
-    }。以 ${result.mainMetric.toUpperCase()} 作为主指标，先在每一折上计算，再对各折取均值（mean of fold metrics），不做样本池化。模型间差异采用${test}，并对全部两两比较使用 Holm-Bonferroni 方法校正（显著性水平 α=${verdict.alpha}）。当最优模型相对次优的相对改善小于实用等价阈值 δ=${Math.round(verdict.delta * 100)}% 时，判为实用等价；校正后仍无法区分的候选构成可信集合。全部计算在浏览器本地完成，随机种子为 ${result.seed}，可通过复现包重算全部指标。`,
+    }。以 ${result.mainMetric.toUpperCase()} 作为主指标，先在每一折上计算，再对各折取均值（mean of fold metrics），不做样本池化。模型间差异采用${test}，并对全部两两比较使用 Holm-Bonferroni 方法校正（显著性水平 α=${verdict.alpha}）。当最优模型相对次优的相对改善小于实用等价阈值 δ=${Math.round(verdict.delta * 100)}% 时，判为实用等价；校正后仍无法区分的候选构成可信集合。全部计算在浏览器本地完成，随机种子为 ${result.seed}，可通过复现包重算导出折（repeat=0, fold=0）的描述性指标。`,
     '',
     '需要声明的局限：最优模型由同一批折选出，存在轻微选择偏差；嵌套模型之间 Diebold-Mariano 检验偏保守；解释模式假设样本独立，分组或重复测量数据不适用随机 K 折；时序模型超参在初始窗口定参后固定。',
     '',

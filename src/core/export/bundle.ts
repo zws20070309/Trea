@@ -28,19 +28,24 @@ export function buildBundle(
     protocol:
       result.mode === 'regression'
         ? { repetitions: result.repetitions, folds: result.folds }
-        : { train_ratio: 0.7 },
+        : { train_ratio: 0.7, rolling_origin: true, one_step: true },
     alpha: verdict.alpha,
     delta: verdict.delta,
     seed: result.seed,
-    recompute_scope: 'fold=1',
+    recompute_scope: 'repeat=0,fold=0',
     verdict: verdict.state,
     credible_set: verdict.credibleIds,
+    excluded_set: verdict.excludedIds,
+    effect: verdict.effect,
+    consistency: verdict.consistency,
     families: result.models.map((model) => ({
       id: model.familyId,
       label: model.familyLabel,
       candidate: model.candidateLabel,
       params: model.params,
     })),
+    pairwise: verdict.pairwise,
+    reasons: reasons.map((reason) => ({ id: reason.id, title: reason.title, detail: reason.detail })),
   }
 
   const predictionLines = ['row_id,model,y_true,y_pred']

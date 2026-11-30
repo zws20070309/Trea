@@ -56,7 +56,7 @@ describe('复现包', () => {
     )
   })
 
-  it('结果表含结论与两两检验', () => {
+  it('结果表含结论、两两检验与组合参考行', () => {
     const { files } = fixture()
     const markdown = files.find((file) => file.name === 'metrics.md')!.content
     expect(markdown).toContain('## 结论')
@@ -64,6 +64,19 @@ describe('复现包', () => {
     expect(markdown).toContain('## 两两检验')
     expect(markdown).toContain('mean_of_fold_metrics')
     expect(markdown).toContain('## 局限性')
+    expect(markdown).toContain('等权组合（参考）')
+    expect(markdown).toContain('repeat=0, fold=0')
+    expect(markdown).not.toContain('重算全部指标')
+  })
+
+  it('manifest 记录复现范围与判定证据', () => {
+    const { files } = fixture()
+    const manifest = JSON.parse(
+      files.find((file) => file.name === 'manifest.json')!.content,
+    ) as { recompute_scope: string; pairwise: unknown[]; reasons: unknown[] }
+    expect(manifest.recompute_scope).toBe('repeat=0,fold=0')
+    expect(manifest.pairwise.length).toBeGreaterThan(0)
+    expect(Array.isArray(manifest.reasons)).toBe(true)
   })
 
   it('预测行数与导出块匹配', () => {
