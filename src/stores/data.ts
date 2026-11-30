@@ -5,6 +5,7 @@ import { parseCsv } from '@/core/io/csv'
 import { decodeCsvBytes } from '@/core/io/encoding'
 import { profileDataset } from '@/core/io/profile'
 import { samples } from '@/data/samples'
+import { useRunStore } from './run'
 
 export const MAX_ROWS = 20000
 export const MAX_COLS = 30
@@ -65,6 +66,7 @@ export const useDataStore = defineStore('data', () => {
     const next = profileDataset(parsed, { name, encoding })
     dataset.value = next
     resetSelection(next)
+    useRunStore().invalidate()
   }
 
   function loadText(text: string, name = '粘贴的数据'): void {
@@ -92,11 +94,13 @@ export const useDataStore = defineStore('data', () => {
     features.value = []
     timeColumn.value = null
     error.value = null
+    useRunStore().invalidate()
   }
 
   function setTarget(name: string | null): void {
     target.value = name
     features.value = features.value.filter((feature) => feature !== name)
+    useRunStore().invalidate()
   }
 
   function toggleFeature(name: string): void {
@@ -104,10 +108,12 @@ export const useDataStore = defineStore('data', () => {
     features.value = features.value.includes(name)
       ? features.value.filter((feature) => feature !== name)
       : [...features.value, name]
+    useRunStore().invalidate()
   }
 
   function setTimeColumn(name: string | null): void {
     timeColumn.value = name
+    useRunStore().invalidate()
   }
 
   return {
