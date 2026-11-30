@@ -71,5 +71,6 @@ pnpm build:single
 - 响应式：375 / 768 / 1024 / 1440 四档 `document.scrollWidth === innerWidth`；375px 下步骤条与表格在各自容器内横向滚动。
 - 线上移动视口：Chrome 移动仿真 375×812 打开线上地址，`scrollWidth = 375`，三份示例可见，页面已不含「M0 骨架」。
 - 键盘：数据页 Tab 顺序覆盖「换一份数据 → 数据画像滚动区 → 目标列/时间列 → 数据预览滚动区 → 下一步」，宽表格滚动容器可聚焦；结论页排行榜与两两检验滚动区同样可聚焦。
-- 线上导出：数据指纹（SHA-256）`d1be4475eb21add7f2dba334062459c67cb9c008fd5af914746cc7f37c238f5f`，与本地内置月度销量一致。
-- 部署：Site `37mxh1655a5c844nl1s`，最新成功 Deployment `dep_6b0da661a1ffddb60e8279d6`，静态资源 250,574 B。
+- 线上导出：月度销量指纹（SHA-256）`d1be4475eb21add7f2dba334062459c67cb9c008fd5af914746cc7f37c238f5f`；租金指纹 `2bcba7cdde331efc337e39d38d833fad9e4c490a810f722f7042feaade59e709`，均与本地一致。
+- 线上风险诊断：租金示例结论页显示「2 条诊断，其中 1 条高风险」，徽章为「高风险 R6 共线性」「中风险 R7 强影响点」。
+- 部署：Site `37mxh1655a5c844nl1s`，最新成功 Deployment `dep_6b0da77e5b728ad4f2a1f0be`，静态资源 252,502 B。
