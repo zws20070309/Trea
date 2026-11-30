@@ -42,3 +42,12 @@ export interface ParsedCsv {
   rows: string[][]
   delimiter: string
 }
+
+export interface Predictor {
+  predict(row: number[]): number
+}
+
+export interface ForecastPredictor {
+  /** 一步向前预测 */
+  predict(): number
+}
