@@ -31,6 +31,10 @@ dist-single/
 # 测试覆盖率
 coverage/
 
+# 部署与截图缓存
+.trae-html-share-packages/
+.screenshots/
+
 # 计划与过程文档：仅白名单 documents 入库
 .trae/*
 !.trae/documents/
