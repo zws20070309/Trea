@@ -15,7 +15,7 @@ const store = useDataStore()
       <label class="block">
         <span class="text-sm text-ink">目标列</span>
         <select
-          class="mt-1.5 w-full rounded border border-line-strong bg-paper px-3 py-2 text-sm"
+          class="mt-1.5 min-h-11 w-full rounded border border-line-strong bg-paper px-3 py-2 text-sm"
           :value="store.target ?? ''"
           @change="store.setTarget(($event.target as HTMLSelectElement).value || null)"
         >
@@ -28,7 +28,7 @@ const store = useDataStore()
       <label class="block">
         <span class="text-sm text-ink">时间列（可选）</span>
         <select
-          class="mt-1.5 w-full rounded border border-line-strong bg-paper px-3 py-2 text-sm"
+          class="mt-1.5 min-h-11 w-full rounded border border-line-strong bg-paper px-3 py-2 text-sm"
           :value="store.timeColumn ?? ''"
           @change="store.setTimeColumn(($event.target as HTMLSelectElement).value || null)"
         >

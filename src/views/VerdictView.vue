@@ -233,7 +233,7 @@ async function runSensitivity(): Promise<void> {
           </span>
           <button
             type="button"
-            class="ml-auto text-xs text-brand hover:underline"
+            class="ml-auto inline-flex min-h-11 items-center px-2 text-xs text-brand hover:underline"
             @click="scrollToReasons"
           >
             查看为什么
@@ -441,7 +441,7 @@ async function runSensitivity(): Promise<void> {
           <h2 id="sensitivity-title" class="text-base font-semibold tracking-tight">假设一变，结论还成立吗</h2>
           <button
             type="button"
-            class="rounded border border-line-strong px-4 py-2 text-sm transition-colors duration-150 hover:bg-paper-2 disabled:cursor-not-allowed disabled:opacity-40"
+            class="inline-flex min-h-11 items-center rounded border border-line-strong px-4 py-2 text-sm transition-colors duration-150 hover:bg-paper-2 disabled:cursor-not-allowed disabled:opacity-40"
             :disabled="run.sensitivityStatus === 'running'"
             @click="runSensitivity"
           >
@@ -530,7 +530,7 @@ async function runSensitivity(): Promise<void> {
       </section>
 
       <div class="mt-10 flex flex-wrap items-center gap-4 border-t border-line pt-5">
-        <RouterLink to="/export" class="rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover">
+        <RouterLink to="/export" class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover">
           下一步：导出
         </RouterLink>
         <RouterLink to="/models" class="text-sm text-brand hover:underline">换个候选再跑一次</RouterLink>

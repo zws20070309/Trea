@@ -62,6 +62,18 @@
     font-feature-settings: 'tnum' 1;
   }
 
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  a,
+  button,
+  select,
+  input {
+    touch-action: manipulation;
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-brand);
     outline-offset: 2px;

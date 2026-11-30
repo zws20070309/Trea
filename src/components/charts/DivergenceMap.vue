@@ -366,7 +366,7 @@ function pick(event: MouseEvent): void {
         <div class="flex gap-2">
           <button
             type="button"
-            class="rounded border border-line-strong px-2.5 py-1 text-xs transition-colors duration-150 hover:bg-paper-3 disabled:cursor-not-allowed disabled:opacity-40"
+            class="inline-flex min-h-11 items-center rounded border border-line-strong px-2.5 py-1 text-xs transition-colors duration-150 hover:bg-paper-3 disabled:cursor-not-allowed disabled:opacity-40"
             :disabled="!canPrev"
             @click="move(-1)"
           >
@@ -374,7 +374,7 @@ function pick(event: MouseEvent): void {
           </button>
           <button
             type="button"
-            class="rounded border border-line-strong px-2.5 py-1 text-xs transition-colors duration-150 hover:bg-paper-3 disabled:cursor-not-allowed disabled:opacity-40"
+            class="inline-flex min-h-11 items-center rounded border border-line-strong px-2.5 py-1 text-xs transition-colors duration-150 hover:bg-paper-3 disabled:cursor-not-allowed disabled:opacity-40"
             :disabled="!canNext"
             @click="move(1)"
           >

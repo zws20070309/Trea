@@ -117,7 +117,7 @@ function downloadFile(name: string): void {
               { value: 'plain', label: '口语' },
             ]"
             :key="option.value"
-            class="cursor-pointer rounded border px-3 py-1.5 text-xs transition-colors duration-150"
+            class="inline-flex min-h-11 cursor-pointer items-center rounded border px-3 py-1.5 text-xs transition-colors duration-150"
             :class="tone === option.value ? 'border-brand bg-brand-soft text-brand' : 'border-line text-ink-muted'"
           >
             <input v-model="tone" type="radio" :value="option.value" class="sr-only" />
@@ -145,21 +145,21 @@ function downloadFile(name: string): void {
           <div class="grid gap-2">
             <button
               type="button"
-              class="cursor-pointer rounded border border-line-strong px-4 py-2 text-left text-sm transition-colors duration-150 hover:bg-paper-2"
+              class="inline-flex min-h-11 cursor-pointer items-center rounded border border-line-strong px-4 py-2 text-left text-sm transition-colors duration-150 hover:bg-paper-2"
               @click="downloadFile('metrics.md')"
             >
               结果表 Markdown
             </button>
             <button
               type="button"
-              class="cursor-pointer rounded border border-line-strong px-4 py-2 text-left text-sm transition-colors duration-150 hover:bg-paper-2"
+              class="inline-flex min-h-11 cursor-pointer items-center rounded border border-line-strong px-4 py-2 text-left text-sm transition-colors duration-150 hover:bg-paper-2"
               @click="downloadFile('metrics.tex')"
             >
               LaTeX 表格（booktabs）
             </button>
             <button
               type="button"
-              class="cursor-pointer rounded border border-line-strong px-4 py-2 text-left text-sm transition-colors duration-150 hover:bg-paper-2"
+              class="inline-flex min-h-11 cursor-pointer items-center rounded border border-line-strong px-4 py-2 text-left text-sm transition-colors duration-150 hover:bg-paper-2"
               @click="downloadFile('methods.md')"
             >
               方法段落

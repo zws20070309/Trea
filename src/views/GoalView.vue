@@ -129,12 +129,12 @@ function onSeedChange(event: Event): void {
               min="0"
               max="2147483647"
               step="1"
-              class="num w-36 rounded border border-line-strong bg-paper px-2 py-1 text-xs"
+              class="num min-h-11 w-36 rounded border border-line-strong bg-paper px-2 py-1 text-xs"
               @change="onSeedChange"
             />
             <button
               type="button"
-              class="text-xs text-brand hover:underline"
+              class="inline-flex min-h-11 items-center px-2 text-xs text-brand hover:underline"
               @click="settings.resetSeed()"
             >
               换一个
@@ -150,7 +150,7 @@ function onSeedChange(event: Event): void {
         <RouterLink
           v-if="prepared"
           to="/models"
-          class="inline-block rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
+          class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
         >
           下一步：选模型
         </RouterLink>

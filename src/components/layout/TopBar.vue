@@ -1,7 +1,7 @@
 <template>
   <header class="border-b border-line bg-paper">
     <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-3 sm:px-8">
-      <RouterLink to="/" class="flex items-center gap-2.5">
+      <RouterLink to="/" class="flex min-h-11 items-center gap-2.5">
         <svg
           class="h-6 w-6 text-brand"
           viewBox="0 0 24 24"

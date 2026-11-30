@@ -24,7 +24,7 @@ const activePath = computed(() => {
         <RouterLink
           :to="step.path"
           :aria-current="activePath === step.path ? 'page' : undefined"
-          class="flex items-center gap-2.5 rounded px-2.5 py-2 text-sm whitespace-nowrap transition-colors duration-150"
+          class="flex min-h-11 items-center gap-2.5 rounded px-2.5 py-2 text-sm whitespace-nowrap transition-colors duration-150"
           :class="
             activePath === step.path
               ? 'bg-brand-soft font-medium text-brand'

@@ -37,7 +37,7 @@ function onDrop(event: DragEvent): void {
     <p class="text-sm text-ink">把 CSV 拖到这里，或者</p>
     <button
       type="button"
-      class="mt-3 inline-block cursor-pointer rounded bg-brand px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
+      class="mt-3 inline-flex min-h-11 cursor-pointer items-center rounded bg-brand px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
       @click="input?.click()"
     >
       选择文件

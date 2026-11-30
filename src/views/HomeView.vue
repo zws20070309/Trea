@@ -68,13 +68,13 @@ function startSample(id: string): void {
       <div class="mt-7 flex flex-wrap items-center gap-3">
         <RouterLink
           to="/data"
-          class="rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
+          class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
         >
           开始：导入数据
         </RouterLink>
         <button
           type="button"
-          class="rounded border border-line-strong px-5 py-2.5 text-sm text-ink transition-colors duration-150 hover:bg-paper-2"
+          class="inline-flex min-h-11 items-center justify-center rounded border border-line-strong px-5 py-2.5 text-sm text-ink transition-colors duration-150 hover:bg-paper-2"
           @click="scrollToAssumptions"
         >
           先看三个模型的假设
