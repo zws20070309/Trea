@@ -34,7 +34,7 @@ const highlights = [
   },
   {
     title: '假设一变，结论还成立吗',
-    text: '切换训练比例与离群点处理，看结论翻不翻转——这就是灵敏度分析。',
+    text: '切换损失函数与离群点处理，看结论翻不翻转——这就是灵敏度分析。',
   },
 ]
 </script>
@@ -103,7 +103,7 @@ const highlights = [
     </section>
 
     <p class="mt-12 border-t border-line pt-5 text-xs text-ink-subtle">
-      当前为 M0 骨架：页面结构与设计令牌已就位，数据层与计算内核将在后续里程碑接入。
+      v0.1.0：数据、模型、判定、导出全链路可用。内置三份示例数据，全部计算在本机完成，不上传任何数据。
     </p>
   </div>
 </template>
