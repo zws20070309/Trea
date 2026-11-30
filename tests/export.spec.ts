@@ -1,0 +1,102 @@
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { buildBundle, bundleToZip } from '@/core/export/bundle'
+import { runComparison } from '@/core/validation/run'
+import { decide } from '@/core/verdict/decide'
+import { buildReasons } from '@/core/verdict/reasons'
+
+function fixture() {
+  const x: number[][] = []
+  const y: number[] = []
+  for (let i = 0; i < 60; i++) {
+    x.push([i, Math.sin(i)])
+    y.push(2 + 3 * i + 0.4 * Math.sin(i * 1.7))
+  }
+
+  const result = runComparison({
+    mode: 'regression',
+    x,
+    y,
+    familyIds: ['ols', 'tree'],
+    repetitions: 2,
+    folds: 5,
+    seed: 99,
+    mainMetric: 'rmse',
+  })
+  const verdict = decide(result)
+  const reasons = buildReasons({ result, verdict, x, y })
+  const files = buildBundle(result, verdict, reasons, {
+    datasetName: '单元测试数据',
+    createdAt: '2026-11-30T00:00:00.000Z',
+    software: '白箱 test',
+  })
+  return { result, verdict, files }
+}
+
+const pythonAvailable = spawnSync('python', ['--version']).status === 0
+
+describe('复现包', () => {
+  it('包含全部必需文件', () => {
+    const { files } = fixture()
+    const names = files.map((file) => file.name).sort()
+    expect(names).toEqual(
+      [
+        'README.txt',
+        'evaluate.py',
+        'fold_metrics.csv',
+        'manifest.json',
+        'methods.md',
+        'metrics.md',
+        'metrics.tex',
+        'predictions.csv',
+      ].sort(),
+    )
+  })
+
+  it('结果表含结论与两两检验', () => {
+    const { files } = fixture()
+    const markdown = files.find((file) => file.name === 'metrics.md')!.content
+    expect(markdown).toContain('## 结论')
+    expect(markdown).toContain('## 结果表')
+    expect(markdown).toContain('## 两两检验')
+    expect(markdown).toContain('mean_of_fold_metrics')
+    expect(markdown).toContain('## 局限性')
+  })
+
+  it('预测行数与导出块匹配', () => {
+    const { result, files } = fixture()
+    const csv = files.find((file) => file.name === 'predictions.csv')!.content
+    const rows = csv.trim().split('\n').slice(1)
+    expect(rows).toHaveLength(result.exportBlock!.indices.length * result.models.length)
+  })
+
+  it('zip 以 PK 魔数开头且含中央目录', async () => {
+    const { files } = fixture()
+    const blob = bundleToZip(files)
+    const bytes = new Uint8Array(await blob.arrayBuffer())
+    expect(Array.from(bytes.slice(0, 4))).toEqual([0x50, 0x4b, 0x03, 0x04])
+    const text = new TextDecoder().decode(bytes.slice(-22))
+    expect(text.includes('PK')).toBe(true)
+  })
+})
+
+describe('Python 交叉复算', () => {
+  it.skipIf(!pythonAvailable)('evaluate.py 与导出指标在 1e-9 内一致', () => {
+    const { files } = fixture()
+    const dir = mkdtempSync(join(tmpdir(), 'whitebox-parity-'))
+    try {
+      for (const file of files) {
+        writeFileSync(join(dir, file.name), file.content, 'utf8')
+      }
+      const run = spawnSync('python', ['evaluate.py'], { cwd: dir, encoding: 'utf8' })
+      const output = `${run.stdout ?? ''}${run.stderr ?? ''}`
+      expect(run.status, output).toBe(0)
+      expect(output).toContain('通过')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
