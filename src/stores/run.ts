@@ -42,6 +42,7 @@ export const useRunStore = defineStore('run', () => {
   const combination = ref<CombinationReference | null>(null)
   const sensitivity = ref<SensitivityCell[] | null>(null)
   const sensitivityStatus = ref<'idle' | 'running' | 'done'>('idle')
+  const sensitivityError = ref<string | null>(null)
   const snapshot = ref<RunSnapshot | null>(null)
   const error = ref<string | null>(null)
   const stale = ref(false)
@@ -70,6 +71,7 @@ export const useRunStore = defineStore('run', () => {
     combination.value = null
     sensitivity.value = null
     sensitivityStatus.value = 'idle'
+    sensitivityError.value = null
     snapshot.value = null
     error.value = null
     stale.value = false
@@ -139,6 +141,7 @@ export const useRunStore = defineStore('run', () => {
   async function analyseSensitivity(input: RunInput, delta = DELTA, alpha = ALPHA): Promise<void> {
     if (sensitivityStatus.value === 'running') return
     sensitivityStatus.value = 'running'
+    sensitivityError.value = null
 
     return new Promise<void>((resolve) => {
       const current = getWorker()
@@ -148,18 +151,19 @@ export const useRunStore = defineStore('run', () => {
         if (data.type === 'sensitivity') {
           sensitivity.value = data.cells
           sensitivityStatus.value = 'done'
+          sensitivityError.value = null
           resolve()
           return
         }
         if (data.type === 'error') {
-          error.value = data.message
+          sensitivityError.value = data.message
           sensitivityStatus.value = 'idle'
           resolve()
         }
       }
 
       current.onerror = (event: ErrorEvent) => {
-        error.value = event.message || '灵敏度计算线程出错'
+        sensitivityError.value = event.message || '灵敏度计算线程出错'
         sensitivityStatus.value = 'idle'
         resolve()
       }
@@ -188,6 +192,7 @@ export const useRunStore = defineStore('run', () => {
     combination,
     sensitivity,
     sensitivityStatus,
+    sensitivityError,
     snapshot,
     error,
     stale,

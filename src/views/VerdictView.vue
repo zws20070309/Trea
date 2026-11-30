@@ -218,7 +218,12 @@ async function runSensitivity(): Promise<void> {
         <p class="mt-1 text-xs text-ink-subtle">
           按主指标 {{ run.result.mainMetric.toUpperCase() }} 的折均值排序；聚合口径为「先算每折，再对折取均值」。
         </p>
-        <div class="mt-3 overflow-x-auto rounded border border-line">
+        <div
+          class="mt-3 overflow-x-auto rounded border border-line"
+          tabindex="0"
+          role="region"
+          aria-label="模型排行榜（可横向滚动）"
+        >
           <table class="w-full border-collapse text-sm">
             <caption class="sr-only">模型排行榜</caption>
             <thead class="bg-paper-3">
@@ -280,7 +285,12 @@ async function runSensitivity(): Promise<void> {
         <p class="mt-1 text-xs text-ink-subtle">
           以最优模型为基准，{{ run.result.mode === 'regression' ? 'Nadeau-Bengio 校正重采样 t 检验' : 'Diebold-Mariano 检验（Newey-West 方差）' }}，再做 Holm 校正。
         </p>
-        <div class="mt-3 overflow-x-auto rounded border border-line">
+        <div
+          class="mt-3 overflow-x-auto rounded border border-line"
+          tabindex="0"
+          role="region"
+          aria-label="两两检验表（可横向滚动）"
+        >
           <table class="w-full border-collapse text-sm">
             <caption class="sr-only">与最优模型的配对检验</caption>
             <thead class="bg-paper-3">
@@ -380,6 +390,10 @@ async function runSensitivity(): Promise<void> {
           简化协议（单次 5 折），只判断方向。2×2：是否剔除 |z|&gt;3 离群点 × 主指标 RMSE / MAE。
         </p>
 
+        <p v-if="run.sensitivityError" role="alert" class="mt-3 text-xs text-danger">
+          灵敏度计算失败：{{ run.sensitivityError }}。可以再点一次重试。
+        </p>
+
         <div
           v-if="sensitivityShift.changed"
           role="status"
@@ -394,7 +408,13 @@ async function runSensitivity(): Promise<void> {
           样本量不足以完成 2×2 灵敏度（每格至少需要 12 行），本次跳过。
         </p>
 
-        <div v-if="run.sensitivity && run.sensitivity.length > 0" class="mt-4 overflow-x-auto rounded border border-line">
+        <div
+          v-if="run.sensitivity && run.sensitivity.length > 0"
+          class="mt-4 overflow-x-auto rounded border border-line"
+          tabindex="0"
+          role="region"
+          aria-label="假设灵敏度表（可横向滚动）"
+        >
           <table class="w-full border-collapse text-sm">
             <caption class="sr-only">假设灵敏度 2×2 网格</caption>
             <thead class="bg-paper-3">

@@ -17,7 +17,12 @@ const truncated = computed(() => props.dataset.rows.length > rows.value.length)
       </p>
     </div>
 
-    <div class="mt-3 max-h-96 overflow-auto rounded border border-line">
+    <div
+      class="mt-3 max-h-96 overflow-auto rounded border border-line"
+      tabindex="0"
+      role="region"
+      aria-label="数据预览表（可横向与纵向滚动）"
+    >
       <table class="w-full border-collapse text-[13px]">
         <caption class="sr-only">数据前 {{ rows.length }} 行预览</caption>
         <thead class="sticky top-0 bg-paper-3">

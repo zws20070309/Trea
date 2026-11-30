@@ -51,7 +51,12 @@ function range(column: Dataset['columns'][number]): string {
       <span v-if="dataset.duplicateRows > 0">已去除 {{ dataset.duplicateRows }} 行完全重复（保留首次出现）。</span>
     </p>
 
-    <div class="mt-3 overflow-x-auto rounded border border-line">
+    <div
+      class="mt-3 overflow-x-auto rounded border border-line"
+      tabindex="0"
+      role="region"
+      aria-label="数据画像表（可横向滚动）"
+    >
       <table class="w-full border-collapse text-sm">
         <caption class="sr-only">列类型、缺失与取值范围</caption>
         <thead class="bg-paper-3">
