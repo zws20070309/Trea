@@ -1,5 +1,15 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import StageHeader from '@/components/layout/StageHeader.vue'
+import CsvDropzone from '@/components/data/CsvDropzone.vue'
+import ProfilePanel from '@/components/data/ProfilePanel.vue'
+import ColumnPicker from '@/components/data/ColumnPicker.vue'
+import DataTable from '@/components/data/DataTable.vue'
+import { useDataStore } from '@/stores/data'
+import { samples } from '@/data/samples'
+
+const store = useDataStore()
+const dataset = computed(() => store.dataset)
 </script>
 
 <template>
@@ -7,20 +17,84 @@ import StageHeader from '@/components/layout/StageHeader.vue'
     <StageHeader
       :step="1"
       title="数据"
-      description="导入 CSV 或载入内置示例，确认每一列的类型、缺失情况与异常值。工具不会替你补齐缺失，也不会静默抽样。"
+      description="导入 CSV 或载入内置示例，确认每一列的类型、缺失情况与异常值。工具不会补齐缺失，也不会静默抽样。"
     />
 
     <div
-      class="mt-8 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-14 text-center"
+      v-if="store.error"
+      role="alert"
+      class="mt-5 rounded border border-danger/40 bg-[#fdf2f2] px-4 py-3 text-sm text-danger"
     >
-      <p class="text-sm text-ink-muted">数据层将在 M1 接入</p>
-      <p class="mt-2 text-xs text-ink-subtle">
-        CSV 编码探测（UTF-8 / GBK）· 分隔符识别 · 列类型推断 · 缺失与重复统计
-      </p>
+      {{ store.error }}
     </div>
 
-    <RouterLink to="/" class="mt-6 inline-block text-sm text-brand hover:underline">
-      返回开始
-    </RouterLink>
+    <div v-if="dataset" class="mt-5">
+      <div
+        class="flex flex-wrap items-center justify-between gap-3 rounded border border-line bg-paper-2 px-4 py-3"
+      >
+        <p class="text-sm">
+          <span class="font-medium">{{ dataset.name }}</span>
+          <span class="num ml-2 text-xs text-ink-subtle">
+            {{ dataset.rowCount }} 行 × {{ dataset.headers.length }} 列
+          </span>
+        </p>
+        <button
+          type="button"
+          class="text-sm text-brand hover:underline"
+          @click="store.clear()"
+        >
+          换一份数据
+        </button>
+      </div>
+
+      <div class="mt-8 space-y-9">
+        <ProfilePanel :dataset="dataset" />
+        <ColumnPicker />
+        <DataTable :dataset="dataset" />
+      </div>
+
+      <div class="mt-9 flex flex-wrap items-center gap-3 border-t border-line pt-5">
+        <RouterLink
+          v-if="store.ready"
+          to="/goal"
+          class="rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1a388f]"
+        >
+          下一步：选目标
+        </RouterLink>
+        <button
+          v-else
+          type="button"
+          disabled
+          class="cursor-not-allowed rounded bg-brand px-5 py-2.5 text-sm font-medium text-white opacity-40"
+        >
+          下一步：选目标
+        </button>
+        <p v-if="!store.ready" class="text-xs text-ink-subtle">
+          请先选定目标列与至少一个特征列。
+        </p>
+      </div>
+    </div>
+
+    <div v-else class="mt-8">
+      <h2 class="text-base font-semibold tracking-tight">先用内置示例试一次</h2>
+      <div class="mt-3 grid gap-3 sm:grid-cols-3">
+        <button
+          v-for="sample in samples"
+          :key="sample.id"
+          type="button"
+          class="cursor-pointer rounded border border-line bg-paper p-4 text-left transition-colors duration-150 hover:border-brand hover:bg-brand-soft"
+          @click="store.loadSample(sample.id)"
+        >
+          <span class="block text-sm font-medium text-ink">{{ sample.name }}</span>
+          <span class="mt-1 block text-xs leading-relaxed text-ink-muted">
+            {{ sample.description }}
+          </span>
+        </button>
+      </div>
+
+      <div class="mt-6">
+        <CsvDropzone />
+      </div>
+    </div>
   </section>
 </template>
