@@ -6,7 +6,7 @@
 
 参赛赛道：TRAE AI 全国大学生创造力大赛 · 学习科研。
 
-在线体验：https://37mxh1655a5c844nl1s.traesite.cn （无需登录）
+在线体验：https://37mxh1655a5c844nl1s.traesite.cn （无需登录；2026-12-01 已重新部署并实测全流程）
 
 ## 现在能做什么
 
