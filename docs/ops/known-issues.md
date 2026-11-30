@@ -65,5 +65,6 @@ pnpm build:single
 - 线上全流程：`https://37mxh1655a5c844nl1s.traesite.cn` 载入「月度销量（时序）」→ 目标 → 模型 → 结论，得到「无法区分 Drift、Naive；可排除 Mean」；刷新 `#/verdict` 无 404，控制台 0 error。
 - 单文件：`pnpm build:single` 后通过 `file://` 打开，示例载入、目标、模型、运行、结论与分歧地图全部可用（内联 Worker 生效）。
 - 响应式：375 / 768 / 1024 / 1440 四档 `document.scrollWidth === innerWidth`；375px 下步骤条与表格在各自容器内横向滚动。
+- 线上移动视口：Chrome 移动仿真 375×812 打开线上地址，`scrollWidth = 375`，三份示例可见，页面已不含「M0 骨架」。
 - 控制台：上述本地与线上流程均未见 warning / error。
 - 部署：Site `37mxh1655a5c844nl1s`，成功 Deployment `dep_6b0da509f9a375a1ff6651a4`，静态资源 249,101 B。
