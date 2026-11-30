@@ -21,6 +21,9 @@ const models = computed(() =>
   [...(run.result?.models ?? [])].filter((model) => Number.isFinite(model.loss)),
 )
 const bestId = computed(() => run.verdict?.bestFamilyId ?? '')
+const featureNames = computed(() =>
+  prepared.value?.mode === 'regression' ? data.selectedFeatures : [],
+)
 
 const badgeClass = computed(() => {
   switch (run.verdict?.state) {
@@ -204,6 +207,8 @@ async function runSensitivity(): Promise<void> {
           <DivergenceMap
             :samples="run.result.samplePredictions"
             :models="models.map((model) => ({ id: model.familyId, label: model.familyLabel }))"
+            :feature-names="featureNames"
+            :feature-rows="prepared?.x ?? []"
           />
         </div>
       </section>
