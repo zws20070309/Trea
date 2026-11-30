@@ -18,15 +18,20 @@
 | `--color-ink-muted` | `#5A5F66` | 次要文字 | ≈6.4:1 |
 | `--color-ink-subtle` | `#78756E` | 辅助说明 | ≈4.7:1 |
 | `--color-brand` | `#1E40AF` | 主按钮、链接 | ≈8.6:1 |
+| `--color-brand-hover` | `#1A388F` | 主按钮悬停 | >9:1 |
+| `--color-brand-soft` | `#EEF2FD` | 选中态底色 | — |
 | `--color-win` | `#15803D` | 明确胜出 | ≈5.0:1 |
 | `--color-equiv` | `#B45309` | 实用等价 | ≈5.1:1 |
+| `--color-equiv-soft` | `#FDF8EF` | 过期提示底色 | — |
 | `--color-unknown` | `#4B5563` | 无法区分 | ≈7.6:1 |
 | `--color-danger` | `#B91C1C` | 真错误 | ≈6.5:1 |
+| `--color-danger-soft` | `#FDF2F2` | 错误提示底色 | — |
 
 数据系列色（Okabe-Ito 色相，s5/s6 压暗以满足 3:1）：
 `#0072B2` 实线 / `#D55E00` 长虚 / `#009E73` 点线 / `#CC79A7` 点划 / `#A15C00` 短虚 / `#1F7FB8` 双点划。
 
 `tests/tokens.contrast.spec.ts` 会解析令牌并断言：文本 ≥4.5:1，数据线 ≥3:1。改配色导致不达标会直接测试失败。
+`tests/tokens.hardcoded.spec.ts` 会扫描 `src` 下的 Vue/TS 文件，任何硬编码色值都会让测试失败。
 
 ## 字体
 

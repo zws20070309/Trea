@@ -117,7 +117,7 @@ async function runSensitivity(): Promise<void> {
       <div
         v-if="run.stale"
         role="status"
-        class="mt-5 rounded border border-equiv/40 bg-[#fdf8ef] px-4 py-3 text-sm text-equiv"
+        class="mt-5 rounded border border-equiv/40 bg-equiv-soft px-4 py-3 text-sm text-equiv"
       >
         数据或参数已经改变，下面的结论来自上一次运行。请回到模型页重新运行。
       </div>
@@ -345,7 +345,7 @@ async function runSensitivity(): Promise<void> {
       </section>
 
       <div class="mt-10 flex flex-wrap items-center gap-4 border-t border-line pt-5">
-        <RouterLink to="/export" class="rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1a388f]">
+        <RouterLink to="/export" class="rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover">
           下一步：导出
         </RouterLink>
         <RouterLink to="/models" class="text-sm text-brand hover:underline">换个候选再跑一次</RouterLink>

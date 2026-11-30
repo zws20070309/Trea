@@ -95,7 +95,7 @@ async function start(): Promise<void> {
         >
           <input
             type="checkbox"
-            class="mt-1 h-4 w-4 accent-[#1e40af]"
+            class="mt-1 h-4 w-4 accent-brand"
             :checked="selected.includes(family.id)"
             @change="toggle(family.id)"
           />

@@ -23,7 +23,7 @@ const dataset = computed(() => store.dataset)
     <div
       v-if="store.error"
       role="alert"
-      class="mt-5 rounded border border-danger/40 bg-[#fdf2f2] px-4 py-3 text-sm text-danger"
+      class="mt-5 rounded border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger"
     >
       {{ store.error }}
     </div>
@@ -57,7 +57,7 @@ const dataset = computed(() => store.dataset)
         <RouterLink
           v-if="store.ready"
           to="/goal"
-          class="rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1a388f]"
+          class="rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
         >
           下一步：选目标
         </RouterLink>

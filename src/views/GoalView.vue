@@ -51,7 +51,7 @@ const protocol = computed(() => (prepared.value ? protocolFor(prepared.value.y.l
         <legend class="text-sm font-medium">主指标：排序与判定的依据</legend>
         <div class="mt-3 grid gap-3 sm:grid-cols-2">
           <label class="flex cursor-pointer gap-3 rounded border p-4" :class="settings.mainMetric === 'rmse' ? 'border-brand' : 'border-line'">
-            <input v-model="settings.mainMetric" type="radio" value="rmse" class="mt-1 h-4 w-4 accent-[#1e40af]" />
+            <input v-model="settings.mainMetric" type="radio" value="rmse" class="mt-1 h-4 w-4 accent-brand" />
             <span>
               <span class="block text-sm text-ink">RMSE</span>
               <span class="mt-1 block text-xs leading-relaxed text-ink-muted">
@@ -60,7 +60,7 @@ const protocol = computed(() => (prepared.value ? protocolFor(prepared.value.y.l
             </span>
           </label>
           <label class="flex cursor-pointer gap-3 rounded border p-4" :class="settings.mainMetric === 'mae' ? 'border-brand' : 'border-line'">
-            <input v-model="settings.mainMetric" type="radio" value="mae" class="mt-1 h-4 w-4 accent-[#1e40af]" />
+            <input v-model="settings.mainMetric" type="radio" value="mae" class="mt-1 h-4 w-4 accent-brand" />
             <span>
               <span class="block text-sm text-ink">MAE</span>
               <span class="mt-1 block text-xs leading-relaxed text-ink-muted">
@@ -85,7 +85,7 @@ const protocol = computed(() => (prepared.value ? protocolFor(prepared.value.y.l
               min="1"
               max="20"
               step="1"
-              class="w-full accent-[#1e40af]"
+              class="w-full accent-brand"
             />
             <span class="num w-12 text-right text-sm">{{ settings.deltaPercent }}%</span>
           </div>
@@ -114,7 +114,7 @@ const protocol = computed(() => (prepared.value ? protocolFor(prepared.value.y.l
         <RouterLink
           v-if="prepared"
           to="/models"
-          class="inline-block rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1a388f]"
+          class="inline-block rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
         >
           下一步：选模型
         </RouterLink>

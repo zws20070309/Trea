@@ -52,7 +52,7 @@ const highlights = [
       <div class="mt-7 flex flex-wrap items-center gap-3">
         <RouterLink
           to="/data"
-          class="rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1a388f]"
+          class="rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
         >
           开始：导入数据
         </RouterLink>

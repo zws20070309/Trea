@@ -51,7 +51,7 @@ const store = useDataStore()
         >
           <input
             type="checkbox"
-            class="h-4 w-4 accent-[#1e40af]"
+            class="h-4 w-4 accent-brand"
             :disabled="column.name === store.target"
             :checked="store.features.includes(column.name)"
             @change="store.toggleFeature(column.name)"

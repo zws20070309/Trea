@@ -95,7 +95,7 @@ function downloadFile(name: string): void {
         <div class="mt-3 grid gap-3 sm:grid-cols-2">
           <button
             type="button"
-            class="cursor-pointer rounded bg-brand px-5 py-3 text-left text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1a388f]"
+            class="cursor-pointer rounded bg-brand px-5 py-3 text-left text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
             @click="downloadZip"
           >
             复现包（zip）

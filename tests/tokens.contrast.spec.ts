@@ -58,6 +58,11 @@ describe('设计令牌对比度', () => {
     expect(ratio, `白字 / --color-brand 对比度 ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5)
   })
 
+  it('主按钮悬停色白字不低于 4.5:1', () => {
+    const ratio = contrast('#ffffff', token('brand-hover'))
+    expect(ratio, `白字 / --color-brand-hover 对比度 ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('数据系列色在白底上不低于 3:1', () => {
     const paper = token('paper')
     for (const name of SERIES) {
