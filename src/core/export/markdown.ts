@@ -21,6 +21,12 @@ function num(value: number | null | undefined, digits = 4): string {
   return value.toFixed(digits)
 }
 
+function severityText(severity: 'high' | 'medium' | 'low'): string {
+  if (severity === 'high') return '高风险'
+  if (severity === 'medium') return '中风险'
+  return '低风险'
+}
+
 export function conclusionSentence(verdict: Verdict, tone: Tone): string {
   const delta = Math.round(verdict.delta * 100)
   if (verdict.state === 'win') {
@@ -148,7 +154,7 @@ export function renderMarkdown(
     lines.push('未触发任何诊断规则。这不等于模型正确，只说明没有发现明显的结构问题。')
   } else {
     for (const reason of reasons) {
-      lines.push(`- **${reason.id} ${reason.title}**：${reason.detail}`)
+      lines.push(`- **[${severityText(reason.severity)}] ${reason.id} ${reason.title}**：${reason.detail}`)
     }
   }
   lines.push('')

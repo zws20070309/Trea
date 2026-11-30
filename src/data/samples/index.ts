@@ -21,8 +21,8 @@ function buildRegression(): string {
     const area = 45 + ((i * 37) % 85) + noise(i + 1) * 3
     const age = 1 + ((i * 7) % 25)
     const metro = 0.2 + ((i * 13) % 28) / 10
-    // 房间数与面积高度相关，用于触发多重共线性提示
-    const rooms = Math.max(1, Math.round(area / 28) + (i % 3 === 0 ? 1 : 0))
+    // 房间数与面积高度相关（VIF > 10），用于触发多重共线性提示
+    const rooms = Math.max(1, Math.round(area / 22))
     const rent =
       20 + 0.09 * area - 0.35 * age - 0.8 * metro + 0.6 * rooms + 2.4 * noise(i + 101)
     lines.push(

@@ -134,6 +134,7 @@ describe('解释规则', () => {
       y: Array.from({ length: 20 }, (_, i) => i * 1.5),
     })
     expect(reasons.some((reason) => reason.id === 'R1')).toBe(true)
+    expect(reasons.find((reason) => reason.id === 'R1')?.severity).toBe('high')
   })
 
   it('R2 在折间波动大时触发', () => {
@@ -142,6 +143,7 @@ describe('解释规则', () => {
     const verdict = decide(result)
     const reasons = buildReasons({ result, verdict, x: [], y: [] })
     expect(reasons.some((reason) => reason.id === 'R2')).toBe(true)
+    expect(reasons.find((reason) => reason.id === 'R2')?.severity).toBe('medium')
   })
 })
 

@@ -4,6 +4,7 @@ import StageHeader from '@/components/layout/StageHeader.vue'
 import DivergenceMap from '@/components/charts/DivergenceMap.vue'
 import { prepareData } from '@/core/prepare'
 import { RULES } from '@/core/verdict/thresholds'
+import type { Severity } from '@/core/verdict/reasons'
 import { useDataStore } from '@/stores/data'
 import { useRunStore } from '@/stores/run'
 import { useSettingsStore } from '@/stores/settings'
@@ -62,6 +63,26 @@ const paramsStale = computed(() => {
 })
 
 const isStale = computed(() => run.stale || paramsStale.value)
+
+const highRiskCount = computed(
+  () => run.reasons.filter((reason) => reason.severity === 'high').length,
+)
+
+function severityLabel(severity: Severity): string {
+  if (severity === 'high') return '高风险'
+  if (severity === 'medium') return '中风险'
+  return '低风险'
+}
+
+function severityClass(severity: Severity): string {
+  if (severity === 'high') return 'border-danger/40 bg-danger-soft text-danger'
+  if (severity === 'medium') return 'border-equiv/40 bg-equiv-soft text-equiv'
+  return 'border-line-strong bg-paper-3 text-ink-muted'
+}
+
+function scrollToReasons(): void {
+  document.getElementById('reasons-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
 
 function format(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
@@ -198,6 +219,41 @@ async function runSensitivity(): Promise<void> {
         </ol>
       </section>
 
+      <section
+        v-if="run.reasons.length > 0"
+        class="mt-4 rounded border border-line bg-paper-2 px-4 py-3"
+        aria-live="polite"
+      >
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <span>
+            本次分析触发 <span class="num font-medium">{{ run.reasons.length }}</span> 条诊断
+          </span>
+          <span v-if="highRiskCount > 0" class="font-medium text-danger">
+            其中 <span class="num">{{ highRiskCount }}</span> 条高风险
+          </span>
+          <button
+            type="button"
+            class="ml-auto text-xs text-brand hover:underline"
+            @click="scrollToReasons"
+          >
+            查看为什么
+          </button>
+        </div>
+        <p class="mt-1 text-xs text-ink-subtle">
+          诊断不改变上面的三态判定，但会影响你能怎样解释结论。
+        </p>
+        <div class="mt-2 flex flex-wrap gap-1.5">
+          <span
+            v-for="reason in run.reasons"
+            :key="reason.id"
+            class="rounded-full border px-2 py-0.5 text-[11px]"
+            :class="severityClass(reason.severity)"
+          >
+            {{ severityLabel(reason.severity) }} · {{ reason.id }} {{ reason.title }}
+          </span>
+        </div>
+      </section>
+
       <section class="mt-10" aria-labelledby="divergence-title">
         <div class="flex items-baseline justify-between gap-4">
           <h2 id="divergence-title" class="text-base font-semibold tracking-tight">分歧地图</h2>
@@ -326,7 +382,13 @@ async function runSensitivity(): Promise<void> {
         <p class="mt-1 text-xs text-ink-subtle">规则化诊断，每条都带具体数字；诊断阈值可展开查看。</p>
         <ul v-if="run.reasons.length > 0" class="mt-3 space-y-3">
           <li v-for="reason in run.reasons" :key="reason.id" class="rounded border border-line p-4">
-            <div class="flex items-baseline gap-2">
+            <div class="flex flex-wrap items-baseline gap-2">
+              <span
+                class="rounded-full border px-2 py-0.5 text-[11px]"
+                :class="severityClass(reason.severity)"
+              >
+                {{ severityLabel(reason.severity) }}
+              </span>
               <span class="num rounded bg-paper-3 px-1.5 py-0.5 text-[11px] text-ink-subtle">{{ reason.id }}</span>
               <h3 class="text-sm font-medium">{{ reason.title }}</h3>
             </div>

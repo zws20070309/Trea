@@ -46,7 +46,12 @@ export function buildBundle(
       params: model.params,
     })),
     pairwise: verdict.pairwise,
-    reasons: reasons.map((reason) => ({ id: reason.id, title: reason.title, detail: reason.detail })),
+    reasons: reasons.map((reason) => ({
+      id: reason.id,
+      severity: reason.severity,
+      title: reason.title,
+      detail: reason.detail,
+    })),
   }
 
   const predictionLines = ['row_id,model,y_true,y_pred']
