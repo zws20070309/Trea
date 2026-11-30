@@ -67,7 +67,7 @@ Crimson Pro / Atkinson Hyperlegible 这类方案没有中文字形，会让中�
 ## 无障碍
 
 - 键盘可走完整流程：导入 → 选列 → 跑 → 看结论 → 导出
-- 跳过链接指向 `#main`
+- 跳过链接指向 `#main`；hash 路由下由脚本阻止默认跳转并聚焦主内容，避免被解析成 `/main`
 - 表格有 `<caption>`、表头 `scope`，可排序时用 `aria-sort`
 - 计算进度用 `aria-live="polite"`
-- 焦点环 2px outline + 2px offset
+- 焦点环 2px outline + 2px offset；视觉隐藏的单选框由外层标签显示焦点
