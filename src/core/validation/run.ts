@@ -69,6 +69,8 @@ export interface RunResult {
   repetitions: number
   folds: number
   mainMetric: MainMetric
+  /** 样本量，用于效应量与所需样本的换算 */
+  n: number
   models: ModelRun[]
   samplePredictions: SamplePrediction[]
   exportBlock: ExportBlock | null
@@ -257,6 +259,7 @@ export function runComparison(config: RunConfig): RunResult {
       repetitions: config.repetitions,
       folds: config.folds,
       mainMetric: config.mainMetric,
+      n,
       models,
       samplePredictions: buildSamples(sumMap, countMap, config.y),
       exportBlock:
@@ -351,6 +354,7 @@ export function runComparison(config: RunConfig): RunResult {
     repetitions: config.repetitions,
     folds: config.folds,
     mainMetric: config.mainMetric,
+    n,
     models,
     samplePredictions: buildSamples(sumMap, countMap, config.y),
     exportBlock:
