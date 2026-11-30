@@ -60,6 +60,8 @@ export interface RunConfig {
   folds: number
   seed: number
   mainMetric: MainMetric
+  /** 内层超参搜索折数，默认 3 */
+  innerFolds?: number
   onProgress?: (done: number, total: number) => void
 }
 
@@ -163,7 +165,7 @@ export function runComparison(config: RunConfig): RunResult {
     const folds = makeRepeatedFolds(n, config.folds, config.repetitions, config.seed)
     const total = folds.length * families.length
     let done = 0
-    const innerFolds = Math.min(3, config.folds)
+    const innerFolds = Math.max(2, Math.min(config.innerFolds ?? 3, config.folds - 1))
 
     for (const family of families) {
       if (family.kind !== 'regression') continue

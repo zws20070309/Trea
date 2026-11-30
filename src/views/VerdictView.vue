@@ -1,26 +1,94 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import StageHeader from '@/components/layout/StageHeader.vue'
+import DivergenceMap from '@/components/charts/DivergenceMap.vue'
+import { prepareData } from '@/core/prepare'
+import { useDataStore } from '@/stores/data'
+import { useRunStore } from '@/stores/run'
+import { useSettingsStore } from '@/stores/settings'
 
-const states = [
-  {
-    label: '明确胜出',
-    color: 'text-win',
-    border: 'border-win',
-    text: '最优模型经 Holm 校正后显著优于所有对手，且相对优势超过实用等价阈值。',
-  },
-  {
-    label: '实用等价',
-    color: 'text-equiv',
-    border: 'border-equiv',
-    text: '统计上可分，但差距小于阈值。若必须选，选更简单的那个。',
-  },
-  {
-    label: '无法区分',
-    color: 'text-unknown',
-    border: 'border-unknown',
-    text: '以当前样本量分不出高下。给出可信集合、所需样本量与组合预测的参考值。',
-  },
-]
+const data = useDataStore()
+const run = useRunStore()
+const settings = useSettingsStore()
+
+const prepared = computed(() => {
+  if (!data.dataset || !data.target) return null
+  return prepareData(data.dataset, data.target, data.selectedFeatures, data.timeColumn)
+})
+
+const models = computed(() =>
+  [...(run.result?.models ?? [])].filter((model) => Number.isFinite(model.loss)),
+)
+const bestId = computed(() => run.verdict?.bestFamilyId ?? '')
+
+const badgeClass = computed(() => {
+  switch (run.verdict?.state) {
+    case 'win':
+      return 'border-win text-win'
+    case 'equivalent':
+      return 'border-equiv text-equiv'
+    default:
+      return 'border-unknown text-unknown'
+  }
+})
+
+const accentClass = computed(() => {
+  switch (run.verdict?.state) {
+    case 'win':
+      return 'border-l-win'
+    case 'equivalent':
+      return 'border-l-equiv'
+    default:
+      return 'border-l-unknown'
+  }
+})
+
+const percent = computed(() =>
+  run.progress.total > 0 ? Math.round((run.progress.done / run.progress.total) * 100) : 0,
+)
+
+function format(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) return '—'
+  return value.toFixed(4)
+}
+
+function stateLabel(state: string | null): string {
+  if (state === 'win') return '明确胜出'
+  if (state === 'equivalent') return '实用等价'
+  if (state === 'unclear') return '无法区分'
+  return '—'
+}
+
+const sensitivityCells = computed(() => {
+  const cells = run.sensitivity ?? []
+  const find = (dropOutliers: boolean, metric: 'rmse' | 'mae') =>
+    cells.find((cell) => cell.dropOutliers === dropOutliers && cell.metric === metric) ?? null
+  return {
+    keepRmse: find(false, 'rmse'),
+    keepMae: find(false, 'mae'),
+    dropRmse: find(true, 'rmse'),
+    dropMae: find(true, 'mae'),
+  }
+})
+
+async function runSensitivity(): Promise<void> {
+  if (!prepared.value || !run.result) return
+  await run.analyseSensitivity(
+    {
+      mode: run.result.mode,
+      x: prepared.value.x,
+      y: prepared.value.y,
+      familyIds: run.result.models.map((model) => model.familyId),
+      repetitions: 1,
+      folds: 5,
+      innerFolds: 3,
+      seed: run.result.seed,
+      mainMetric: run.result.mainMetric,
+    },
+    run.snapshot?.delta ?? settings.delta,
+    run.snapshot?.alpha ?? 0.05,
+  )
+}
 </script>
 
 <template>
@@ -31,21 +99,257 @@ const states = [
       description="这是唯一允许下判断的一页。结论只有三种，且必须附上证据：检验名、校正方式、效应大小。"
     />
 
-    <div class="mt-8 space-y-3">
-      <div v-for="s in states" :key="s.label" class="flex gap-4 rounded border border-line p-5">
-        <span
-          class="h-fit shrink-0 rounded-full border px-2.5 py-0.5 text-xs font-medium"
-          :class="[s.color, s.border]"
-        >
-          {{ s.label }}
-        </span>
-        <p class="text-[13px] leading-relaxed text-ink-muted">{{ s.text }}</p>
+    <div v-if="run.status === 'running'" class="mt-8 rounded border border-line bg-paper-2 p-6">
+      <p class="text-sm">正在计算：已完成 {{ run.progress.done }} / {{ run.progress.total }} 次拟合</p>
+      <div class="mt-3 h-1 w-full overflow-hidden rounded bg-line">
+        <div class="h-full bg-brand transition-[width] duration-150" :style="{ width: `${percent}%` }" />
       </div>
     </div>
 
-    <p class="mt-6 text-xs text-ink-subtle">判定逻辑、解释规则与分歧地图将在 M4 / M5 接入。</p>
-    <RouterLink to="/" class="mt-6 inline-block text-sm text-brand hover:underline">
-      返回开始
-    </RouterLink>
+    <div v-else-if="!run.result || !run.verdict" class="mt-8 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-12 text-center">
+      <p class="text-sm text-ink-muted">还没有运行结果。</p>
+      <RouterLink to="/models" class="mt-3 inline-block text-sm text-brand hover:underline">
+        去选模型并运行
+      </RouterLink>
+    </div>
+
+    <template v-else>
+      <div
+        v-if="run.stale"
+        role="status"
+        class="mt-5 rounded border border-equiv/40 bg-[#fdf8ef] px-4 py-3 text-sm text-equiv"
+      >
+        数据或参数已经改变，下面的结论来自上一次运行。请回到模型页重新运行。
+      </div>
+
+      <section
+        aria-labelledby="verdict-headline"
+        class="mt-6 rounded border border-line border-l-4 bg-paper p-6"
+        :class="accentClass"
+      >
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="rounded-full border px-2.5 py-0.5 text-xs font-medium" :class="badgeClass">
+            {{ run.verdict.label }}
+          </span>
+          <span class="num text-xs text-ink-subtle">
+            α={{ run.verdict.alpha }} · δ={{ Math.round(run.verdict.delta * 100) }}% · 重复间一致性
+            {{ Math.round(run.verdict.consistency * 100) }}%
+          </span>
+        </div>
+        <h2 id="verdict-headline" class="mt-3 text-[22px] leading-snug font-semibold tracking-tight text-ink sm:text-[26px]">
+          {{ run.verdict.headline }}
+        </h2>
+
+        <div class="mt-4 flex flex-wrap gap-2 text-xs">
+          <span class="text-ink-subtle">可信集合</span>
+          <span
+            v-for="id in run.verdict.credibleIds"
+            :key="id"
+            class="rounded border border-line px-2 py-0.5 text-ink"
+          >
+            {{ models.find((model) => model.familyId === id)?.familyLabel ?? id }}
+          </span>
+          <span v-if="run.verdict.excludedIds.length > 0" class="ml-2 text-ink-subtle">已排除</span>
+          <span
+            v-for="id in run.verdict.excludedIds"
+            :key="id"
+            class="rounded border border-line px-2 py-0.5 text-ink-subtle line-through"
+          >
+            {{ models.find((model) => model.familyId === id)?.familyLabel ?? id }}
+          </span>
+        </div>
+
+        <ol v-if="run.verdict.nextSteps.length > 0" class="mt-5 space-y-2 border-t border-line pt-4">
+          <li v-for="(step, index) in run.verdict.nextSteps" :key="index" class="flex gap-2.5 text-[13px] leading-relaxed text-ink-muted">
+            <span class="num shrink-0 text-ink-subtle">{{ index + 1 }}.</span>
+            <span>{{ step }}</span>
+          </li>
+        </ol>
+      </section>
+
+      <section class="mt-10" aria-labelledby="divergence-title">
+        <div class="flex items-baseline justify-between gap-4">
+          <h2 id="divergence-title" class="text-base font-semibold tracking-tight">分歧地图</h2>
+          <p class="text-xs text-ink-subtle">灰带越高，说明模型在这一行越不一致</p>
+        </div>
+        <div class="mt-4">
+          <DivergenceMap
+            :samples="run.result.samplePredictions"
+            :models="models.map((model) => ({ id: model.familyId, label: model.familyLabel }))"
+          />
+        </div>
+      </section>
+
+      <section class="mt-10" aria-labelledby="rank-title">
+        <h2 id="rank-title" class="text-base font-semibold tracking-tight">排行榜</h2>
+        <p class="mt-1 text-xs text-ink-subtle">
+          按主指标 {{ run.result.mainMetric.toUpperCase() }} 的折均值排序；聚合口径为「先算每折，再对折取均值」。
+        </p>
+        <div class="mt-3 overflow-x-auto rounded border border-line">
+          <table class="w-full border-collapse text-sm">
+            <caption class="sr-only">模型排行榜</caption>
+            <thead class="bg-paper-3">
+              <tr>
+                <th scope="col" class="px-3 py-2 text-left font-medium">模型</th>
+                <th scope="col" class="px-3 py-2 text-left font-medium">选中参数</th>
+                <th scope="col" class="px-3 py-2 text-right font-medium">主指标</th>
+                <th scope="col" class="px-3 py-2 text-right font-medium">RMSE</th>
+                <th scope="col" class="px-3 py-2 text-right font-medium">MAE</th>
+                <th scope="col" class="px-3 py-2 text-right font-medium">R²</th>
+                <th scope="col" class="px-3 py-2 text-right font-medium">参数规模</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="model in models"
+                :key="model.familyId"
+                class="border-t border-line"
+                :class="model.familyId === bestId ? 'bg-brand-soft' : ''"
+              >
+                <th scope="row" class="px-3 py-2 text-left font-normal">
+                  {{ model.familyLabel }}
+                  <span v-if="model.familyId === bestId" class="ml-1.5 text-xs text-brand">最优</span>
+                </th>
+                <td class="px-3 py-2 text-left text-xs text-ink-subtle">{{ model.candidateLabel }}</td>
+                <td class="num px-3 py-2 text-right">{{ format(model.loss) }}</td>
+                <td class="num px-3 py-2 text-right">{{ format(model.summary.rmse) }}</td>
+                <td class="num px-3 py-2 text-right">{{ format(model.summary.mae) }}</td>
+                <td class="num px-3 py-2 text-right">{{ format(model.summary.r2) }}</td>
+                <td class="num px-3 py-2 text-right">{{ model.params }}</td>
+              </tr>
+              <tr v-if="run.combination" class="border-t border-line bg-paper-2">
+                <th scope="row" class="px-3 py-2 text-left font-normal text-ink-muted">
+                  等权组合
+                  <span class="ml-1.5 text-xs text-ink-subtle">参考行</span>
+                </th>
+                <td class="px-3 py-2 text-left text-xs text-ink-subtle">不参与判定</td>
+                <td class="num px-3 py-2 text-right">{{ format(run.combination.loss) }}</td>
+                <td class="num px-3 py-2 text-right">{{ format(run.combination.rmse) }}</td>
+                <td class="num px-3 py-2 text-right">{{ format(run.combination.mae) }}</td>
+                <td class="num px-3 py-2 text-right">—</td>
+                <td class="num px-3 py-2 text-right">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section v-if="run.verdict.pairwise.length > 0" class="mt-10" aria-labelledby="pairwise-title">
+        <h2 id="pairwise-title" class="text-base font-semibold tracking-tight">两两检验</h2>
+        <p class="mt-1 text-xs text-ink-subtle">
+          以最优模型为基准，{{ run.result.mode === 'regression' ? 'Nadeau-Bengio 校正重采样 t 检验' : 'Diebold-Mariano 检验（Newey-West 方差）' }}，再做 Holm 校正。
+        </p>
+        <div class="mt-3 overflow-x-auto rounded border border-line">
+          <table class="w-full border-collapse text-sm">
+            <caption class="sr-only">与最优模型的配对检验</caption>
+            <thead class="bg-paper-3">
+              <tr>
+                <th scope="col" class="px-3 py-2 text-left font-medium">对比</th>
+                <th scope="col" class="px-3 py-2 text-right font-medium">差值</th>
+                <th scope="col" class="px-3 py-2 text-right font-medium">p（原始）</th>
+                <th scope="col" class="px-3 py-2 text-right font-medium">p（Holm）</th>
+                <th scope="col" class="px-3 py-2 text-left font-medium">结论</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in run.verdict.pairwise" :key="item.familyId" class="border-t border-line">
+                <th scope="row" class="px-3 py-2 text-left font-normal">
+                  {{ run.verdict.bestLabel }} vs {{ item.familyLabel }}
+                </th>
+                <td class="num px-3 py-2 text-right">{{ format(item.meanDiff) }}</td>
+                <td class="num px-3 py-2 text-right">{{ format(item.pRaw) }}</td>
+                <td class="num px-3 py-2 text-right">{{ format(item.pAdjusted) }}</td>
+                <td class="px-3 py-2 text-left text-xs">
+                  <span v-if="item.degenerate" class="text-ink-subtle">退化，不可检验</span>
+                  <span v-else-if="item.significant" class="text-win">显著</span>
+                  <span v-else class="text-ink-muted">不显著</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="mt-10" aria-labelledby="reasons-title">
+        <h2 id="reasons-title" class="text-base font-semibold tracking-tight">为什么</h2>
+        <p class="mt-1 text-xs text-ink-subtle">规则化诊断，每条都带具体数字；阈值可在设置中查看。</p>
+        <ul v-if="run.reasons.length > 0" class="mt-3 space-y-3">
+          <li v-for="reason in run.reasons" :key="reason.id" class="rounded border border-line p-4">
+            <div class="flex items-baseline gap-2">
+              <span class="num rounded bg-paper-3 px-1.5 py-0.5 text-[11px] text-ink-subtle">{{ reason.id }}</span>
+              <h3 class="text-sm font-medium">{{ reason.title }}</h3>
+            </div>
+            <p class="mt-1.5 text-[13px] leading-relaxed text-ink-muted">{{ reason.detail }}</p>
+          </li>
+        </ul>
+        <p v-else class="mt-3 text-[13px] text-ink-muted">
+          没有触发任何诊断规则。这本身不是「模型正确」的证明，只是没有发现明显的结构问题。
+        </p>
+      </section>
+
+      <section class="mt-10" aria-labelledby="sensitivity-title">
+        <div class="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 id="sensitivity-title" class="text-base font-semibold tracking-tight">假设一变，结论还成立吗</h2>
+          <button
+            type="button"
+            class="rounded border border-line-strong px-4 py-2 text-sm transition-colors duration-150 hover:bg-paper-2 disabled:cursor-not-allowed disabled:opacity-40"
+            :disabled="run.sensitivityStatus === 'running'"
+            @click="runSensitivity"
+          >
+            {{ run.sensitivityStatus === 'running' ? '计算中…' : run.sensitivity ? '重新计算' : '运行灵敏度分析' }}
+          </button>
+        </div>
+        <p class="mt-1 text-xs text-ink-subtle">
+          简化协议（单次 5 折），只判断方向。2×2：是否剔除 |z|&gt;3 离群点 × 主指标 RMSE / MAE。
+        </p>
+
+        <div v-if="run.sensitivity" class="mt-4 overflow-x-auto rounded border border-line">
+          <table class="w-full border-collapse text-sm">
+            <caption class="sr-only">假设灵敏度 2×2 网格</caption>
+            <thead class="bg-paper-3">
+              <tr>
+                <th scope="col" class="px-3 py-2 text-left font-medium">数据清洗</th>
+                <th scope="col" class="px-3 py-2 text-left font-medium">RMSE</th>
+                <th scope="col" class="px-3 py-2 text-left font-medium">MAE</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="border-t border-line">
+                <th scope="row" class="px-3 py-3 text-left font-normal">保留全部</th>
+                <td class="px-3 py-3 text-left text-[13px]">
+                  {{ sensitivityCells.keepRmse?.bestLabel ?? '—' }}
+                  <span class="ml-1.5 text-xs text-ink-subtle">{{ stateLabel(sensitivityCells.keepRmse?.state ?? null) }}</span>
+                </td>
+                <td class="px-3 py-3 text-left text-[13px]">
+                  {{ sensitivityCells.keepMae?.bestLabel ?? '—' }}
+                  <span class="ml-1.5 text-xs text-ink-subtle">{{ stateLabel(sensitivityCells.keepMae?.state ?? null) }}</span>
+                </td>
+              </tr>
+              <tr class="border-t border-line">
+                <th scope="row" class="px-3 py-3 text-left font-normal">
+                  剔除离群点
+                  <span class="num ml-1 text-xs text-ink-subtle">−{{ sensitivityCells.dropRmse?.dropped ?? 0 }} 行</span>
+                </th>
+                <td class="px-3 py-3 text-left text-[13px]">
+                  {{ sensitivityCells.dropRmse?.bestLabel ?? '—' }}
+                  <span class="ml-1.5 text-xs text-ink-subtle">{{ stateLabel(sensitivityCells.dropRmse?.state ?? null) }}</span>
+                </td>
+                <td class="px-3 py-3 text-left text-[13px]">
+                  {{ sensitivityCells.dropMae?.bestLabel ?? '—' }}
+                  <span class="ml-1.5 text-xs text-ink-subtle">{{ stateLabel(sensitivityCells.dropMae?.state ?? null) }}</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="mt-10 flex flex-wrap items-center gap-4 border-t border-line pt-5">
+        <RouterLink to="/export" class="rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-[#1a388f]">
+          下一步：导出
+        </RouterLink>
+        <RouterLink to="/models" class="text-sm text-brand hover:underline">换个候选再跑一次</RouterLink>
+      </div>
+    </template>
   </section>
 </template>
