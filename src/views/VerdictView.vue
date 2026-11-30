@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import StageHeader from '@/components/layout/StageHeader.vue'
 import DivergenceMap from '@/components/charts/DivergenceMap.vue'
 import { prepareData } from '@/core/prepare'
+import { RULES } from '@/core/verdict/thresholds'
 import { useDataStore } from '@/stores/data'
 import { useRunStore } from '@/stores/run'
 import { useSettingsStore } from '@/stores/settings'
@@ -81,6 +82,13 @@ const sensitivityCells = computed(() => {
     dropRmse: find(true, 'rmse'),
     dropMae: find(true, 'mae'),
   }
+})
+
+const sensitivityShift = computed(() => {
+  const cells = run.sensitivity ?? []
+  const labels = [...new Set(cells.map((cell) => cell.bestLabel).filter((label) => label !== '—'))]
+  const states = [...new Set(cells.map((cell) => cell.state).filter((state) => state !== null))]
+  return { labels, changed: labels.length > 1 || states.length > 1 }
 })
 
 async function runSensitivity(): Promise<void> {
@@ -292,7 +300,7 @@ async function runSensitivity(): Promise<void> {
 
       <section class="mt-10" aria-labelledby="reasons-title">
         <h2 id="reasons-title" class="text-base font-semibold tracking-tight">为什么</h2>
-        <p class="mt-1 text-xs text-ink-subtle">规则化诊断，每条都带具体数字；阈值可在设置中查看。</p>
+        <p class="mt-1 text-xs text-ink-subtle">规则化诊断，每条都带具体数字；诊断阈值可展开查看。</p>
         <ul v-if="run.reasons.length > 0" class="mt-3 space-y-3">
           <li v-for="reason in run.reasons" :key="reason.id" class="rounded border border-line p-4">
             <div class="flex items-baseline gap-2">
@@ -305,6 +313,42 @@ async function runSensitivity(): Promise<void> {
         <p v-else class="mt-3 text-[13px] text-ink-muted">
           没有触发任何诊断规则。这本身不是「模型正确」的证明，只是没有发现明显的结构问题。
         </p>
+
+        <details class="mt-4 rounded border border-line bg-paper-2 px-4 py-3">
+          <summary class="cursor-pointer text-sm text-ink-muted">查看诊断阈值（产品约定，不是统计定理）</summary>
+          <dl class="mt-3 grid gap-x-6 gap-y-2 text-xs sm:grid-cols-2">
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-muted">R1 每个参数至少对应样本数</dt>
+              <dd class="num text-ink">{{ RULES.samplesPerParam }}</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-muted">R2 折间变异系数阈值</dt>
+              <dd class="num text-ink">{{ RULES.foldVariation * 100 }}%</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-muted">R6 共线性 VIF 阈值</dt>
+              <dd class="num text-ink">{{ RULES.vif }}</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-muted">R7 Cook's D 阈值</dt>
+              <dd class="num text-ink">{{ RULES.cooksMultiplier }} / n</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-muted">R8 时序初始窗口下限</dt>
+              <dd class="num text-ink">{{ RULES.minTrainWindow }} 点</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-muted">显著性水平 α / 实用等价 δ</dt>
+              <dd class="num text-ink">
+                {{ run.verdict.alpha }} / {{ Math.round(run.verdict.delta * 100) }}%
+              </dd>
+            </div>
+          </dl>
+          <p class="mt-3 text-xs leading-relaxed text-ink-subtle">
+            R4 异方差、R5/R9 残差自相关、R10 阶段偏差的显著性阈值固定为 0.05；R6/R7 仅在 OLS
+            位于候选集时诊断。
+          </p>
+        </details>
       </section>
 
       <section class="mt-10" aria-labelledby="sensitivity-title">
@@ -323,7 +367,21 @@ async function runSensitivity(): Promise<void> {
           简化协议（单次 5 折），只判断方向。2×2：是否剔除 |z|&gt;3 离群点 × 主指标 RMSE / MAE。
         </p>
 
-        <div v-if="run.sensitivity" class="mt-4 overflow-x-auto rounded border border-line">
+        <div
+          v-if="sensitivityShift.changed"
+          role="status"
+          class="mt-4 rounded border border-equiv/40 bg-equiv-soft px-4 py-3 text-sm text-equiv"
+        >
+          结论对假设敏感：<template v-if="sensitivityShift.labels.length > 1">
+            四格分别推荐 {{ sensitivityShift.labels.join(' / ') }}
+          </template><template v-else>推荐模型未变，但判定状态发生变化</template>。论文里必须写明你采用的数据清洗方式与损失定义。
+        </div>
+
+        <p v-else-if="run.sensitivity && run.sensitivity.length === 0" class="mt-4 text-[13px] text-ink-muted">
+          样本量不足以完成 2×2 灵敏度（每格至少需要 12 行），本次跳过。
+        </p>
+
+        <div v-if="run.sensitivity && run.sensitivity.length > 0" class="mt-4 overflow-x-auto rounded border border-line">
           <table class="w-full border-collapse text-sm">
             <caption class="sr-only">假设灵敏度 2×2 网格</caption>
             <thead class="bg-paper-3">
@@ -339,10 +397,16 @@ async function runSensitivity(): Promise<void> {
                 <td class="px-3 py-3 text-left text-[13px]">
                   {{ sensitivityCells.keepRmse?.bestLabel ?? '—' }}
                   <span class="ml-1.5 text-xs text-ink-subtle">{{ stateLabel(sensitivityCells.keepRmse?.state ?? null) }}</span>
+                  <span v-if="sensitivityCells.keepRmse" class="num ml-1 text-[11px] text-ink-subtle">
+                    {{ format(sensitivityCells.keepRmse.loss) }}
+                  </span>
                 </td>
                 <td class="px-3 py-3 text-left text-[13px]">
                   {{ sensitivityCells.keepMae?.bestLabel ?? '—' }}
                   <span class="ml-1.5 text-xs text-ink-subtle">{{ stateLabel(sensitivityCells.keepMae?.state ?? null) }}</span>
+                  <span v-if="sensitivityCells.keepMae" class="num ml-1 text-[11px] text-ink-subtle">
+                    {{ format(sensitivityCells.keepMae.loss) }}
+                  </span>
                 </td>
               </tr>
               <tr class="border-t border-line">
@@ -353,10 +417,16 @@ async function runSensitivity(): Promise<void> {
                 <td class="px-3 py-3 text-left text-[13px]">
                   {{ sensitivityCells.dropRmse?.bestLabel ?? '—' }}
                   <span class="ml-1.5 text-xs text-ink-subtle">{{ stateLabel(sensitivityCells.dropRmse?.state ?? null) }}</span>
+                  <span v-if="sensitivityCells.dropRmse" class="num ml-1 text-[11px] text-ink-subtle">
+                    {{ format(sensitivityCells.dropRmse.loss) }}
+                  </span>
                 </td>
                 <td class="px-3 py-3 text-left text-[13px]">
                   {{ sensitivityCells.dropMae?.bestLabel ?? '—' }}
                   <span class="ml-1.5 text-xs text-ink-subtle">{{ stateLabel(sensitivityCells.dropMae?.state ?? null) }}</span>
+                  <span v-if="sensitivityCells.dropMae" class="num ml-1 text-[11px] text-ink-subtle">
+                    {{ format(sensitivityCells.dropMae.loss) }}
+                  </span>
                 </td>
               </tr>
             </tbody>
