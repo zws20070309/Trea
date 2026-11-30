@@ -16,3 +16,11 @@ const router = createRouter({
 })
 
 export default router
+
+router.afterEach((to, from) => {
+  if (!from.name || to.name === from.name) return
+  // 路由切换后把焦点移到主内容，读屏用户才能知道页面已经变了
+  requestAnimationFrame(() => {
+    document.getElementById('main')?.focus({ preventScroll: true })
+  })
+})
