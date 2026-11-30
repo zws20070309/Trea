@@ -24,3 +24,13 @@ desktop.ini
 *.log
 tmp/
 temp/
+
+# 单文件构建产物
+dist-single/
+
+# 测试覆盖率
+coverage/
+
+# 计划与过程文档：仅白名单 documents 入库
+.trae/*
+!.trae/documents/
