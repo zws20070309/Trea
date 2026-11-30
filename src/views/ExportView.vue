@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import StageHeader from '@/components/layout/StageHeader.vue'
 import { buildBundle, bundleToZip } from '@/core/export/bundle'
 import { conclusionSentence, type Tone } from '@/core/export/markdown'
@@ -12,6 +12,44 @@ const run = useRunStore()
 const tone = ref<Tone>('strict')
 const ready = computed(() => Boolean(run.result && run.verdict))
 
+const dataHash = ref<string | null>(null)
+const hashPending = ref(false)
+let hashToken = 0
+
+watch(
+  () => data.dataset,
+  async (dataset) => {
+    const token = ++hashToken
+    if (!dataset) {
+      dataHash.value = null
+      hashPending.value = false
+      return
+    }
+    const subtle = globalThis.crypto?.subtle
+    if (!subtle) {
+      dataHash.value = null
+      hashPending.value = false
+      return
+    }
+    hashPending.value = true
+    try {
+      const payload = new TextEncoder().encode(
+        JSON.stringify({ headers: dataset.headers, rows: dataset.rows }),
+      )
+      const digest = await subtle.digest('SHA-256', payload)
+      if (token !== hashToken) return
+      dataHash.value = Array.from(new Uint8Array(digest), (byte) =>
+        byte.toString(16).padStart(2, '0'),
+      ).join('')
+    } catch {
+      if (token === hashToken) dataHash.value = null
+    } finally {
+      if (token === hashToken) hashPending.value = false
+    }
+  },
+  { immediate: true },
+)
+
 const sentence = computed(() => {
   if (!run.verdict) return ''
   return conclusionSentence(run.verdict, tone.value)
@@ -21,6 +59,7 @@ const meta = computed(() => ({
   datasetName: data.dataset?.name ?? '未命名数据',
   createdAt: new Date().toISOString(),
   software: '白箱 v0.1.0',
+  dataSha256: dataHash.value,
 }))
 
 const files = computed(() => {
@@ -57,7 +96,7 @@ function downloadFile(name: string): void {
     <StageHeader
       :step="5"
       title="导出"
-      description="导出的不是一张截图，而是一份能被别人独立复算的材料。evaluate.py 只重算指标，不重跑模型。"
+      description="导出的不是一张截图，而是一份能被别人独立复算的材料。evaluate.py 只重算 RMSE / MAE / R²，不重跑模型。"
     />
 
     <div v-if="!ready" class="mt-8 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-12 text-center">
@@ -134,9 +173,12 @@ function downloadFile(name: string): void {
         <p class="mt-2 text-[13px] leading-relaxed text-ink-muted">
           复现包里的 <span class="font-mono text-xs">evaluate.py</span> 只从
           <span class="font-mono text-xs">predictions.csv</span>
-          重算指标，并与导出的折指标比对，容差 1e-9。它不重跑模型、不依赖 numpy 或 pandas——
-          证明的是「指标计算可独立复算」，不是「模型可被 Python 复现」。导出块范围为
+          重算 RMSE / MAE / R²，并与导出的折指标比对，容差 1e-9。它不重跑模型、不依赖 numpy 或 pandas——
+          证明的是「这三项指标可独立复算」，不是「模型可被 Python 复现」。导出块范围为
           <span class="font-mono text-xs">repeat=0, fold=0</span>。
+        </p>
+        <p class="mt-2 break-all text-xs text-ink-subtle">
+          数据指纹（SHA-256）：{{ dataHash ?? (hashPending ? '计算中…' : '不可用（浏览器不支持 Web Crypto）') }}
         </p>
         <p class="mt-2 text-xs text-ink-subtle">
           文件清单：{{ files.map((file) => file.name).join(' · ') }}

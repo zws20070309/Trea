@@ -33,7 +33,7 @@ function fixture() {
     createdAt: '2026-11-30T00:00:00.000Z',
     software: '白箱 test',
   })
-  return { result, verdict, files }
+  return { result, verdict, reasons, files }
 }
 
 function forecastFixture() {
@@ -89,12 +89,19 @@ describe('复现包', () => {
     expect(markdown).not.toContain('重算全部指标')
   })
 
-  it('manifest 记录复现范围与判定证据', () => {
-    const { files } = fixture()
+  it('manifest 记录复现范围、数据指纹与判定证据', () => {
+    const { result, verdict, reasons } = fixture()
+    const files = buildBundle(result, verdict, reasons, {
+      datasetName: '单元测试数据',
+      createdAt: '2026-11-30T00:00:00.000Z',
+      software: '白箱 test',
+      dataSha256: 'abc123',
+    })
     const manifest = JSON.parse(
       files.find((file) => file.name === 'manifest.json')!.content,
-    ) as { recompute_scope: string; pairwise: unknown[]; reasons: unknown[] }
+    ) as { recompute_scope: string; data_sha256: string; pairwise: unknown[]; reasons: unknown[] }
     expect(manifest.recompute_scope).toBe('repeat=0,fold=0')
+    expect(manifest.data_sha256).toBe('abc123')
     expect(manifest.pairwise.length).toBeGreaterThan(0)
     expect(Array.isArray(manifest.reasons)).toBe(true)
   })

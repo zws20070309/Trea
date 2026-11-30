@@ -1,6 +1,6 @@
 export const EVALUATE_PY = `#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""白箱复现校验：只从 predictions.csv 重算指标，不重跑模型。
+"""白箱复现校验：只从 predictions.csv 重算 RMSE / MAE / R²，不重跑模型。
 
 用法：
     python evaluate.py
@@ -83,7 +83,7 @@ def main():
     if failed:
         print("存在不一致：请检查导出是否被手工修改。")
         return 1
-    print("通过：所有描述性指标的复算差值均在 1e-9 以内。")
+    print("通过：RMSE / MAE / R² 三项描述性指标的复算差值均在 1e-9 以内。")
     return 0
 
 

@@ -21,6 +21,7 @@ export function buildBundle(
     software: meta.software,
     created_at: meta.createdAt,
     dataset: meta.datasetName,
+    data_sha256: meta.dataSha256 ?? null,
     n: result.n,
     mode: result.mode,
     main_metric: result.mainMetric,
@@ -85,7 +86,7 @@ export function buildBundle(
     '',
     '1. 打开终端，进入本目录。',
     '2. 执行：python evaluate.py',
-    '3. 脚本只从 predictions.csv 重算指标，并与 fold_metrics.csv 中 repeat=0、fold=0 的行比对。',
+    '3. 脚本只从 predictions.csv 重算 RMSE / MAE / R²，并与 fold_metrics.csv 中 repeat=0、fold=0 的行比对。',
     '',
     '文件说明：',
     '- manifest.json     运行参数、种子、判定与候选清单',
@@ -95,7 +96,7 @@ export function buildBundle(
     '- metrics.tex       LaTeX 结果表（booktabs）',
     '- methods.md        方法段落（含局限声明）',
     '',
-    '边界：evaluate.py 不重跑模型，只证明指标计算可独立复算。',
+    '边界：evaluate.py 不重跑模型，只证明 RMSE / MAE / R² 可独立复算。',
     '',
   ].join('\n')
 
