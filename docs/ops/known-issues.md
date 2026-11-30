@@ -68,5 +68,6 @@ pnpm build:single
 - 单文件：`pnpm build:single` 后通过 `file://` 打开，示例载入、目标、模型、运行、结论与分歧地图全部可用（内联 Worker 生效）。
 - 响应式：375 / 768 / 1024 / 1440 四档 `document.scrollWidth === innerWidth`；375px 下步骤条与表格在各自容器内横向滚动。
 - 线上移动视口：Chrome 移动仿真 375×812 打开线上地址，`scrollWidth = 375`，三份示例可见，页面已不含「M0 骨架」。
-- 控制台：上述本地与线上流程均未见 warning / error。
-- 部署：Site `37mxh1655a5c844nl1s`，成功 Deployment `dep_6b0da509f9a375a1ff6651a4`，静态资源 249,101 B。
+- 键盘：数据页 Tab 顺序覆盖「换一份数据 → 数据画像滚动区 → 目标列/时间列 → 数据预览滚动区 → 下一步」，宽表格滚动容器可聚焦；结论页排行榜与两两检验滚动区同样可聚焦。
+- 线上导出：数据指纹（SHA-256）`d1be4475eb21add7f2dba334062459c67cb9c008fd5af914746cc7f37c238f5f`，与本地内置月度销量一致。
+- 部署：Site `37mxh1655a5c844nl1s`，最新成功 Deployment `dep_6b0da661a1ffddb60e8279d6`，静态资源 250,574 B。
