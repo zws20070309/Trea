@@ -15,9 +15,14 @@ export const useSettingsStore = defineStore('settings', () => {
     },
   })
 
+  function setSeed(value: number): void {
+    if (!Number.isFinite(value)) return
+    seed.value = Math.min(2 ** 31 - 1, Math.max(0, Math.floor(value)))
+  }
+
   function resetSeed(): void {
     seed.value = Math.floor(Math.random() * 2 ** 31)
   }
 
-  return { mainMetric, delta, deltaPercent, seed, resetSeed }
+  return { mainMetric, delta, deltaPercent, seed, setSeed, resetSeed }
 })

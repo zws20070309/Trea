@@ -47,6 +47,18 @@ const percent = computed(() =>
   run.progress.total > 0 ? Math.round((run.progress.done / run.progress.total) * 100) : 0,
 )
 
+const paramsStale = computed(() => {
+  const snapshot = run.snapshot
+  if (!snapshot) return false
+  return (
+    snapshot.mainMetric !== settings.mainMetric ||
+    Math.abs(snapshot.delta - settings.delta) > 1e-9 ||
+    snapshot.seed !== settings.seed
+  )
+})
+
+const isStale = computed(() => run.stale || paramsStale.value)
+
 function format(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return '—'
   return value.toFixed(4)
@@ -106,6 +118,11 @@ async function runSensitivity(): Promise<void> {
       </div>
     </div>
 
+    <div v-else-if="run.status === 'error'" role="alert" class="mt-8 rounded border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">
+      计算失败：{{ run.error || '未知错误' }}。
+      <RouterLink to="/models" class="ml-1 underline">回到模型页重试</RouterLink>
+    </div>
+
     <div v-else-if="!run.result || !run.verdict" class="mt-8 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-12 text-center">
       <p class="text-sm text-ink-muted">还没有运行结果。</p>
       <RouterLink to="/models" class="mt-3 inline-block text-sm text-brand hover:underline">
@@ -115,7 +132,7 @@ async function runSensitivity(): Promise<void> {
 
     <template v-else>
       <div
-        v-if="run.stale"
+        v-if="isStale"
         role="status"
         class="mt-5 rounded border border-equiv/40 bg-equiv-soft px-4 py-3 text-sm text-equiv"
       >
@@ -132,8 +149,11 @@ async function runSensitivity(): Promise<void> {
             {{ run.verdict.label }}
           </span>
           <span class="num text-xs text-ink-subtle">
-            α={{ run.verdict.alpha }} · δ={{ Math.round(run.verdict.delta * 100) }}% · 重复间一致性
-            {{ Math.round(run.verdict.consistency * 100) }}%
+            α={{ run.verdict.alpha }} · δ={{ Math.round(run.verdict.delta * 100) }}% ·
+            <template v-if="run.result.mode === 'regression'">
+              重复间一致性 {{ Math.round(run.verdict.consistency * 100) }}%
+            </template>
+            <template v-else>单次滚动，无重复间一致性</template>
           </span>
         </div>
         <h2 id="verdict-headline" class="mt-3 text-[22px] leading-snug font-semibold tracking-tight text-ink sm:text-[26px]">

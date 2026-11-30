@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import StageHeader from '@/components/layout/StageHeader.vue'
 import { prepareData, protocolFor } from '@/core/prepare'
 import { useDataStore } from '@/stores/data'
+import { useRunStore } from '@/stores/run'
 import { useSettingsStore } from '@/stores/settings'
 
 const data = useDataStore()
+const run = useRunStore()
 const settings = useSettingsStore()
 
 const prepared = computed(() => {
@@ -14,6 +16,17 @@ const prepared = computed(() => {
 })
 
 const protocol = computed(() => (prepared.value ? protocolFor(prepared.value.y.length) : null))
+
+watch(
+  [() => settings.mainMetric, () => settings.delta, () => settings.seed],
+  () => run.invalidate(),
+)
+
+function onSeedChange(event: Event): void {
+  const input = event.target as HTMLInputElement
+  settings.setSeed(Number(input.value))
+  input.value = String(settings.seed)
+}
 </script>
 
 <template>
@@ -90,7 +103,7 @@ const protocol = computed(() => (prepared.value ? protocolFor(prepared.value.y.l
             <span class="num w-12 text-right text-sm">{{ settings.deltaPercent }}%</span>
           </div>
           <p class="mt-2 text-xs leading-relaxed text-ink-subtle">
-            差距小于该比例时，即使统计显著也判为「实用等价」。运行后锁定，改动会要求重跑。
+            差距小于该比例时，即使统计显著也判为「实用等价」。运行后再改，结论页会标记过期，需要重新运行。
           </p>
         </div>
 
@@ -106,7 +119,29 @@ const protocol = computed(() => (prepared.value ? protocolFor(prepared.value.y.l
           <p v-else class="mt-2 text-[13px] text-equiv">
             当前选择不足以构成有效数据集，请回到数据页检查目标列与特征列。
           </p>
-          <p class="num mt-2 text-xs text-ink-subtle">随机种子 {{ settings.seed }}</p>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <label for="seed" class="text-xs text-ink-subtle">随机种子</label>
+            <input
+              id="seed"
+              :value="settings.seed"
+              type="number"
+              min="0"
+              max="2147483647"
+              step="1"
+              class="num w-36 rounded border border-line-strong bg-paper px-2 py-1 text-xs"
+              @change="onSeedChange"
+            />
+            <button
+              type="button"
+              class="text-xs text-brand hover:underline"
+              @click="settings.resetSeed()"
+            >
+              换一个
+            </button>
+          </div>
+          <p class="mt-2 text-xs leading-relaxed text-ink-subtle">
+            种子决定折划分；把它写进论文或复现包，别人才能复算。
+          </p>
         </div>
       </div>
 
