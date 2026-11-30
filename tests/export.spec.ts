@@ -36,6 +36,26 @@ function fixture() {
   return { result, verdict, files }
 }
 
+function forecastFixture() {
+  const y = Array.from({ length: 60 }, (_, i) => 120 + 1.6 * i + 9 * Math.sin((2 * Math.PI * i) / 12))
+  const result = runComparison({
+    mode: 'forecast',
+    x: [],
+    y,
+    familyIds: ['naive', 'drift', 'mean'],
+    repetitions: 1,
+    folds: 5,
+    seed: 5,
+    mainMetric: 'rmse',
+  })
+  const verdict = decide(result)
+  return buildBundle(result, verdict, [], {
+    datasetName: '时序单元测试',
+    createdAt: '2026-11-30T00:00:00.000Z',
+    software: '白箱 test',
+  })
+}
+
 const pythonAvailable = spawnSync('python', ['--version']).status === 0
 
 describe('复现包', () => {
@@ -77,6 +97,14 @@ describe('复现包', () => {
     expect(manifest.recompute_scope).toBe('repeat=0,fold=0')
     expect(manifest.pairwise.length).toBeGreaterThan(0)
     expect(Array.isArray(manifest.reasons)).toBe(true)
+  })
+
+  it('时序结果表包含 MASE 与 MAPE 列', () => {
+    const files = forecastFixture()
+    const markdown = files.find((file) => file.name === 'metrics.md')!.content
+    const latex = files.find((file) => file.name === 'metrics.tex')!.content
+    expect(markdown).toContain('| MASE | MAPE |')
+    expect(latex).toContain('MASE & MAPE')
   })
 
   it('预测行数与导出块匹配', () => {

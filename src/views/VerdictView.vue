@@ -228,6 +228,8 @@ async function runSensitivity(): Promise<void> {
                 <th scope="col" class="px-3 py-2 text-right font-medium">主指标</th>
                 <th scope="col" class="px-3 py-2 text-right font-medium">RMSE</th>
                 <th scope="col" class="px-3 py-2 text-right font-medium">MAE</th>
+                <th v-if="run.result.mode === 'forecast'" scope="col" class="px-3 py-2 text-right font-medium">MASE</th>
+                <th v-if="run.result.mode === 'forecast'" scope="col" class="px-3 py-2 text-right font-medium">MAPE</th>
                 <th scope="col" class="px-3 py-2 text-right font-medium">R²</th>
                 <th scope="col" class="px-3 py-2 text-right font-medium">参数规模</th>
               </tr>
@@ -247,6 +249,10 @@ async function runSensitivity(): Promise<void> {
                 <td class="num px-3 py-2 text-right">{{ format(model.loss) }}</td>
                 <td class="num px-3 py-2 text-right">{{ format(model.summary.rmse) }}</td>
                 <td class="num px-3 py-2 text-right">{{ format(model.summary.mae) }}</td>
+                <td v-if="run.result.mode === 'forecast'" class="num px-3 py-2 text-right">{{ format(model.summary.mase) }}</td>
+                <td v-if="run.result.mode === 'forecast'" class="num px-3 py-2 text-right">
+                  {{ model.summary.mape === null ? '—' : `${model.summary.mape.toFixed(2)}%` }}
+                </td>
                 <td class="num px-3 py-2 text-right">{{ format(model.summary.r2) }}</td>
                 <td class="num px-3 py-2 text-right">{{ model.params }}</td>
               </tr>
@@ -259,6 +265,8 @@ async function runSensitivity(): Promise<void> {
                 <td class="num px-3 py-2 text-right">{{ format(run.combination.loss) }}</td>
                 <td class="num px-3 py-2 text-right">{{ format(run.combination.rmse) }}</td>
                 <td class="num px-3 py-2 text-right">{{ format(run.combination.mae) }}</td>
+                <td v-if="run.result.mode === 'forecast'" class="num px-3 py-2 text-right">—</td>
+                <td v-if="run.result.mode === 'forecast'" class="num px-3 py-2 text-right">—</td>
                 <td class="num px-3 py-2 text-right">—</td>
                 <td class="num px-3 py-2 text-right">—</td>
               </tr>

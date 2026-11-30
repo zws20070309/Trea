@@ -98,17 +98,28 @@ export function renderMarkdown(
   }
   lines.push('## 结果表')
   lines.push('')
-  lines.push('| 模型 | 选中参数 | RMSE | MAE | R² | 主指标 | 参数规模 |')
-  lines.push('|---|---|---|---|---|---|---|')
+  const forecast = result.mode === 'forecast'
+  const forecastHeader = ' | MASE | MAPE'
+  lines.push(
+    forecast
+      ? `| 模型 | 选中参数 | RMSE | MAE${forecastHeader} | R² | 主指标 | 参数规模 |`
+      : '| 模型 | 选中参数 | RMSE | MAE | R² | 主指标 | 参数规模 |',
+  )
+  lines.push(forecast ? '|---|---|---|---|---|---|---|---|---|' : '|---|---|---|---|---|---|---|')
   for (const model of result.models) {
+    const extras = forecast
+      ? ` | ${num(model.summary.mase)} | ${model.summary.mape === null ? '—' : `${model.summary.mape.toFixed(2)}%`}`
+      : ''
     lines.push(
-      `| ${model.familyLabel} | ${model.candidateLabel} | ${num(model.summary.rmse)} | ${num(model.summary.mae)} | ${num(model.summary.r2)} | ${num(model.loss)} | ${model.params} |`,
+      `| ${model.familyLabel} | ${model.candidateLabel} | ${num(model.summary.rmse)} | ${num(model.summary.mae)}${extras} | ${num(model.summary.r2)} | ${num(model.loss)} | ${model.params} |`,
     )
   }
   const combo = combinationReference(result)
   if (combo) {
     lines.push(
-      `| 等权组合（参考） | 不参与判定 | ${num(combo.rmse)} | ${num(combo.mae)} | — | ${num(combo.loss)} | — |`,
+      forecast
+        ? `| 等权组合（参考） | 不参与判定 | ${num(combo.rmse)} | ${num(combo.mae)} | — | — | — | ${num(combo.loss)} | — |`
+        : `| 等权组合（参考） | 不参与判定 | ${num(combo.rmse)} | ${num(combo.mae)} | — | ${num(combo.loss)} | — |`,
     )
   }
   lines.push('')
@@ -156,23 +167,33 @@ function labelOf(result: RunResult, familyId: string): string {
 
 export function renderLatex(result: RunResult): string {
   const lines: string[] = []
+  const forecast = result.mode === 'forecast'
   lines.push('% 需要 \\usepackage{booktabs}')
   lines.push('\\begin{table}[htbp]')
   lines.push('  \\centering')
   lines.push('  \\caption{模型对比结果（主指标为 ' + result.mainMetric.toUpperCase() + '，折均值）}')
-  lines.push('  \\begin{tabular}{lrrrr}')
+  lines.push(forecast ? '  \\begin{tabular}{lrrrrrr}' : '  \\begin{tabular}{lrrrr}')
   lines.push('    \\toprule')
-  lines.push('    模型 & RMSE & MAE & $R^2$ & 主指标 \\\\')
+  lines.push(
+    forecast
+      ? '    模型 & RMSE & MAE & MASE & MAPE & $R^2$ & 主指标 \\\\'
+      : '    模型 & RMSE & MAE & $R^2$ & 主指标 \\\\',
+  )
   lines.push('    \\midrule')
   for (const model of result.models) {
+    const extras = forecast
+      ? `${num(model.summary.mase)} & ${model.summary.mape === null ? '--' : `${model.summary.mape.toFixed(2)}\\%`} & `
+      : ''
     lines.push(
-      `    ${escapeLatex(model.familyLabel)} & ${num(model.summary.rmse)} & ${num(model.summary.mae)} & ${num(model.summary.r2)} & ${num(model.loss)} \\\\`,
+      `    ${escapeLatex(model.familyLabel)} & ${num(model.summary.rmse)} & ${num(model.summary.mae)} & ${extras}${num(model.summary.r2)} & ${num(model.loss)} \\\\`,
     )
   }
   const combo = combinationReference(result)
   if (combo) {
     lines.push(
-      `    ${escapeLatex('等权组合（参考）')} & ${num(combo.rmse)} & ${num(combo.mae)} & -- & ${num(combo.loss)} \\\\`,
+      forecast
+        ? `    ${escapeLatex('等权组合（参考）')} & ${num(combo.rmse)} & ${num(combo.mae)} & -- & -- & -- & ${num(combo.loss)} \\\\`
+        : `    ${escapeLatex('等权组合（参考）')} & ${num(combo.rmse)} & ${num(combo.mae)} & -- & ${num(combo.loss)} \\\\`,
     )
   }
   lines.push('    \\bottomrule')

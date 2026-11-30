@@ -115,6 +115,7 @@ function onSeedChange(event: Event): void {
             样本 {{ prepared.y.length }}
             <span v-if="prepared.dropped > 0"> · 丢弃 {{ prepared.dropped }} 行缺失或无法解析</span>
             <span v-if="prepared.merged > 0"> · 合并 {{ prepared.merged }} 个重复时间点（取均值）</span>
+            <span v-if="prepared.y.length > 5000"> · 已启用大样本降档</span>
           </p>
           <p v-else class="mt-2 text-[13px] text-equiv">
             当前选择不足以构成有效数据集，请回到数据页检查目标列与特征列。

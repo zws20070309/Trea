@@ -109,6 +109,9 @@ async function start(): Promise<void> {
             <span class="mt-1.5 block text-[13px] leading-relaxed text-ink-muted">
               {{ family.assumption }}
             </span>
+            <span v-if="family.note" class="mt-1.5 block text-xs leading-relaxed text-ink-subtle">
+              {{ family.note }}
+            </span>
           </span>
         </label>
       </div>

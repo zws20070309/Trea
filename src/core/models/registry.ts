@@ -28,6 +28,8 @@ export interface RegressionFamily {
   id: string
   label: string
   assumption: string
+  /** 可选的能力边界说明，显示在模型卡片上 */
+  note?: string
   candidates: RegressionCandidate[]
 }
 
@@ -36,6 +38,7 @@ export interface ForecastFamily {
   id: string
   label: string
   assumption: string
+  note?: string
   candidates: ForecastCandidate[]
 }
 
@@ -70,6 +73,7 @@ export const regressionFamilies: RegressionFamily[] = [
     id: 'knn',
     label: 'k 近邻',
     assumption: '相似的样本，答案也相似',
+    note: '训练集超过 1000 时按等距抽样，以控制浏览器内计算量',
     candidates: NEIGHBOURS.map((k) => ({
       id: `knn-${k}`,
       label: `kNN k=${k}`,
@@ -112,6 +116,7 @@ export const forecastFamilies: ForecastFamily[] = [
     id: 'drift',
     label: 'Drift 漂移',
     assumption: '序列沿首尾连线继续延伸',
+    note: '与 Naive 嵌套，Diebold-Mariano 检验偏保守',
     candidates: [{ id: 'drift', label: 'Drift', params: () => 0, fit: fitDrift }],
   },
   {
@@ -119,6 +124,7 @@ export const forecastFamilies: ForecastFamily[] = [
     id: 'holt',
     label: 'Holt 趋势',
     assumption: '水平与趋势各自平滑更新',
+    note: 'α、β 在初始训练窗口定参后固定',
     candidates: [
       {
         id: 'holt',
