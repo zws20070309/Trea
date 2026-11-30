@@ -102,8 +102,8 @@ export function renderMarkdown(
   const forecastHeader = ' | MASE | MAPE'
   lines.push(
     forecast
-      ? `| 模型 | 选中参数 | RMSE | MAE${forecastHeader} | R² | 主指标 | 参数规模 |`
-      : '| 模型 | 选中参数 | RMSE | MAE | R² | 主指标 | 参数规模 |',
+      ? `| 模型 | 参数（折内选择） | RMSE | MAE${forecastHeader} | R² | 主指标 | 参数规模 |`
+      : '| 模型 | 参数（折内选择） | RMSE | MAE | R² | 主指标 | 参数规模 |',
   )
   lines.push(forecast ? '|---|---|---|---|---|---|---|---|---|' : '|---|---|---|---|---|---|---|')
   for (const model of result.models) {

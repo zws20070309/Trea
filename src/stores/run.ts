@@ -90,27 +90,33 @@ export const useRunStore = defineStore('run', () => {
           return
         }
         if (data.type === 'done') {
-          const runResult: RunResult = data.result
-          result.value = runResult
-          const decision = decide(runResult, alpha, delta)
-          verdict.value = decision
-          reasons.value = buildReasons({
-            result: runResult,
-            verdict: decision,
-            x: input.x,
-            y: input.y,
-          })
-          combination.value = combinationReference(runResult)
-          snapshot.value = {
-            mode: input.mode,
-            mainMetric: input.mainMetric,
-            delta,
-            alpha,
-            seed: input.seed,
-            n: runResult.n,
+          try {
+            const runResult: RunResult = data.result
+            result.value = runResult
+            const decision = decide(runResult, alpha, delta)
+            verdict.value = decision
+            reasons.value = buildReasons({
+              result: runResult,
+              verdict: decision,
+              x: input.x,
+              y: input.y,
+            })
+            combination.value = combinationReference(runResult)
+            snapshot.value = {
+              mode: input.mode,
+              mainMetric: input.mainMetric,
+              delta,
+              alpha,
+              seed: input.seed,
+              n: runResult.n,
+            }
+            status.value = 'done'
+          } catch (cause) {
+            error.value = cause instanceof Error ? cause.message : String(cause)
+            status.value = 'error'
+          } finally {
+            resolve()
           }
-          status.value = 'done'
-          resolve()
           return
         }
         if (data.type === 'error') {
@@ -150,6 +156,12 @@ export const useRunStore = defineStore('run', () => {
           sensitivityStatus.value = 'idle'
           resolve()
         }
+      }
+
+      current.onerror = (event: ErrorEvent) => {
+        error.value = event.message || '灵敏度计算线程出错'
+        sensitivityStatus.value = 'idle'
+        resolve()
       }
 
       current.postMessage({

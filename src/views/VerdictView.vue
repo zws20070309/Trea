@@ -224,7 +224,7 @@ async function runSensitivity(): Promise<void> {
             <thead class="bg-paper-3">
               <tr>
                 <th scope="col" class="px-3 py-2 text-left font-medium">模型</th>
-                <th scope="col" class="px-3 py-2 text-left font-medium">选中参数</th>
+                <th scope="col" class="px-3 py-2 text-left font-medium">参数（折内选择）</th>
                 <th scope="col" class="px-3 py-2 text-right font-medium">主指标</th>
                 <th scope="col" class="px-3 py-2 text-right font-medium">RMSE</th>
                 <th scope="col" class="px-3 py-2 text-right font-medium">MAE</th>

@@ -174,9 +174,10 @@ export function runComparison(config: RunConfig): RunResult {
       const foldRows: FoldMetrics[] = []
       const perRepeat = new Map<number, number[]>()
       const foldLosses: number[] = []
-      let candidateId = ''
-      let candidateLabel = ''
-      let params = 0
+      const candidateCounts = new Map<
+        string,
+        { id: string; label: string; count: number; params: number }
+      >()
       let collected = false
 
       for (const fold of folds) {
@@ -221,9 +222,12 @@ export function runComparison(config: RunConfig): RunResult {
             exportPredictions[family.id] = predicted.slice()
           }
 
-          candidateId = candidate.id
-          candidateLabel = candidate.label
-          params = candidate.params(config.x[0]?.length ?? 0)
+          candidateCounts.set(candidate.id, {
+            id: candidate.id,
+            label: candidate.label,
+            count: (candidateCounts.get(candidate.id)?.count ?? 0) + 1,
+            params: candidate.params(config.x[0]?.length ?? 0),
+          })
         } catch {
           // 该折失败，跳过
         }
@@ -236,12 +240,18 @@ export function runComparison(config: RunConfig): RunResult {
         .sort((a, b) => a - b)
         .map((key) => meanOf(perRepeat.get(key) ?? []))
 
+      const chosen = [...candidateCounts.values()].sort((a, b) => b.count - a.count)[0]
+      const candidateLabel =
+        chosen && candidateCounts.size > 1
+          ? `${chosen.label}（按折自选，最常见 ${chosen.count}/${foldRows.length} 折）`
+          : (chosen?.label ?? '')
+
       models.push({
         familyId: family.id,
         familyLabel: family.label,
-        candidateId,
+        candidateId: chosen?.id ?? '',
         candidateLabel,
-        params,
+        params: chosen?.params ?? 0,
         loss: meanOf(foldLosses),
         folds: foldRows,
         perRepeat: repeatMeans,
