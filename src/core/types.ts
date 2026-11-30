@@ -31,7 +31,7 @@ export interface Dataset {
   rowCount: number
   /** 列数与表头不一致、已被丢弃的行 */
   droppedRows: number
-  /** 内容完全重复的行（保留首次出现） */
+  /** 内容完全重复、已去除的行数（保留首次出现） */
   duplicateRows: number
   delimiter: string
   encoding: Encoding

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import type { Dataset } from '@/core/types'
 
 const props = defineProps<{ dataset: Dataset; limit?: number }>()
 
-const rows = props.dataset.rows.slice(0, props.limit ?? 100)
-const truncated = props.dataset.rows.length > rows.length
+const rows = computed(() => props.dataset.rows.slice(0, props.limit ?? 100))
+const truncated = computed(() => props.dataset.rows.length > rows.value.length)
 </script>
 
 <template>

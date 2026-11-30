@@ -36,7 +36,8 @@ describe('数据画像', () => {
     const messy = samples.find((s) => s.id === 'messy')!
     const dataset = profileDataset(parseCsv(messy.csv), { name: 'messy', encoding: 'utf-8-bom' })
 
-    expect(dataset.rowCount).toBe(6)
+    expect(dataset.rowCount).toBe(5)
+    expect(dataset.rows).toHaveLength(5)
     expect(dataset.droppedRows).toBe(1)
     expect(dataset.duplicateRows).toBe(1)
 

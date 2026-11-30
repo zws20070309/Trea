@@ -42,7 +42,8 @@ function inferKind(present: string[]): ColumnKind {
     else if (toNumber(value) !== null) numeric++
   }
   if (dates / present.length >= 0.8) return 'date'
-  if (numeric / present.length >= 0.8) return 'number'
+  // 允许少量脏值（如个别 abc）；低于 70% 才视为文本
+  if (numeric / present.length >= 0.7) return 'number'
   return 'text'
 }
 
@@ -113,28 +114,32 @@ export function profileDataset(parsed: ParsedCsv, options: ProfileOptions): Data
     else droppedRows++
   }
 
+  const rows: string[][] = []
   const seen = new Set<string>()
   let duplicateRows = 0
   for (const row of valid) {
     const key = row.map((cell) => cell.trim()).join('\u0000')
     if (seen.has(key)) duplicateRows++
-    else seen.add(key)
+    else {
+      seen.add(key)
+      rows.push(row)
+    }
   }
 
   const columns = headers.map((name, index) =>
     profileColumn(
       name,
       index,
-      valid.map((row) => row[index] ?? ''),
+      rows.map((row) => row[index] ?? ''),
     ),
   )
 
   return {
     name: options.name,
     headers,
-    rows: valid,
+    rows,
     columns,
-    rowCount: valid.length,
+    rowCount: rows.length,
     droppedRows,
     duplicateRows,
     delimiter: parsed.delimiter,

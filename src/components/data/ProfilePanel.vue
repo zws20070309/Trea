@@ -48,7 +48,7 @@ function range(column: Dataset['columns'][number]): string {
 
     <p v-if="dataset.droppedRows > 0 || dataset.duplicateRows > 0" class="mt-2 text-xs text-equiv">
       <span v-if="dataset.droppedRows > 0">已丢弃 {{ dataset.droppedRows }} 行列数与表头不一致；</span>
-      <span v-if="dataset.duplicateRows > 0">发现 {{ dataset.duplicateRows }} 行完全重复（保留首次出现）。</span>
+      <span v-if="dataset.duplicateRows > 0">已去除 {{ dataset.duplicateRows }} 行完全重复（保留首次出现）。</span>
     </p>
 
     <div class="mt-3 overflow-x-auto rounded border border-line">
