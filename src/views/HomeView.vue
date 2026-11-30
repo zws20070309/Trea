@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
+import { samples } from '@/data/samples'
+import { useDataStore } from '@/stores/data'
+
+const router = useRouter()
+const data = useDataStore()
+
 const models = [
   {
     name: '线性回归',
@@ -37,6 +44,15 @@ const highlights = [
     text: '切换损失函数与离群点处理，看结论翻不翻转——这就是灵敏度分析。',
   },
 ]
+
+function scrollToAssumptions(): void {
+  document.getElementById('assumptions-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+function startSample(id: string): void {
+  data.loadSample(id)
+  void router.push('/data')
+}
 </script>
 
 <template>
@@ -56,12 +72,31 @@ const highlights = [
         >
           开始：导入数据
         </RouterLink>
-        <RouterLink
-          to="/models"
+        <button
+          type="button"
           class="rounded border border-line-strong px-5 py-2.5 text-sm text-ink transition-colors duration-150 hover:bg-paper-2"
+          @click="scrollToAssumptions"
         >
           先看三个模型的假设
-        </RouterLink>
+        </button>
+      </div>
+
+      <div class="mt-7">
+        <p class="text-xs text-ink-subtle">没有现成数据？直接用内置示例跑一遍：</p>
+        <div class="mt-2.5 grid gap-2 sm:grid-cols-3">
+          <button
+            v-for="sample in samples"
+            :key="sample.id"
+            type="button"
+            class="cursor-pointer rounded border border-line bg-paper p-3 text-left transition-colors duration-150 hover:border-brand hover:bg-brand-soft"
+            @click="startSample(sample.id)"
+          >
+            <span class="block text-sm font-medium text-ink">{{ sample.name }}</span>
+            <span class="mt-1 block text-xs leading-relaxed text-ink-muted">
+              {{ sample.description }}
+            </span>
+          </button>
+        </div>
       </div>
     </section>
 
