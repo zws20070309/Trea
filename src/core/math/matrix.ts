@@ -52,3 +52,40 @@ export function lstsq(input: number[][], target: number[]): number[] | null {
 
   return solution
 }
+
+/** 高斯-约当求逆，部分主元；奇异矩阵返回 null */
+export function invert(matrix: number[][]): number[][] | null {
+  const n = matrix.length
+  if (n === 0 || (matrix[0]?.length ?? 0) !== n) return null
+
+  const a = matrix.map((row, i) => [
+    ...row,
+    ...Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)),
+  ])
+
+  for (let col = 0; col < n; col++) {
+    let pivot = col
+    for (let row = col + 1; row < n; row++) {
+      if (Math.abs(a[row]![col]!) > Math.abs(a[pivot]![col]!)) pivot = row
+    }
+    if (Math.abs(a[pivot]![col]!) < 1e-12) return null
+
+    if (pivot !== col) {
+      const tmp = a[col]!
+      a[col] = a[pivot]!
+      a[pivot] = tmp
+    }
+
+    const divisor = a[col]![col]!
+    for (let j = col; j < 2 * n; j++) a[col]![j] = a[col]![j]! / divisor
+
+    for (let row = 0; row < n; row++) {
+      if (row === col) continue
+      const factor = a[row]![col]!
+      if (factor === 0) continue
+      for (let j = col; j < 2 * n; j++) a[row]![j] = a[row]![j]! - factor * a[col]![j]!
+    }
+  }
+
+  return a.map((row) => row.slice(n))
+}
