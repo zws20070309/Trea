@@ -1,0 +1,21 @@
+<script setup lang="ts">
+import { RouterView } from 'vue-router'
+import SkipLink from './SkipLink.vue'
+import TopBar from './TopBar.vue'
+import StepRail from './StepRail.vue'
+</script>
+
+<template>
+  <SkipLink />
+  <div class="flex min-h-dvh flex-col bg-paper">
+    <TopBar />
+    <div class="mx-auto flex w-full max-w-[1440px] flex-1 flex-col lg:flex-row">
+      <StepRail />
+      <main id="main" class="min-w-0 flex-1 px-5 pt-6 pb-20 sm:px-8 lg:px-12 lg:pt-10">
+        <div class="mx-auto w-full max-w-[1100px]">
+          <RouterView />
+        </div>
+      </main>
+    </div>
+  </div>
+</template>
