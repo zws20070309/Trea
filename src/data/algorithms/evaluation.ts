@@ -11,7 +11,7 @@ export const evaluation: AlgorithmMeta[] = [
       '把复杂决策拆成目标、准则与方案三层，用两两比较构造判断矩阵，求特征向量得到权重。一致性比率提醒你：这套比较是否自相矛盾。',
     difficulty: '入门',
     tags: ['主观赋权', '判断矩阵', '一致性检验'],
-    formula: String.raw`A\mathbf{w}=\lambda_{\max}\mathbf{w},\qquad CR=\frac{CI}{RI}<0.1`,
+    formula: String.raw`\begin{aligned}A\mathbf{w}&=\lambda_{\max}\mathbf{w}\\ CR&=\frac{CI}{RI}<0.1,\quad CI=\frac{\lambda_{\max}-n}{n-1}\end{aligned}`,
     steps: [
       { title: '建层次', text: '目标层、准则层、方案层，准则之间尽量相互独立。' },
       { title: '两两比较', text: '用 1–9 标度回答「A 比 B 重要多少」，填满上三角。' },
@@ -86,7 +86,7 @@ export const evaluation: AlgorithmMeta[] = [
       '先在加权归一化空间里构造正理想解与负理想解，再比较每个方案到两者的距离。它不要求指标独立，结果直观、可解释。',
     difficulty: '入门',
     tags: ['多指标排序', '理想解', '相对贴近度'],
-    formula: String.raw`C_i=\frac{d_i^{-}}{d_i^{+}+d_i^{-}}`,
+    formula: String.raw`\begin{aligned}C_i&=\frac{d_i^{-}}{d_i^{+}+d_i^{-}}\\ d_i^{\pm}&=\sqrt{\sum_j\left(z_{ij}-z_j^{\pm}\right)^2}\end{aligned}`,
     steps: [
       { title: '归一化', text: '消除量纲，常用向量归一化或极差归一化。' },
       { title: '加权', text: '把权重乘到归一化矩阵上，权重来源必须写清楚。' },
@@ -124,7 +124,7 @@ export const evaluation: AlgorithmMeta[] = [
       '评价对象在多个因素上对各个评语等级有不同程度的隶属。用权重把隶属度矩阵合成为综合隶属向量，再按最大隶属度或加权得分给出结论。',
     difficulty: '进阶',
     tags: ['隶属度', '评语等级', '模糊合成'],
-    formula: String.raw`B=A\circ R`,
+    formula: String.raw`\begin{aligned}B&=A\circ R\\ b_j&=\sum_i a_i r_{ij}\end{aligned}`,
     steps: [
       { title: '定集合', text: '确定因素集 U、评语集 V，以及每个因素的权重 A。' },
       { title: '建隶属矩阵', text: '对每个因素给出对各评语等级的隶属度，得到 R。' },

@@ -125,7 +125,7 @@ export const optimization: AlgorithmMeta[] = [
       '蚂蚁按信息素浓度与启发式距离概率选边，短路径会留下更多信息素。挥发避免停滞，沉积形成正反馈，好路径逐渐显形。',
     difficulty: '进阶',
     tags: ['群体智能', '信息素', 'TSP'],
-    formula: String.raw`p_{ij}\propto\tau_{ij}^{\alpha}\,\eta_{ij}^{\beta}`,
+    formula: String.raw`\begin{aligned}p_{ij}&\propto\tau_{ij}^{\alpha}\,\eta_{ij}^{\beta}\\ \tau_{ij}&\leftarrow(1-\rho)\tau_{ij}+\sum_{k=1}^{m}\Delta\tau_{ij}^{k}\end{aligned}`,
     steps: [
       { title: '初始化', text: '所有边给相同信息素，设置蚂蚁数量与 $\\alpha$、$\\beta$。' },
       { title: '构造路径', text: '每只蚂蚁从起点出发，按概率选择下一条未访问的边。' },
@@ -164,7 +164,7 @@ export const optimization: AlgorithmMeta[] = [
       '粒子在搜索空间里飞行，速度由惯性、个体最优和群体最优共同决定。它实现简单、参数少，适合连续函数优化。',
     difficulty: '进阶',
     tags: ['群体智能', '连续优化', '速度更新'],
-    formula: String.raw`\begin{aligned}\mathbf{v}\leftarrow{}&\omega\mathbf{v}+c_1 r_1\left(\mathbf{p}_{\text{best}}-\mathbf{x}\right)\\&+c_2 r_2\left(\mathbf{g}_{\text{best}}-\mathbf{x}\right)\end{aligned}`,
+    formula: String.raw`\begin{aligned}\mathbf{v}\leftarrow{}&\omega\mathbf{v}+c_1r_1\left(\mathbf{p}_{\text{best}}-\mathbf{x}\right)\\&+c_2r_2\left(\mathbf{g}_{\text{best}}-\mathbf{x}\right)\\ \mathbf{x}\leftarrow{}&\mathbf{x}+\mathbf{v}\end{aligned}`,
     steps: [
       { title: '撒粒子', text: '在定义域内随机初始化位置与速度，计算适应度。' },
       { title: '记最优', text: '每个粒子保存自己的历史最优，群体保存全局最优。' },

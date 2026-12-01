@@ -48,7 +48,7 @@ export const prediction: AlgorithmMeta[] = [
       '先做一次累加生成，把波动序列变成单调序列，再用一阶微分方程拟合。它适合小样本、近似指数趋势的短期预测。',
     difficulty: '进阶',
     tags: ['小样本', '累加生成', '指数趋势'],
-    formula: String.raw`\hat{x}^{(1)}(k+1)=\left(x^{(0)}(1)-\frac{b}{a}\right)e^{-ak}+\frac{b}{a}`,
+    formula: String.raw`\begin{aligned}\hat{x}^{(1)}(k+1)&=\left(x^{(0)}(1)-\frac{b}{a}\right)e^{-ak}+\frac{b}{a}\\ \hat{x}^{(0)}(k)&=\hat{x}^{(1)}(k)-\hat{x}^{(1)}(k-1)\end{aligned}`,
     steps: [
       { title: '级比检验', text: '检查原始序列是否落在可建模区间，否则先做平移变换。' },
       { title: '累加生成', text: '$x^{(1)}(k)=\\sum x^{(0)}$，把波动压成单调趋势。' },
@@ -85,7 +85,7 @@ export const prediction: AlgorithmMeta[] = [
       'Holt 方法把序列拆成水平与趋势两层，分别用 α、β 控制更新速度。它比移动平均更灵敏，适合带趋势但没有强季节性的短期预测。',
     difficulty: '入门',
     tags: ['时间序列', '水平趋势', '短期预测'],
-    formula: String.raw`\begin{aligned}\ell_t&=\alpha y_t+(1-\alpha)\left(\ell_{t-1}+b_{t-1}\right)\\ b_t&=\beta\left(\ell_t-\ell_{t-1}\right)+(1-\beta)b_{t-1}\end{aligned}`,
+    formula: String.raw`\begin{aligned}\ell_t&=\alpha y_t+(1-\alpha)\left(\ell_{t-1}+b_{t-1}\right)\\ b_t&=\beta\left(\ell_t-\ell_{t-1}\right)+(1-\beta)b_{t-1}\\ \hat{y}_{t+h}&=\ell_t+h\,b_t\end{aligned}`,
     steps: [
       { title: '初始化', text: '用前两个观测值给出初始水平与趋势。' },
       { title: '更新水平', text: '用当前观测与「上一期水平+趋势」的加权平均。' },

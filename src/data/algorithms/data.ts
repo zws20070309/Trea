@@ -47,7 +47,7 @@ export const data: AlgorithmMeta[] = [
       '对标准化后的数据做协方差矩阵特征分解，取最大特征值对应的方向作为第一主成分。它去相关、可压缩，但主成分本身不一定有业务含义。',
     difficulty: '进阶',
     tags: ['降维', '特征分解', '去相关'],
-    formula: String.raw`\max_{\mathbf{w}}\ \mathbf{w}^{\top}\Sigma\mathbf{w}\quad\text{s.t.}\quad\left\lVert\mathbf{w}\right\rVert=1`,
+    formula: String.raw`\begin{aligned}&\max_{\mathbf{w}}\ \mathbf{w}^{\top}\boldsymbol{\Sigma}\mathbf{w}\quad\text{s.t.}\quad\lVert\mathbf{w}\rVert_2=1\\ &\boldsymbol{\Sigma}\mathbf{w}=\lambda\mathbf{w}\end{aligned}`,
     steps: [
       { title: '标准化', text: '每个特征减均值、除标准差，避免量纲主导方差。' },
       { title: '协方差', text: '计算特征之间的协方差矩阵。' },

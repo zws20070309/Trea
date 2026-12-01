@@ -88,7 +88,7 @@ export const graph: AlgorithmMeta[] = [
       '在残量网络里不断寻找从源点到汇点的增广路径，沿路径推送流量并更新反向边。找不到增广路时，当前流量就是最大流。',
     difficulty: '挑战',
     tags: ['网络流', '残量网络', '最小割'],
-    formula: String.raw`\begin{aligned}\max\ &|f|\\ \text{s.t.}\ &0\le f_e\le c_e,\\ &\sum_{e\in\delta^{+}(v)}f_e=\sum_{e\in\delta^{-}(v)}f_e\end{aligned}`,
+    formula: String.raw`\begin{aligned}\max\ &|f|\\ \text{s.t.}\ &0\le f_e\le c_e,\\ &\sum_{e\in\delta^{+}(v)}f_e=\sum_{e\in\delta^{-}(v)}f_e,\quad v\ne s,t\end{aligned}`,
     steps: [
       { title: '建残量网络', text: '正向边容量减流量，反向边记录可退回的流量。' },
       { title: '找增广路', text: '用 BFS 在残量网络里找一条源到汇的路径。' },
