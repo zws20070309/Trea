@@ -26,13 +26,13 @@ const datasetLine = computed(() => {
     class="border-b border-line bg-paper-2 lg:sticky lg:top-[69px] lg:w-full lg:border-b-0"
   >
     <ol
-      class="flex flex-wrap gap-1 px-4 py-2.5 lg:w-full lg:flex-col lg:flex-nowrap lg:gap-0.5 lg:px-4 lg:py-6"
+      class="grid grid-cols-5 gap-1 px-3 py-2 lg:flex lg:w-full lg:flex-col lg:flex-nowrap lg:gap-0.5 lg:px-4 lg:py-6"
     >
       <li v-for="step in steps" :key="step.path">
         <RouterLink
           :to="step.path"
           :aria-current="activePath === step.path ? 'page' : undefined"
-          class="relative flex min-h-11 items-center gap-2.5 rounded px-2.5 py-2 text-sm whitespace-nowrap transition-colors duration-150"
+          class="relative flex min-h-11 items-center justify-center gap-1.5 rounded px-1 py-1.5 text-[13px] whitespace-nowrap transition-colors duration-150 lg:justify-start lg:gap-2.5 lg:px-2.5 lg:py-2 lg:text-sm"
           :class="
             activePath === step.path
               ? 'bg-brand-soft font-medium text-brand'
@@ -41,7 +41,12 @@ const datasetLine = computed(() => {
         >
           <span
             v-if="activePath === step.path"
-            class="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-brand"
+            class="absolute bottom-1 left-1/2 h-0.5 w-4 -translate-x-1/2 rounded-full bg-brand lg:hidden"
+            aria-hidden="true"
+          />
+          <span
+            v-if="activePath === step.path"
+            class="absolute left-0 top-1/2 hidden h-5 w-0.5 -translate-y-1/2 rounded-full bg-brand lg:block"
             aria-hidden="true"
           />
           <span
