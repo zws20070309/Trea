@@ -65,6 +65,7 @@ function onKeydown(event: KeyboardEvent, index: number): void {
     </div>
 
     <div
+      v-tilt="{ max: 2 }"
       :id="`task-panel-${active.id}`"
       class="task-preview"
       role="tabpanel"

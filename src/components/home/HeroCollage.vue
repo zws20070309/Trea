@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
 import HeroViz from '@/components/viz/HeroViz.vue'
 import SpecimenPlate from './SpecimenPlate.vue'
 import type { SpecimenKind } from './specimen'
@@ -75,10 +75,6 @@ const plates: PlateDef[] = [
 
 const root = ref<HTMLDivElement | null>(null)
 const core = ref<HTMLDivElement | null>(null)
-const wide = ref(
-  typeof window === 'undefined' ? false : window.matchMedia('(min-width: 1280px)').matches,
-)
-const visiblePlates = computed(() => (wide.value ? plates : []))
 const plateEls = new Map<string, HTMLElement>()
 const lineEls = new Map<string, HTMLElement>()
 
@@ -87,7 +83,6 @@ let my = 0
 let progress = 0
 let frame = 0
 let resizeObserver: ResizeObserver | null = null
-let media: MediaQueryList | null = null
 
 function bindEl(
   store: Map<string, HTMLElement>,
@@ -124,7 +119,7 @@ function measureLines(): void {
     line.style.top = `${startY}px`
     line.style.width = `${Math.hypot(dx, dy)}px`
     line.style.transform = `rotate(${(Math.atan2(dy, dx) * 180) / Math.PI}deg)`
-    line.style.opacity = wide.value ? '1' : '0'
+    line.style.opacity = rootEl.clientWidth >= 900 ? '1' : '0'
   }
 }
 
@@ -158,7 +153,7 @@ function onScroll(): void {
 }
 
 function onPointerMove(event: PointerEvent): void {
-  if (!wide.value || event.pointerType === 'touch') return
+  if (event.pointerType === 'touch') return
   // 全局跟随：以视口中心为原点，不再要求鼠标进入拼贴区域。
   mx = Math.max(-1, Math.min(1, (event.clientX / window.innerWidth) * 2 - 1))
   my = Math.max(-1, Math.min(1, (event.clientY / window.innerHeight) * 2 - 1))
@@ -171,19 +166,7 @@ function onPointerLeave(): void {
   schedule()
 }
 
-function onMediaChange(): void {
-  if (!media) return
-  wide.value = media.matches
-  void nextTick(() => {
-    applyMotion()
-    schedule()
-  })
-}
-
 onMounted(() => {
-  media = window.matchMedia('(min-width: 1280px)')
-  wide.value = media.matches
-  media.addEventListener('change', onMediaChange)
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', schedule)
   window.addEventListener('pointermove', onPointerMove, { passive: true })
@@ -201,7 +184,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  media?.removeEventListener('change', onMediaChange)
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('resize', schedule)
   window.removeEventListener('pointermove', onPointerMove)
@@ -217,7 +199,7 @@ onBeforeUnmount(() => {
     <div class="hero-glow collage-glow pointer-events-none absolute" aria-hidden="true" />
 
     <div
-      v-for="plate in visiblePlates"
+      v-for="plate in plates"
       :key="`line-${plate.id}`"
       :ref="bindLine(plate.id)"
       class="connector"
@@ -228,20 +210,16 @@ onBeforeUnmount(() => {
 
     <div ref="core" class="core" aria-label="蚁群算法实时画布">
       <div class="core-enter">
-        <div class="selection-frame" aria-hidden="true">
+        <div class="selection-meta" aria-hidden="true">
           <span class="sel-label">LIVE CANVAS</span>
           <span class="sel-size">13 CITIES · 14 ANTS</span>
-          <span class="handle handle-tl" />
-          <span class="handle handle-tr" />
-          <span class="handle handle-bl" />
-          <span class="handle handle-br" />
         </div>
-        <HeroViz />
+        <HeroViz class="hero-viz" />
       </div>
     </div>
 
     <div
-      v-for="plate in visiblePlates"
+      v-for="plate in plates"
       :key="plate.id"
       :ref="bindPlate(plate.id)"
       class="plate"
@@ -254,6 +232,7 @@ onBeforeUnmount(() => {
     >
       <div class="plate-enter" :style="{ animationDelay: `${plate.delay}ms` }">
         <RouterLink
+          v-tilt="{ max: 5 }"
           :to="plate.to"
           class="plate-link block h-full"
           :aria-label="plate.ariaLabel"
@@ -297,11 +276,10 @@ onBeforeUnmount(() => {
   animation: core-in 920ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
 }
 
-.selection-frame {
+.selection-meta {
   position: absolute;
-  inset: -10px;
+  inset: 0;
   z-index: 2;
-  border: 1px solid var(--color-accent);
   pointer-events: none;
 }
 
@@ -329,34 +307,6 @@ onBeforeUnmount(() => {
   left: 50%;
   color: var(--color-ink-subtle);
   transform: translateX(-50%);
-}
-
-.handle {
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--color-paper);
-  background: var(--color-accent);
-}
-
-.handle-tl {
-  top: -4px;
-  left: -4px;
-}
-
-.handle-tr {
-  top: -4px;
-  right: -4px;
-}
-
-.handle-bl {
-  bottom: -4px;
-  left: -4px;
-}
-
-.handle-br {
-  right: -4px;
-  bottom: -4px;
 }
 
 .plate {
@@ -460,32 +410,119 @@ onBeforeUnmount(() => {
 
 .plate-link {
   transition:
-    transform 180ms ease,
-    border-color 180ms ease;
+    border-color 180ms ease,
+    box-shadow 180ms ease;
 }
 
 .plate-link:hover {
-  transform: translateY(-2px) scale(1.015);
+  box-shadow: 0 14px 34px -26px color-mix(in srgb, var(--color-ink) 55%, transparent);
 }
 
 @media (max-width: 1279px) {
   .hero-collage {
-    height: 400px;
+    height: 440px;
   }
 
   .core {
-    width: 82%;
+    width: 76%;
+  }
+
+  .hero-viz :deep(canvas) {
+    height: 270px;
+  }
+
+  .plate-cluster {
+    width: 27%;
+    height: 31%;
+  }
+
+  .plate-butterfly {
+    width: 29%;
+    height: 27%;
+  }
+
+  .plate-contour {
+    width: 25%;
+    height: 26%;
+  }
+
+  .plate-notes {
+    width: 28%;
+    height: 25%;
   }
 }
 
 @media (max-width: 899px) {
   .hero-collage {
-    height: 340px;
+    height: 390px;
     max-width: 620px;
   }
 
   .core {
-    width: 88%;
+    width: 72%;
+  }
+
+  .hero-viz :deep(canvas) {
+    height: 210px;
+  }
+
+  .plate-cluster {
+    top: 0;
+    left: 0;
+    width: 30%;
+    height: 28%;
+  }
+
+  .plate-butterfly {
+    top: 0;
+    right: 0;
+    width: 31%;
+    height: 26%;
+  }
+
+  .plate-contour {
+    bottom: 0;
+    left: 1%;
+    width: 29%;
+    height: 25%;
+  }
+
+  .plate-notes {
+    right: 0;
+    bottom: 0;
+    width: 30%;
+    height: 24%;
+  }
+
+  .sel-label,
+  .sel-size {
+    font-size: 8px;
+  }
+}
+
+@media (max-width: 520px) {
+  .hero-collage {
+    height: 360px;
+  }
+
+  .core {
+    width: 62%;
+  }
+
+  .hero-viz :deep(canvas) {
+    height: 160px;
+  }
+
+  .plate-cluster,
+  .plate-butterfly {
+    width: 32%;
+    height: 26%;
+  }
+
+  .plate-contour,
+  .plate-notes {
+    width: 31%;
+    height: 24%;
   }
 }
 
