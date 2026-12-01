@@ -173,6 +173,7 @@ pnpm build:single
 - 任务分类：切换第 4 个 tab 后预览标题「分类与聚类」，暗色背景 rgb(14,17,22)、文字 rgb(242,244,248)；方向键与 Home/End 在代码层支持。
 - 全站回归（1440 亮/暗 + 375）：首页、图鉴、路径、实验室与 25 个算法详情页 `scrollWidth === clientWidth`；27 个亮色画布均值 219–254、暗色 18–45；控制台 0 error。
 - 自动化：`pnpm typecheck`、`pnpm test`（14 个文件 / 106 条）通过。
+- 部署：Site `37mxh1655a5c844nl1s`，Deployment `dep_redacted`，FunctionWeb（110 个静态文件走适配包），source 1,201,131 B；线上首页 25/7、4 张标本卡、TaskExplorer、100×44 开关与「首页」胶囊均存在；SA 亮色画布均值 218.4、暗色 45.4；Dijkstra 目标 D 终态旁白为「路径：S → B → D。」且无橙色 D→F；控制台 0 error。
 
 ## 与旧提示词的取舍
 
