@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import VizFrame from './VizFrame.vue'
 import { readPalette } from './palette'
 import { buildLandscapeImage } from './landscape'
@@ -105,6 +105,14 @@ let heat: { width: number; height: number; image: HTMLCanvasElement; landscape: 
   null
 
 const { bindCanvas, context, size } = useCanvasStage(draw)
+
+function onTheme(): void {
+  heat = null
+  frame.drawNow()
+}
+
+onMounted(() => window.addEventListener('whitebox:theme', onTheme))
+onBeforeUnmount(() => window.removeEventListener('whitebox:theme', onTheme))
 
 function draw(_alpha: number): void {
   const ctx = context()

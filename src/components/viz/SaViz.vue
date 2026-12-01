@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import VizFrame from './VizFrame.vue'
 import { hexToRgb, readPalette } from './palette'
 import { useCanvasStage } from './useCanvasStage'
@@ -122,9 +122,80 @@ interface HeatCache {
   width: number
   height: number
   image: HTMLCanvasElement
+  contours: HTMLCanvasElement
   landscape: LandscapeId
 }
 let heat: HeatCache | null = null
+
+/**
+ * 用 marching squares 在采样网格上取能量等值线。
+ * 低分辨率位图经过双线性放大后几乎没有结构，叠一层等值线才能读出山谷与山脊。
+ */
+function buildContours(
+  width: number,
+  height: number,
+  columns: number,
+  rows: number,
+  values: Float32Array,
+  min: number,
+  max: number,
+): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  const dpr = Math.min(2, window.devicePixelRatio || 1)
+  canvas.width = Math.max(1, Math.round(width * dpr))
+  canvas.height = Math.max(1, Math.round(height * dpr))
+  const contours = canvas.getContext('2d')
+  if (!contours) return canvas
+  contours.scale(dpr, dpr)
+  const span = Math.max(1e-9, max - min)
+  const cellWidth = width / columns
+  const cellHeight = height / rows
+  const levelCount = 9
+  const dark = document.documentElement.classList.contains('dark')
+  contours.strokeStyle = palette.category.optimization
+  contours.lineWidth = 1
+  contours.globalAlpha = dark ? 0.34 : 0.28
+  contours.beginPath()
+  for (let levelIndex = 1; levelIndex <= levelCount; levelIndex++) {
+    const level = min + (levelIndex / (levelCount + 1)) * span
+    for (let row = 0; row < rows - 1; row++) {
+      for (let column = 0; column < columns - 1; column++) {
+        const v00 = values[row * columns + column]!
+        const v10 = values[row * columns + column + 1]!
+        const v11 = values[(row + 1) * columns + column + 1]!
+        const v01 = values[(row + 1) * columns + column]!
+        const points: { x: number; y: number }[] = []
+        if ((v00 - level) * (v10 - level) < 0) {
+          const t = (level - v00) / (v10 - v00)
+          points.push({ x: (column + 0.5 + t) * cellWidth, y: (row + 0.5) * cellHeight })
+        }
+        if ((v10 - level) * (v11 - level) < 0) {
+          const t = (level - v10) / (v11 - v10)
+          points.push({ x: (column + 1.5) * cellWidth, y: (row + 0.5 + t) * cellHeight })
+        }
+        if ((v01 - level) * (v11 - level) < 0) {
+          const t = (level - v01) / (v11 - v01)
+          points.push({ x: (column + 0.5 + t) * cellWidth, y: (row + 1.5) * cellHeight })
+        }
+        if ((v00 - level) * (v01 - level) < 0) {
+          const t = (level - v00) / (v01 - v00)
+          points.push({ x: (column + 0.5) * cellWidth, y: (row + 0.5 + t) * cellHeight })
+        }
+        if (points.length === 2) {
+          contours.moveTo(points[0]!.x, points[0]!.y)
+          contours.lineTo(points[1]!.x, points[1]!.y)
+        } else if (points.length === 4) {
+          contours.moveTo(points[0]!.x, points[0]!.y)
+          contours.lineTo(points[1]!.x, points[1]!.y)
+          contours.moveTo(points[2]!.x, points[2]!.y)
+          contours.lineTo(points[3]!.x, points[3]!.y)
+        }
+      }
+    }
+  }
+  contours.stroke()
+  return canvas
+}
 
 function buildHeat(width: number, height: number): HeatCache {
   const columns = Math.max(32, Math.min(96, Math.round(width / 6)))
@@ -148,15 +219,18 @@ function buildHeat(width: number, height: number): HeatCache {
   buffer.width = columns
   buffer.height = rows
   const bufferContext = buffer.getContext('2d')
-  if (!bufferContext) return { width, height, image: buffer, landscape: landscapeId.value }
+  const contours = buildContours(width, height, columns, rows, values, min, max)
+  if (!bufferContext) return { width, height, image: buffer, contours, landscape: landscapeId.value }
   const image = bufferContext.createImageData(columns, rows)
   const paper = hexToRgb(palette.paper)
   const accent = hexToRgb(palette.category.optimization)
   const span = Math.max(1e-9, max - min)
+  const dark = document.documentElement.classList.contains('dark')
   for (let row = 0; row < rows; row++) {
     for (let column = 0; column < columns; column++) {
       const normalized = (values[row * columns + column]! - min) / span
-      const alpha = 0.045 + (1 - normalized) * 0.22
+      // 位图会被平滑放大，浅色底上需要更高的混色比例才能看清地形。
+      const alpha = dark ? 0.05 + (1 - normalized) * 0.3 : 0.06 + (1 - normalized) * 0.4
       const offset = (row * columns + column) * 4
       image.data[offset] = Math.round(paper[0] * (1 - alpha) + accent[0] * alpha)
       image.data[offset + 1] = Math.round(paper[1] * (1 - alpha) + accent[1] * alpha)
@@ -165,10 +239,19 @@ function buildHeat(width: number, height: number): HeatCache {
     }
   }
   bufferContext.putImageData(image, 0, 0)
-  return { width, height, image: buffer, landscape: landscapeId.value }
+  return { width, height, image: buffer, contours, landscape: landscapeId.value }
 }
 
 const { bindCanvas, context, size } = useCanvasStage(draw)
+
+function onTheme(): void {
+  // 热力图缓存了主题色，切主题后必须重建，否则亮色模式会沿用暗色底。
+  heat = null
+  frame.drawNow()
+}
+
+onMounted(() => window.addEventListener('whitebox:theme', onTheme))
+onBeforeUnmount(() => window.removeEventListener('whitebox:theme', onTheme))
 
 function toPixel(point: Point, area: { x: (v: number) => number; y: (v: number) => number; width: number; height: number }, domain: number): { x: number; y: number } {
   return {
@@ -202,6 +285,7 @@ function draw(alpha: number): void {
 
   ctx.imageSmoothingEnabled = true
   ctx.drawImage(heat.image, pad.left, pad.top, width, height)
+  ctx.drawImage(heat.contours, pad.left, pad.top, width, height)
 
   const area = {
     x: (value: number) => pad.left + value * width,
@@ -214,9 +298,18 @@ function draw(alpha: number): void {
     for (let index = 1; index < trail.value.length; index++) {
       const a = toPixel(trail.value[index - 1]!, area, domain)
       const b = toPixel(trail.value[index]!, area, domain)
-      ctx.globalAlpha = 0.08 + (index / trail.value.length) * 0.32
+      const alphaValue = 0.3 + (index / trail.value.length) * 0.45
+      // 先用主题纸色描一条更宽的底，让轨迹在浅色/深色热力图上都能读出来。
+      ctx.globalAlpha = alphaValue * 0.7
+      ctx.strokeStyle = palette.paper
+      ctx.lineWidth = 3.6
+      ctx.beginPath()
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(b.x, b.y)
+      ctx.stroke()
+      ctx.globalAlpha = alphaValue
       ctx.strokeStyle = palette.ink
-      ctx.lineWidth = 1
+      ctx.lineWidth = 1.9
       ctx.beginPath()
       ctx.moveTo(a.x, a.y)
       ctx.lineTo(b.x, b.y)
@@ -234,8 +327,15 @@ function draw(alpha: number): void {
 
   ctx.beginPath()
   ctx.arc(displayPoint.x, displayPoint.y, 6, 0, Math.PI * 2)
+  ctx.globalAlpha = 0.85
+  ctx.strokeStyle = palette.paper
+  ctx.lineWidth = 3.6
+  ctx.stroke()
+  ctx.globalAlpha = 1
+  ctx.beginPath()
+  ctx.arc(displayPoint.x, displayPoint.y, 6, 0, Math.PI * 2)
   ctx.strokeStyle = lastAccepted.value ? palette.category.optimization : palette.muted
-  ctx.lineWidth = 2
+  ctx.lineWidth = 2.4
   ctx.stroke()
   ctx.beginPath()
   ctx.arc(displayPoint.x, displayPoint.y, 2.4, 0, Math.PI * 2)
@@ -301,7 +401,7 @@ function draw(alpha: number): void {
 <template>
   <VizFrame
     title="模拟退火 · 在坏路与好路之间做选择"
-    subtitle="颜色越深能量越低；空心圈是当前解，绿色菱形是历史最优"
+    subtitle="颜色越深能量越低，细线是能量等值线；空心圈是当前解，绿色菱形是历史最优"
     stage-label="模拟退火二维地形动画"
     :narration="narration"
     :pseudocode="[
@@ -310,7 +410,7 @@ function draw(alpha: number): void {
       'while T > T_min:',
       '  x′ ← neighbor(x)',
       '  ΔE ← f(x′) − f(x)',
-      '  if ΔE < 0 或 rand() < exp(−ΔE/T):',
+      '  if ΔE ≤ 0 或 rand() < exp(−ΔE/T):',
       '    x ← x′',
       '  if f(x) < f(best): best ← x',
       '  T ← cool(T)',
@@ -331,7 +431,7 @@ function draw(alpha: number): void {
         :ref="bindCanvas"
         class="h-[330px] w-full sm:h-[420px] lg:h-[460px]"
         role="img"
-        aria-label="模拟退火在多峰函数上的搜索动画：底色表示能量高低，折线是搜索轨迹，空心圈是当前解，绿色菱形是历史最优。"
+        aria-label="模拟退火在多峰函数上的搜索动画：底色与等值线表示能量高低，折线是搜索轨迹，空心圈是当前解，绿色菱形是历史最优。"
       />
     </template>
 
