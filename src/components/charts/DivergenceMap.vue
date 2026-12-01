@@ -249,7 +249,7 @@ function pick(event: MouseEvent): void {
       class="mt-2 overflow-x-auto pb-1"
       tabindex="0"
       role="region"
-      aria-label="分歧地图折线图（可横向滚动）"
+      aria-label="分歧地图折线图（窄屏可横向滚动）"
     >
       <svg
         :viewBox="`0 0 ${chart.width} ${chart.height}`"
