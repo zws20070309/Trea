@@ -93,7 +93,7 @@ const dataset = computed(() => store.dataset)
       </div>
 
       <div class="mt-6">
-        <CsvDropzone />
+        <CsvDropzone @use-builtin="store.loadSample('regression')" />
       </div>
     </div>
   </section>
