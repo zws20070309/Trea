@@ -19,7 +19,11 @@ const previewEl = ref<HTMLElement | null>(null)
 const rootEl = ref<HTMLElement | null>(null)
 const exit = ref<{ x: number; y: number } | null>(null)
 const safeTarget = ref<'preview' | 'tab' | null>(null)
+let originId: CategoryId | null = null
 let revertTimer = 0
+let dwellTimer = 0
+let dwellId: CategoryId | null = null
+let dwellAnchor = { x: 0, y: 0 }
 let pointer = { x: 0, y: 0 }
 let lastInsidePreview = { x: 0, y: 0 }
 let lastInsideTab = { x: 0, y: 0 }
@@ -35,15 +39,48 @@ function preview(id: CategoryId): void {
   keepOpen()
 }
 
-function keepOpen(): void {
+function cancelRevert(): void {
   window.clearTimeout(revertTimer)
   revertTimer = 0
+}
+
+function clearDwell(): void {
+  window.clearTimeout(dwellTimer)
+  dwellTimer = 0
+  dwellId = null
+}
+
+/**
+ * 指针在三角区里压到另一条一级条目时，只有当它真正停住（移动小于 4px）
+ * 超过 320ms 才切换到该条目；持续斜穿会不断重置计时，不会被误切。
+ */
+function armDwell(id: CategoryId, x: number, y: number): void {
+  if (dwellId !== id) {
+    clearDwell()
+    dwellId = id
+    dwellAnchor = { x, y }
+  } else if (Math.hypot(x - dwellAnchor.x, y - dwellAnchor.y) > 4) {
+    dwellAnchor = { x, y }
+  } else {
+    return
+  }
+  window.clearTimeout(dwellTimer)
+  dwellTimer = window.setTimeout(() => {
+    dwellTimer = 0
+    if (dwellId === id && tabUnderPointer(pointer) === id) preview(id)
+  }, 320)
+}
+
+function keepOpen(): void {
+  cancelRevert()
+  clearDwell()
   exit.value = null
   safeTarget.value = null
+  originId = null
 }
 
 function scheduleRevert(): void {
-  window.clearTimeout(revertTimer)
+  cancelRevert()
   revertTimer = window.setTimeout(() => {
     revertTimer = 0
     // 指针仍在安全三角区或二级区域内时保持展开，否则回到已选中的任务。
@@ -53,7 +90,7 @@ function scheduleRevert(): void {
 }
 
 function scheduleHardRevert(): void {
-  window.clearTimeout(revertTimer)
+  cancelRevert()
   revertTimer = window.setTimeout(() => {
     revertTimer = 0
     collapse()
@@ -64,28 +101,89 @@ function collapse(): void {
   hoverId.value = null
   exit.value = null
   safeTarget.value = null
+  originId = null
+  clearDwell()
 }
 
 function inRect(point: { x: number; y: number }, rect: DOMRect): boolean {
   return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom
 }
 
-function clampY(value: number, rect: DOMRect): number {
-  return Math.min(rect.bottom - 1, Math.max(rect.top + 1, value))
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
 }
 
-function onTabEnter(id: CategoryId): void {
+/**
+ * 二级菜单靠近一级入口的一侧：桌面在右侧取左边缘，手机堆叠在下方取上边缘。
+ * 安全三角区 = 离开点 + 这条边的上下（或左右）两个端点。
+ */
+function nearSidePoints(origin: DOMRect, target: DOMRect): [{ x: number; y: number }, { x: number; y: number }] {
+  const dx = target.left + target.width / 2 - (origin.left + origin.width / 2)
+  const dy = target.top + target.height / 2 - (origin.top + origin.height / 2)
+  if (Math.abs(dx) >= Math.abs(dy)) {
+    return dx >= 0
+      ? [{ x: target.left, y: target.top }, { x: target.left, y: target.bottom }]
+      : [{ x: target.right, y: target.top }, { x: target.right, y: target.bottom }]
+  }
+  return dy >= 0
+    ? [{ x: target.left, y: target.top }, { x: target.right, y: target.top }]
+    : [{ x: target.left, y: target.bottom }, { x: target.right, y: target.bottom }]
+}
+
+function tabRectOf(id: CategoryId | null): DOMRect | null {
+  if (!id) return null
+  return document.getElementById(`task-tab-${id}`)?.getBoundingClientRect() ?? null
+}
+
+function currentRects(): { preview: DOMRect | null; origin: DOMRect | null } {
+  return {
+    preview: previewEl.value?.getBoundingClientRect() ?? null,
+    origin: tabRectOf(originId),
+  }
+}
+
+function onTabEnter(id: CategoryId, event: MouseEvent): void {
+  // 指针正在安全三角区内穿越其它一级条目时，不切换预览，保持原条目展开。
+  if (exit.value && originId && id !== originId && isSafe({ x: event.clientX, y: event.clientY })) {
+    cancelRevert()
+    armDwell(id, event.clientX, event.clientY)
+    return
+  }
   preview(id)
 }
 
 function onTabLeave(event: MouseEvent, id: CategoryId): void {
   if ((hoverId.value ?? pinnedId.value) !== id) return
-  const tab = document.getElementById(`task-tab-${id}`)
-  const rect = tab?.getBoundingClientRect()
-  exit.value = rect
-    ? { x: rect.right - 1, y: clampY(lastInsideTab.y || event.clientY, rect) }
-    : { x: event.clientX, y: event.clientY }
+  const rect = tabRectOf(id)
+  const previewRect = previewEl.value?.getBoundingClientRect()
+  if (!rect) {
+    scheduleRevert()
+    return
+  }
+  const lastX = lastInsideTab.x || rect.left + rect.width * 0.5
+  const lastY = lastInsideTab.y || rect.top + rect.height * 0.5
+  const previewRight = previewRect ? previewRect.left >= rect.right - 4 : true
+  const previewBelow = previewRect ? previewRect.top >= rect.bottom - 4 : false
+  // 只有确实朝二级菜单移动时才布置安全三角区；向反方向离开则直接收起。
+  const arm = previewRight
+    ? event.clientX >= rect.right - 2 || event.clientX >= lastX
+    : previewBelow
+      ? event.clientY >= rect.bottom - 2 || event.clientY >= lastY
+      : true
+  if (!arm) {
+    exit.value = null
+    safeTarget.value = null
+    originId = null
+    scheduleRevert()
+    return
+  }
+  exit.value = {
+    x: clamp(event.clientX, rect.left, rect.right - 1),
+    y: clamp(event.clientY, rect.top, rect.bottom - 1),
+  }
   safeTarget.value = 'preview'
+  originId = id
+  clearDwell()
   scheduleRevert()
 }
 
@@ -94,29 +192,53 @@ function onPreviewEnter(): void {
 }
 
 function onPreviewLeave(event: MouseEvent): void {
-  if (!hoverId.value) return
-  const rect = previewEl.value?.getBoundingClientRect()
-  exit.value = rect
-    ? { x: rect.left + 1, y: clampY(lastInsidePreview.y || event.clientY, rect) }
-    : { x: event.clientX, y: event.clientY }
+  const id = hoverId.value
+  if (!id) return
+  const previewRect = previewEl.value?.getBoundingClientRect()
+  const tabRect = tabRectOf(id)
+  if (!previewRect || !tabRect) {
+    scheduleRevert()
+    return
+  }
+  const previewRight = previewRect.left >= tabRect.right - 4
+  const previewBelow = previewRect.top >= tabRect.bottom - 4
+  const lastX = lastInsidePreview.x || previewRect.left + previewRect.width * 0.5
+  const lastY = lastInsidePreview.y || previewRect.top + previewRect.height * 0.5
+  const arm = previewRight
+    ? event.clientX <= previewRect.left + 2 || event.clientX <= lastX
+    : previewBelow
+      ? event.clientY <= previewRect.top + 2 || event.clientY <= lastY
+      : true
+  if (!arm) {
+    exit.value = null
+    safeTarget.value = null
+    originId = null
+    scheduleRevert()
+    return
+  }
+  exit.value = {
+    x: clamp(event.clientX, previewRect.left, previewRect.right - 1),
+    y: clamp(event.clientY, previewRect.top, previewRect.bottom - 1),
+  }
   safeTarget.value = 'tab'
+  originId = id
+  clearDwell()
   scheduleRevert()
 }
 
 function isSafe(point: { x: number; y: number }): boolean {
   const apex = exit.value
   if (!apex || !safeTarget.value) return false
+  const { preview, origin } = currentRects()
+  if (!preview || !origin) return false
   if (safeTarget.value === 'preview') {
-    const rect = previewEl.value?.getBoundingClientRect()
-    if (!rect) return false
-    if (point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom) return true
-    return inTriangle(point, apex, { x: rect.left, y: rect.top }, { x: rect.left, y: rect.bottom })
+    if (inRect(point, preview)) return true
+    const [top, bottom] = nearSidePoints(origin, preview)
+    return inTriangle(point, apex, top, bottom, 8)
   }
-  const tab = document.getElementById(`task-tab-${hoverId.value}`)
-  if (!tab) return false
-  const rect = tab.getBoundingClientRect()
-  if (point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom) return true
-  return inTriangle(point, apex, { x: rect.right, y: rect.top }, { x: rect.right, y: rect.bottom })
+  if (inRect(point, origin)) return true
+  const [top, bottom] = nearSidePoints(preview, origin)
+  return inTriangle(point, apex, top, bottom, 8)
 }
 
 function inTriangle(
@@ -124,29 +246,43 @@ function inTriangle(
   a: { x: number; y: number },
   b: { x: number; y: number },
   c: { x: number; y: number },
+  tolerance = 0,
 ): boolean {
-  const sign = (p1: { x: number; y: number }, p2: { x: number; y: number }, p3: { x: number; y: number }) =>
-    (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y)
-  const d1 = sign(point, a, b)
-  const d2 = sign(point, b, c)
-  const d3 = sign(point, c, a)
-  const hasNegative = d1 < 0 || d2 < 0 || d3 < 0
-  const hasPositive = d1 > 0 || d2 > 0 || d3 > 0
-  return !(hasNegative && hasPositive)
+  const cross = (p1: { x: number; y: number }, p2: { x: number; y: number }, p3: { x: number; y: number }) =>
+    (p2.x - p1.x) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.x - p1.x)
+  const orientation = cross(a, b, c)
+  if (!orientation) return false
+  const side = orientation > 0 ? 1 : -1
+  const distance = (p1: { x: number; y: number }, p2: { x: number; y: number }) => {
+    const length = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1
+    return Math.abs(cross(p1, p2, point)) / length / 2
+  }
+  const inside = side * cross(a, b, point) >= 0 && side * cross(b, c, point) >= 0 && side * cross(c, a, point) >= 0
+  if (inside) return true
+  return (
+    Math.min(
+      ...(['ab', 'bc', 'ca'] as const).map((edge) => {
+        const [p1, p2] = edge === 'ab' ? [a, b] : edge === 'bc' ? [b, c] : [c, a]
+        const signed = side * cross(p1, p2, point)
+        return signed < 0 ? distance(p1, p2) : Infinity
+      }),
+    ) <= tolerance
+  )
 }
 
 function insideTarget(point: { x: number; y: number }): boolean {
-  if (safeTarget.value === 'preview') {
-    const rect = previewEl.value?.getBoundingClientRect()
-    return Boolean(rect && point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom)
-  }
-  if (safeTarget.value === 'tab' && hoverId.value) {
-    const tab = document.getElementById(`task-tab-${hoverId.value}`)
-    if (!tab) return false
-    const rect = tab.getBoundingClientRect()
-    return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom
-  }
+  const { preview, origin } = currentRects()
+  if (safeTarget.value === 'preview') return Boolean(preview && inRect(point, preview))
+  if (safeTarget.value === 'tab') return Boolean(origin && inRect(point, origin))
   return false
+}
+
+function tabUnderPointer(point: { x: number; y: number }): CategoryId | null {
+  for (const category of categories) {
+    const rect = tabRectOf(category.id)
+    if (rect && inRect(point, rect)) return category.id
+  }
+  return null
 }
 
 function onPointerMove(event: PointerEvent): void {
@@ -156,10 +292,9 @@ function onPointerMove(event: PointerEvent): void {
   if (previewRect && inRect(pointer, previewRect)) {
     lastInsidePreview = { x: pointer.x, y: pointer.y }
   }
-  const activeTab = document.getElementById(`task-tab-${hoverId.value}`)
-  if (activeTab) {
-    const rect = activeTab.getBoundingClientRect()
-    if (inRect(pointer, rect)) lastInsideTab = { x: pointer.x, y: pointer.y }
+  const activeTab = tabRectOf(hoverId.value)
+  if (activeTab && inRect(pointer, activeTab)) {
+    lastInsideTab = { x: pointer.x, y: pointer.y }
   }
   const root = rootEl.value
   if (root) {
@@ -176,14 +311,29 @@ function onPointerMove(event: PointerEvent): void {
   }
   if (!exit.value) return
   if (!isSafe(pointer)) {
+    clearDwell()
+    // 已经明显离开三角区、并压到另一条一级条目上时，交给正常悬停切换。
+    if (safeTarget.value === 'preview') {
+      const overId = tabUnderPointer(pointer)
+      if (overId && overId !== originId) {
+        preview(overId)
+        return
+      }
+    }
     if (!revertTimer) scheduleRevert()
     return
   }
-  window.clearTimeout(revertTimer)
-  revertTimer = 0
+  cancelRevert()
+  const overId = safeTarget.value === 'preview' ? tabUnderPointer(pointer) : null
+  if (overId && overId !== originId) {
+    armDwell(overId, pointer.x, pointer.y)
+  } else {
+    clearDwell()
+  }
   if (insideTarget(pointer)) {
     exit.value = null
     safeTarget.value = null
+    originId = null
   }
 }
 
@@ -210,6 +360,7 @@ onMounted(() => window.addEventListener('pointermove', onPointerMove, { passive:
 onBeforeUnmount(() => {
   window.removeEventListener('pointermove', onPointerMove)
   window.clearTimeout(revertTimer)
+  clearDwell()
 })
 </script>
 
@@ -229,7 +380,7 @@ onBeforeUnmount(() => {
         :aria-selected="activeId === category.id"
         aria-controls="task-panel"
         :tabindex="pinnedId === category.id ? 0 : -1"
-        @mouseenter="onTabEnter(category.id)"
+        @mouseenter="onTabEnter(category.id, $event)"
         @mouseleave="onTabLeave($event, category.id)"
         @focus="commit(category.id)"
         @click="commit(category.id)"
