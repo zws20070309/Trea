@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
 import { RouterLink } from 'vue-router'
 import { algorithmMap, learningPaths } from '@/data/algorithms'
 
-const props = defineProps<{ compact?: boolean }>()
+const props = defineProps<{ variant?: 'home' | 'full' }>()
+const isHome = computed(() => props.variant === 'home')
 
 const root = ref<HTMLElement | null>(null)
 const nodeEls = new Map<string, HTMLElement>()
@@ -63,7 +64,6 @@ onMounted(async () => {
     observer = new ResizeObserver(schedule)
     observer.observe(root.value)
   }
-  // 字体与卡片落位后再量一次，避免首帧路径终点偏移。
   window.setTimeout(measure, 320)
 })
 
@@ -75,7 +75,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="root" class="path-timeline" :class="{ 'is-compact': props.compact }">
+  <div ref="root" class="path-timeline" :class="{ 'is-home': isHome }">
     <svg class="path-spine" :viewBox="viewBox" preserveAspectRatio="none" aria-hidden="true">
       <path v-if="spinePath" :d="spinePath" />
     </svg>
@@ -92,23 +92,21 @@ onBeforeUnmount(() => {
       </div>
 
       <component
-        :is="props.compact ? RouterLink : 'div'"
-        :to="props.compact ? `/paths#${path.id}` : undefined"
-        v-tilt="{ max: 2.5 }"
+        :is="isHome ? RouterLink : 'div'"
+        :to="isHome ? `/paths#${path.id}` : undefined"
+        v-tilt="{ max: 2.5, color: 'var(--color-brand)', glow: 120 }"
         class="path-card block"
       >
         <p class="num text-[10px] tracking-[0.14em] text-ink-subtle uppercase">
           Route {{ String(index + 1).padStart(2, '0') }} · {{ path.steps.length }} stops
         </p>
-        <h3 class="mt-1.5 font-semibold tracking-tight text-ink" :class="props.compact ? 'text-[15px]' : 'text-lg'">
+        <h3 class="mt-1.5 font-semibold tracking-tight text-ink" :class="isHome ? 'text-[18px]' : 'text-lg'">
           {{ path.title }}
         </h3>
         <p class="mt-1 text-xs text-ink-subtle">{{ path.audience }}</p>
-        <p v-if="!props.compact" class="mt-2 text-[13px] leading-relaxed text-ink-muted">
-          {{ path.description }}
-        </p>
+        <p class="mt-2 text-[13px] leading-relaxed text-ink-muted">{{ path.description }}</p>
 
-        <ol v-if="!props.compact" class="mt-4 divide-y divide-line rounded border border-line bg-paper-2/60">
+        <ol v-if="!isHome" class="mt-4 divide-y divide-line rounded border border-line bg-paper-2/60">
           <li v-for="(step, stepIndex) in path.steps" :key="step.id">
             <RouterLink
               :to="`/algorithms/${step.id}`"
@@ -129,8 +127,21 @@ onBeforeUnmount(() => {
           </li>
         </ol>
 
-        <span v-if="props.compact" class="mt-2 inline-flex items-center gap-1 text-[11px] text-brand">
-          查看这条路线 <span aria-hidden="true">→</span>
+        <div v-else class="mt-4 flex flex-wrap items-center gap-1.5">
+          <span
+            v-for="step in path.steps.slice(0, 4)"
+            :key="step.id"
+            class="rounded-full border border-line px-2.5 py-1 text-[11px] text-ink-muted"
+          >
+            {{ algorithmMap[step.id]?.name ?? step.id }}
+          </span>
+          <span v-if="path.steps.length > 4" class="num text-[10px] text-ink-subtle">
+            +{{ path.steps.length - 4 }}
+          </span>
+        </div>
+
+        <span v-if="isHome" class="mt-3 inline-flex items-center gap-1 text-[12px] font-medium text-brand">
+          查看完整路线 <span aria-hidden="true">→</span>
         </span>
       </component>
     </div>
@@ -225,36 +236,38 @@ onBeforeUnmount(() => {
   margin-left: 16px;
 }
 
-.path-timeline.is-compact {
-  gap: 26px;
+/* 首页：画廊式大幅时间轴 */
+.path-timeline.is-home {
+  gap: 46px;
+  padding: 8px 0;
 }
 
-.is-compact .path-stop {
-  width: 88%;
+.is-home .path-stop {
+  width: 64%;
 }
 
-.is-compact .path-card {
-  padding: 12px 14px;
+.is-home .path-card {
+  padding: 20px 24px;
 }
 
-.is-compact .path-node {
-  top: 14px;
-  width: 24px;
-  height: 24px;
-  font-size: 9px;
+.is-home .path-node {
+  top: 24px;
+  width: 34px;
+  height: 34px;
+  font-size: 11px;
 }
 
-.is-compact .is-left .path-node {
-  right: -12px;
+.is-home .is-left .path-node {
+  right: -17px;
 }
 
-.is-compact .is-right .path-node {
-  left: -12px;
+.is-home .is-right .path-node {
+  left: -17px;
 }
 
 @media (max-width: 899px) {
   .path-stop,
-  .is-compact .path-stop {
+  .is-home .path-stop {
     width: 100%;
     padding-left: 44px;
     margin-left: 0;
@@ -262,13 +275,13 @@ onBeforeUnmount(() => {
   }
 
   .path-stop.is-right,
-  .is-compact .path-stop.is-right {
+  .is-home .path-stop.is-right {
     width: calc(100% - 16px);
     margin-left: 16px;
   }
 
   .path-node,
-  .is-compact .path-node {
+  .is-home .path-node {
     top: 16px;
     left: 6px;
     right: auto;
@@ -277,7 +290,7 @@ onBeforeUnmount(() => {
   .path-card,
   .is-left .path-card,
   .is-right .path-card,
-  .is-compact .path-card {
+  .is-home .path-card {
     margin-left: 0;
     margin-right: 0;
   }
