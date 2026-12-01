@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import HeroCollage from '@/components/home/HeroCollage.vue'
 import CategoryGlyph from '@/components/viz/CategoryGlyph.vue'
-import HeroViz from '@/components/viz/HeroViz.vue'
 import {
   algorithmMap,
   algorithms,
@@ -27,19 +27,48 @@ function submitSearch(): void {
 
 <template>
   <div>
-    <section class="mx-auto max-w-[1440px] px-5 pt-10 pb-14 sm:px-8 lg:pt-16">
-      <div class="grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr]">
-        <div>
-          <p class="hero-in text-xs tracking-[0.18em] text-ink-subtle uppercase">
-            数学建模 · 算法可视化
-          </p>
-          <h1 class="hero-in hero-in-2 mt-4 text-[36px] leading-[1.12] font-semibold tracking-tight sm:text-[52px]">
-            把数学建模算法，<br class="hidden sm:block" />一步一步看明白。
-          </h1>
-          <p class="hero-in hero-in-3 mt-5 max-w-[56ch] text-[16px] leading-relaxed text-pretty text-ink-muted">
-            {{ algorithms.length }} 个常见算法，覆盖优化、评价、预测、聚类、图论、仿真与数据处理。
-            每个算法都有可播放、可单步、可调参数的动画，配原理、伪代码与常见坑。
-          </p>
+    <section class="relative overflow-hidden">
+      <div class="hero-paper pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div class="relative mx-auto max-w-[1440px] px-5 pt-10 pb-12 sm:px-8 lg:pt-14 xl:pt-16">
+        <div class="grid items-center gap-10 xl:grid-cols-[0.86fr_1.14fr] xl:gap-6">
+          <div>
+            <p class="hero-in flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[11px] tracking-[0.18em] text-ink-subtle uppercase">
+              <span class="font-serif text-[13px] tracking-normal text-ink-muted normal-case italic">
+                A visual atlas of mathematical modeling
+              </span>
+              <span class="text-line-strong">/</span>
+              <span>数学建模 · 算法可视化</span>
+            </p>
+            <h1 class="mt-4 text-[38px] leading-[1.08] font-semibold tracking-tight sm:text-[54px] xl:text-[56px]">
+              <span class="block overflow-hidden">
+                <span class="hero-line">把数学建模算法，</span>
+              </span>
+              <span class="block overflow-hidden pb-3">
+                <span class="hero-line hero-line-2">
+                  一步一步<span class="relative inline-block text-accent"
+                    >看明白<svg
+                      class="hero-underline-svg absolute -bottom-1.5 left-0 h-2 w-full"
+                      viewBox="0 0 200 8"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="M2 5.5C58 1.5 142 1.5 198 4.5"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.5"
+                        stroke-linecap="round"
+                        pathLength="1"
+                        class="hero-underline"
+                      /></svg></span
+                  >。
+                </span>
+              </span>
+            </h1>
+            <p class="hero-in hero-in-3 mt-5 max-w-[56ch] text-[16px] leading-relaxed text-pretty text-ink-muted">
+              {{ algorithms.length }} 个常见算法，覆盖优化、评价、预测、聚类、图论、仿真与数据处理。
+              每个算法都有可播放、可单步、可调参数的实时画布，配原理、伪代码与常见坑。
+            </p>
 
           <form class="hero-in hero-in-4 mt-7 flex max-w-[520px] flex-col gap-2 sm:flex-row" @submit.prevent="submitSearch">
             <label class="sr-only" for="home-search">搜索算法</label>
@@ -52,7 +81,7 @@ function submitSearch(): void {
             />
             <button
               type="submit"
-              class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
+              class="inline-flex min-h-11 items-center justify-center rounded bg-brand-solid px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-solid-hover"
             >
               找算法
             </button>
@@ -86,17 +115,13 @@ function submitSearch(): void {
           </dl>
         </div>
 
-        <div class="hero-in hero-in-3">
-          <HeroViz />
-          <p class="mt-2 text-right text-[11px] text-ink-subtle">
-            这是蚁群算法在 13 个城市上的实时动画，不是视频。
-          </p>
+          <HeroCollage />
         </div>
       </div>
     </section>
 
     <section class="border-y border-line bg-paper-2">
-      <div class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
+      <div v-reveal class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 class="text-xl font-semibold tracking-tight">先按任务分类，再选算法</h2>
@@ -131,7 +156,7 @@ function submitSearch(): void {
       </div>
     </section>
 
-    <section class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
+    <section v-reveal class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
       <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 class="text-xl font-semibold tracking-tight">先看这六个</h2>
@@ -169,7 +194,7 @@ function submitSearch(): void {
     </section>
 
     <section class="border-y border-line bg-paper-2">
-      <div class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
+      <div v-reveal class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
         <div class="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
             <h2 class="text-xl font-semibold tracking-tight">不知道怎么开始？按路径走</h2>
@@ -197,7 +222,7 @@ function submitSearch(): void {
       </div>
     </section>
 
-    <section class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
+    <section v-reveal class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
       <div class="rounded border border-line bg-paper p-6 sm:p-8">
         <div class="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
@@ -210,7 +235,7 @@ function submitSearch(): void {
           </div>
           <RouterLink
             to="/lab/data"
-            class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
+            class="inline-flex min-h-11 items-center justify-center rounded bg-brand-solid px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-solid-hover"
           >
             进入对比实验室
           </RouterLink>

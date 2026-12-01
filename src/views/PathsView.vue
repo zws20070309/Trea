@@ -18,6 +18,7 @@ import { algorithmMap, learningPaths } from '@/data/algorithms'
         v-for="(path, pathIndex) in learningPaths"
         :id="path.id"
         :key="path.id"
+        v-reveal="{ delay: pathIndex * 60 }"
         class="scroll-mt-24 rounded border border-line bg-paper"
       >
         <header class="border-b border-line bg-paper-2 px-5 py-4">

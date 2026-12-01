@@ -111,16 +111,12 @@ function frame(timestamp: number): void {
   const delta = Math.min(80, timestamp - last)
   last = timestamp
   acc += delta
-  alpha = Math.min(1, acc / 760)
-  if (acc >= 760) {
+  alpha = Math.min(1, acc / 1500)
+  if (acc >= 1500) {
     acc = 0
     solver.step()
     iteration.value = solver.iteration
     best.value = solver.bestLength
-    if (solver.iteration >= 36) {
-      solver = createSolver()
-      iteration.value = 0
-    }
   }
   draw(alpha)
   raf = requestAnimationFrame(frame)
@@ -145,10 +141,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="relative overflow-hidden rounded border border-line bg-paper-2">
+  <div class="relative h-full w-full overflow-hidden bg-paper">
     <canvas
       :ref="bindCanvas"
-      class="h-[300px] w-full sm:h-[360px]"
+      class="h-[240px] w-full sm:h-[300px]"
       role="img"
       aria-label="首页动画：蚁群在 13 个城市之间寻找短路径，细线是信息素，深色折线是当前最优路径。"
     />

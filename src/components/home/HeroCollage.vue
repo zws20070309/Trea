@@ -1,0 +1,471 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import HeroViz from '@/components/viz/HeroViz.vue'
+import SpecimenPlate from './SpecimenPlate.vue'
+import type { SpecimenKind } from './specimen'
+
+interface PlateDef {
+  id: string
+  kind: SpecimenKind
+  label: string
+  meta: string
+  position: string
+  depth: number
+  lift: number
+  rot: number
+  delay: number
+}
+
+const plates: PlateDef[] = [
+  {
+    id: 'moon',
+    kind: 'moon',
+    label: 'MOON PHASES',
+    meta: '6 CLUSTERS',
+    position: 'plate-moon',
+    depth: 14,
+    lift: 38,
+    rot: -5,
+    delay: 160,
+  },
+  {
+    id: 'butterfly',
+    kind: 'butterfly',
+    label: 'BIFURCATION',
+    meta: 'λ = 3.72',
+    position: 'plate-butterfly',
+    depth: 20,
+    lift: 46,
+    rot: 4,
+    delay: 260,
+  },
+  {
+    id: 'contour',
+    kind: 'contour',
+    label: 'CONTOURS',
+    meta: 'MIN f(x,y)',
+    position: 'plate-contour',
+    depth: 10,
+    lift: 28,
+    rot: 3,
+    delay: 360,
+  },
+  {
+    id: 'notes',
+    kind: 'notes',
+    label: 'FIELD NOTES',
+    meta: '13 CITIES',
+    position: 'plate-notes',
+    depth: 16,
+    lift: 40,
+    rot: -3,
+    delay: 460,
+  },
+]
+
+const root = ref<HTMLDivElement | null>(null)
+const core = ref<HTMLDivElement | null>(null)
+const wide = ref(
+  typeof window === 'undefined' ? true : window.matchMedia('(min-width: 900px)').matches,
+)
+const visiblePlates = computed(() => (wide.value ? plates : []))
+const plateEls = new Map<string, HTMLElement>()
+const lineEls = new Map<string, HTMLElement>()
+
+let mx = 0
+let my = 0
+let progress = 0
+let frame = 0
+let resizeObserver: ResizeObserver | null = null
+let media: MediaQueryList | null = null
+
+function bindEl(
+  store: Map<string, HTMLElement>,
+  id: string,
+): (el: Element | ComponentPublicInstance | null) => void {
+  return (el) => {
+    if (el instanceof HTMLElement) store.set(id, el)
+    else store.delete(id)
+  }
+}
+
+const bindPlate = (id: string) => bindEl(plateEls, id)
+const bindLine = (id: string) => bindEl(lineEls, id)
+
+function measureLines(): void {
+  const rootEl = root.value
+  const coreEl = core.value
+  if (!rootEl || !coreEl) return
+  const rootRect = rootEl.getBoundingClientRect()
+  const coreRect = coreEl.getBoundingClientRect()
+  const startX = coreRect.left + coreRect.width / 2 - rootRect.left
+  const startY = coreRect.top + coreRect.height / 2 - rootRect.top
+
+  for (const plate of plates) {
+    const line = lineEls.get(plate.id)
+    const plateEl = plateEls.get(plate.id)
+    if (!line || !plateEl) continue
+    const plateRect = plateEl.getBoundingClientRect()
+    const endX = plateRect.left + plateRect.width / 2 - rootRect.left
+    const endY = plateRect.top + plateRect.height / 2 - rootRect.top
+    const dx = endX - startX
+    const dy = endY - startY
+    line.style.left = `${startX}px`
+    line.style.top = `${startY}px`
+    line.style.width = `${Math.hypot(dx, dy)}px`
+    line.style.transform = `rotate(${(Math.atan2(dy, dx) * 180) / Math.PI}deg)`
+    line.style.opacity = wide.value ? '1' : '0'
+  }
+}
+
+function applyMotion(): void {
+  const el = root.value
+  if (!el) return
+  el.style.setProperty('--mx', mx.toFixed(3))
+  el.style.setProperty('--my', my.toFixed(3))
+  el.style.setProperty('--p', progress.toFixed(3))
+  measureLines()
+}
+
+function schedule(): void {
+  if (frame) return
+  frame = requestAnimationFrame(() => {
+    frame = 0
+    applyMotion()
+  })
+}
+
+function updateProgress(): void {
+  const el = root.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  progress = Math.max(0, Math.min(0.9, -rect.top / Math.max(1, rect.height)))
+}
+
+function onScroll(): void {
+  updateProgress()
+  schedule()
+}
+
+function onPointerMove(event: PointerEvent): void {
+  if (!wide.value || event.pointerType !== 'mouse') return
+  const el = root.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  if (!rect.width || !rect.height) return
+  mx = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1))
+  my = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1))
+  schedule()
+}
+
+function onPointerLeave(): void {
+  mx = 0
+  my = 0
+  schedule()
+}
+
+function onMediaChange(): void {
+  if (!media) return
+  wide.value = media.matches
+  void nextTick(() => {
+    applyMotion()
+    schedule()
+  })
+}
+
+onMounted(() => {
+  media = window.matchMedia('(min-width: 900px)')
+  wide.value = media.matches
+  media.addEventListener('change', onMediaChange)
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', schedule)
+  if (root.value) {
+    resizeObserver = new ResizeObserver(schedule)
+    resizeObserver.observe(root.value)
+  }
+  updateProgress()
+  void nextTick(() => {
+    applyMotion()
+    schedule()
+  })
+})
+
+onBeforeUnmount(() => {
+  media?.removeEventListener('change', onMediaChange)
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', schedule)
+  resizeObserver?.disconnect()
+  if (frame) cancelAnimationFrame(frame)
+})
+</script>
+
+<template>
+  <div
+    ref="root"
+    class="hero-collage relative mx-auto w-full"
+    @pointermove="onPointerMove"
+    @pointerleave="onPointerLeave"
+  >
+    <div class="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+
+    <div
+      v-for="plate in visiblePlates"
+      :key="`line-${plate.id}`"
+      :ref="bindLine(plate.id)"
+      class="connector"
+      aria-hidden="true"
+    >
+      <span class="connector-line" :style="{ animationDelay: `${plate.delay + 220}ms` }" />
+    </div>
+
+    <div ref="core" class="core" aria-label="蚁群算法实时画布">
+      <div class="core-enter">
+        <div class="selection-frame" aria-hidden="true">
+          <span class="sel-label">LIVE CANVAS</span>
+          <span class="sel-size">13 CITIES · 14 ANTS</span>
+          <span class="handle handle-tl" />
+          <span class="handle handle-tr" />
+          <span class="handle handle-bl" />
+          <span class="handle handle-br" />
+        </div>
+        <HeroViz />
+      </div>
+    </div>
+
+    <div
+      v-for="plate in visiblePlates"
+      :key="plate.id"
+      :ref="bindPlate(plate.id)"
+      class="plate"
+      :class="plate.position"
+      :style="{
+        '--depth': plate.depth,
+        '--lift': plate.lift,
+        '--rot': plate.rot,
+      }"
+      aria-hidden="true"
+    >
+      <div class="plate-enter" :style="{ animationDelay: `${plate.delay}ms` }">
+        <SpecimenPlate :kind="plate.kind" :label="plate.label" :meta="plate.meta" />
+      </div>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.hero-collage {
+  --mx: 0;
+  --my: 0;
+  --p: 0;
+  position: relative;
+  height: clamp(420px, 46vw, 570px);
+  max-width: 780px;
+}
+
+.core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  width: min(60%, 470px);
+  transform: translate(-50%, -50%)
+    translate3d(
+      calc(var(--mx) * 6 * 1px),
+      calc(var(--my) * 6 * 1px - var(--p) * 20 * 1px),
+      0
+    );
+}
+
+.core-enter {
+  animation: core-in 920ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+.selection-frame {
+  position: absolute;
+  inset: -10px;
+  z-index: 2;
+  border: 1px solid var(--color-accent);
+  pointer-events: none;
+}
+
+.sel-label,
+.sel-size {
+  position: absolute;
+  padding: 0 5px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  background: var(--color-paper);
+}
+
+.sel-label {
+  top: -20px;
+  left: 50%;
+  color: var(--color-accent);
+  text-transform: uppercase;
+  transform: translateX(-50%);
+}
+
+.sel-size {
+  bottom: -20px;
+  left: 50%;
+  color: var(--color-ink-subtle);
+  transform: translateX(-50%);
+}
+
+.handle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--color-paper);
+  background: var(--color-accent);
+}
+
+.handle-tl {
+  top: -4px;
+  left: -4px;
+}
+
+.handle-tr {
+  top: -4px;
+  right: -4px;
+}
+
+.handle-bl {
+  bottom: -4px;
+  left: -4px;
+}
+
+.handle-br {
+  right: -4px;
+  bottom: -4px;
+}
+
+.plate {
+  position: absolute;
+  z-index: 2;
+  transform: translate3d(
+      calc(var(--mx) * var(--depth) * 1px),
+      calc(var(--my) * var(--depth) * 1px - var(--p) * var(--lift) * 1px),
+      0
+    )
+    rotate(calc(var(--rot) * 1deg));
+}
+
+.plate-enter {
+  height: 100%;
+  animation: plate-in 940ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.plate-moon {
+  top: 2%;
+  left: 0;
+  width: 27%;
+  height: 33%;
+}
+
+.plate-butterfly {
+  top: 0;
+  right: 0;
+  width: 30%;
+  height: 28%;
+}
+
+.plate-contour {
+  bottom: 3%;
+  left: 5%;
+  width: 24%;
+  height: 27%;
+}
+
+.plate-notes {
+  right: 2%;
+  bottom: 0;
+  width: 28%;
+  height: 26%;
+}
+
+.connector {
+  position: absolute;
+  z-index: 1;
+  height: 1px;
+  transform-origin: 0 50%;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.connector-line {
+  display: block;
+  width: 100%;
+  height: 1px;
+  background: color-mix(in srgb, var(--color-ink) 32%, transparent);
+  transform-origin: left center;
+  animation: line-grow 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes core-in {
+  from {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes plate-in {
+  from {
+    opacity: 0;
+    transform: translateY(22px) scale(0.93);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes line-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.plate-enter :deep(.specimen) {
+  box-shadow: 0 18px 40px -34px color-mix(in srgb, var(--color-ink) 55%, transparent);
+}
+
+@media (max-width: 899px) {
+  .hero-collage {
+    height: 340px;
+    max-width: 620px;
+  }
+
+  .core {
+    width: 88%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .core-enter,
+  .plate-enter,
+  .connector-line {
+    animation: none;
+  }
+
+  .core,
+  .plate {
+    transform: translate(-50%, -50%);
+  }
+
+  .plate {
+    transform: none;
+  }
+}
+</style>
