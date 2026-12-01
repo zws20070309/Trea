@@ -90,7 +90,10 @@ Crimson Pro / Atkinson Hyperlegible 这类方案没有中文字形，会让中�
 - 首帧前由 `index.html` 内联脚本决定「已保存偏好 > 系统偏好」，避免先亮后暗的闪屏
 - 暗色正文与次级文字在暗底 ≥4.5:1，数据系列色 ≥3:1；`tests/tokens.contrast.spec.ts` 同时校验浅色与暗色两套令牌
 - 画布不直接读 CSS 变量，而是通过 `readPalette()` 的 getter 读取令牌快照；主题切换时失效快照并同步重绘，保证 View Transition 的快照里画布已经是新主题
-- 开关命中区 44×44；胶囊轨道 + 滑块 + 日/月图标，轨道与滑块全部使用令牌
+- 缓存了颜色的离屏图（如 SA / PSO 地形热力）在 `whitebox:theme` 时置空并同步重画，避免亮色模式沿用暗色底
+- SA 地形在热力位图上叠加 marching-squares 等值线（按 DPR 缓存），轨迹用纸色描底 + 墨色主线，浅色与深色下都能读出路径
+- 开关命中区 100×44，内部插画胶囊 96×40：蓝天/太阳/云与夜空/月亮/星星随主题切换；视觉参考 [Xiumuzaidiao/Day-night-toggle-button](https://github.com/Xiumuzaidiao/Day-night-toggle-button)（ISC），按本站尺寸重绘
+- 焦点环只加在胶囊上（`outline: none` + 胶囊形 `box-shadow`），不会出现包裹按钮的蓝色圆圈
 - 切换动画：View Transitions 以开关中心为圆心，640ms `circle()` 扩散；不支持或减少动态偏好时瞬时切换
 
 ## 动效
@@ -99,7 +102,10 @@ Crimson Pro / Atkinson Hyperlegible 这类方案没有中文字形，会让中�
 
 - 路由切换：内容 180ms 淡入 + 4px 上移（`page-enter`）
 - 首页首屏：英文衬线眉题 + 两行标题遮罩上移（960ms）、强调词手绘下划线、科学拼贴按 100ms 递增进场（选择框 → 卡片 → 连线）
-- 首页拼贴：指针移动产生 6–20px 分层视差；滚动时卡片向外抬升，连线按卡片实际位置实时重绘
+- 首页标题：字距 0.04–0.05em；每 3 秒随机挑一个非标点字符跳动或转圈（860ms），减少动态偏好下不启动
+- 首页统计：进入页面后 220ms 起，用 1100ms ease-out 从 0 累升到 25 / 7
+- 首页拼贴：全窗口 `pointermove` 驱动分层视差（不要求指针靠近拼贴）；滚动时卡片向外抬升，连线按卡片实际位置实时重绘
+- 首页任务分类：`TaskExplorer` 用 `role=tablist`；悬停/聚焦切预览，方向键/Home/End 切换，右侧大预览含编号、代表算法 chips 与分类 CTA
 - 首页首屏外区块：620ms 淡入上移（`v-reveal`）；首屏内元素不重复揭示
 - 卡片：hover 上移 2px、边框转品牌色、箭头右移 2px；触屏不依赖 hover
 - 顶部导航：1px 品牌色下划线从左侧展开；实验室步骤栏当前项在桌面用 2px 左侧标记，手机用底部短横线

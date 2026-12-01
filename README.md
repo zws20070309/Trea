@@ -8,7 +8,7 @@
 
 ## 网站结构
 
-- **首页 `/`**：科学标本拼贴 + 实时蚁群画布（Canvas，不是视频），带选择框、连线、指针视差与滚动展开；右上角可切换日/夜模式，暗色以开关为圆心圆形扩散过渡。
+- **首页 `/`**：科学标本拼贴 + 实时蚁群画布（Canvas，不是视频），带选择框、连线、全窗口指针视差与滚动展开；「先按任务分类，再选算法」用任务浏览器替代平铺卡片；标题每 3 秒随机让一个字符跳动/转圈，25 / 7 两个数字从 0 累升；右上角可切换日/夜模式，暗色以开关为圆心圆形扩散过渡。
 - **算法图鉴 `/algorithms`**：25 个算法，支持按 7 类筛选、按中英文名 / 标签搜索。
 - **算法详情 `/algorithms/:id`**：可播放动画 + 参数面板 + 实时旁白 + 伪代码高亮 + 原理步骤 + 适用/不适用 + 常见坑 + 复杂度 + 相关算法。
 - **学习路径 `/paths`**：四条按任务组织的路线：从数据到模型、优化与智能搜索、评价预测、网络仿真。
@@ -89,4 +89,4 @@ docs/                  调研、方法、设计系统、已知问题、参赛材
 
 ## 依赖许可
 
-Vue、Vite、Pinia、Tailwind CSS、Vitest、vite-plugin-singlefile、KaTeX 为 MIT；Lucide 图标为 ISC。均为宽松许可。
+Vue、Vite、Pinia、Tailwind CSS、Vitest、vite-plugin-singlefile、KaTeX 为 MIT；Lucide 图标为 ISC。日/夜开关的插画语言参考 [Xiumuzaidiao/Day-night-toggle-button](https://github.com/Xiumuzaidiao/Day-night-toggle-button)（ISC），按本站 96×40 尺寸重绘，未直接搬运其代码。均为宽松许可。
