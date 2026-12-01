@@ -61,6 +61,7 @@ function step(): boolean {
 
   if (event.type === 'done') {
     path.value = runner.path()
+    relaxations.value = []
     codeLine.value = 8
     narration.value = `队列为空，算法结束。到终点 ${nodeLabel(target.value)} 的最短距离是 ${format(runner.dist[target.value])}。`
     return false
@@ -81,6 +82,8 @@ function step(): boolean {
 
   if (event.reachedTarget) {
     path.value = runner.path()
+    // 目标已确定，橙色“本次松弛”不再属于任何后续状态；只保留蓝色最终路径。
+    relaxations.value = []
     codeLine.value = 8
     narration.value = `终点 ${nodeLabel(target.value)} 已被确定，最短距离 ${format(runner.dist[target.value])}。路径：${runner
       .path()
@@ -251,6 +254,7 @@ function draw(_alpha: number): void {
     <template #legend>
       <span class="flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-full" :style="{ background: 'var(--color-cat-graph)' }" /> 已确定</span>
       <span class="flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-full border-2" :style="{ borderColor: 'var(--color-equiv)' }" /> 前沿</span>
+      <span class="flex items-center gap-1.5"><span class="inline-block h-0.5 w-4 bg-equiv" /> 本次松弛（非路径）</span>
       <span class="flex items-center gap-1.5"><span class="inline-block h-0.5 w-4 bg-brand" /> 最短路径</span>
     </template>
 
