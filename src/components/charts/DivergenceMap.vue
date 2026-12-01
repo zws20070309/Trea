@@ -244,14 +244,20 @@ function pick(event: MouseEvent): void {
       <span class="ml-auto text-[11px] text-ink-subtle">点击图中任意位置查看该行</span>
     </div>
 
-    <svg
+    <div
       v-if="chart"
-      :viewBox="`0 0 ${chart.width} ${chart.height}`"
-      class="mt-2 w-full cursor-crosshair"
-      role="img"
-      :aria-describedby="summaryId"
-      @click="pick"
+      class="mt-2 overflow-x-auto pb-1"
+      tabindex="0"
+      role="region"
+      aria-label="分歧地图折线图（可横向滚动）"
     >
+      <svg
+        :viewBox="`0 0 ${chart.width} ${chart.height}`"
+        class="w-full min-w-[640px] cursor-crosshair sm:min-w-0"
+        role="img"
+        :aria-describedby="summaryId"
+        @click="pick"
+      >
       <g aria-hidden="true">
         <g v-for="tick in chart.ticks" :key="tick.value">
           <line
@@ -346,9 +352,14 @@ function pick(event: MouseEvent): void {
           样本序号（按 {{ chart.total }} 个样本等距抽样）
         </text>
       </g>
-    </svg>
+      </svg>
+    </div>
 
-    <p v-else class="mt-3 text-sm text-ink-subtle">暂无可绘制的预测数据。</p>
+    <p v-if="chart" class="mt-1 text-[11px] text-ink-subtle sm:hidden">
+      左右滑动查看完整图表
+    </p>
+
+    <p v-if="!chart" class="mt-3 text-sm text-ink-subtle">暂无可绘制的预测数据。</p>
 
     <div
       v-if="activePoint"
