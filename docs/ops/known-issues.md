@@ -197,7 +197,7 @@ pnpm build:single
 - 相关算法：SA 的 3 张相关卡，最后一张 `span 2 / span 2`，右下角不再留白。
 - 适用/不适用：25 个算法共 150 条「条件：解释」，详情页前 6 条 strong 正常加粗；暗色可读。
 - 全站回归（1440 亮/暗 + 375）：29 个路由 0 控制台错误、0 横向溢出；亮色画布均值 219–254，暗色 18–45；`pnpm typecheck`、`pnpm test`（14 文件 / 106 条）通过。
-- 部署：Site `37mxh1655a5c844nl1s`，Deployment `dep_6b0ed8ff5ff5500fa8332833`（FunctionWeb，112 个文件、source 1,213,337 B）；线上实测开关 60×28 / 胶囊 56×24、桌面与 375 均 4 张标本卡、特色区 1 主卡 + 5 行索引、路径 4 节点 S 轴、PSO 6 个地形、SA 相关算法 3 张且最后一张 `span 2`；控制台 0 error。
+- 部署：Site `37mxh1655a5c844nl1s`，最终 Deployment `dep_redacted`（FunctionWeb，112 个文件、source 1,213,267 B）；线上实测开关 60×28 / 胶囊 56×24、桌面与 375 均 4 张标本卡、特色区 1 主卡 + 5 行索引、路径 4 节点 S 轴、PSO 6 个地形、SA 相关算法 3 张且最后一张 `span 2`、7 个任务 tab 也能 3D 翘起（`rotateX(-0.78deg) rotateY(0.95deg)`）；控制台 0 error。
 
 ## 与旧提示词的取舍
 
