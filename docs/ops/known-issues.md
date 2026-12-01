@@ -83,9 +83,9 @@ pnpm build:single
 - 手机端：375px 下首页 / ACO 详情 / 实验室 `scrollWidth === innerWidth`；导航按钮 `aria-expanded=true`，菜单含三项，跳转后自动收起。
 - 线上动画：ACO 播放 4 代后历史最优 3.093（初始 3.787），旁白显示「第 4 代 … 挥发 25% 后沉积」；SA 第 15 步 T=6.880；控制台 0 error，网络 0 失败。
 - 实验室迁移：`/lab/data` 左轨 240px；「直接导入内置数据」→ 目标 → 模型 → 结论 → 导出全流程可用。
-- 公式：线上 25 个详情页均渲染 KaTeX，字体 `KaTeX_Main` 已加载；1440px 下公式卡 `client=882 / scroll=882`，375px 下 25 条核心式子全部 `scrollWidth === clientWidth`，控制台 0 error、网络 0 失败。
+- 公式：线上 25 个详情页均渲染 KaTeX，字体 `KaTeX_Main` 已加载；PCA 已显示特征方程 `Σw=λw` 与 λ，PSO 补位置更新、ACO 补信息素更新、AHP 补 CI、TOPSIS 补距离、Fuzzy 补合成、GM11 补还原、Holt 补预测、最大流补 `v≠s,t`；1440px 下公式卡 `client=882 / scroll=882`，375px 下 25 条核心式子全部 `scrollWidth === clientWidth`，控制台 0 error、网络 0 失败。
 - 自动化：`pnpm test` 103 条通过（含 27 条算法正确性 + 1 条公式解析 + 目录完整性）；`typecheck`、`build`、`build:single`（2.25 MB，KaTeX 字体已内联）全部通过。
-- 部署：Site `37mxh1655a5c844nl1s`，Deployment `dep_6b0e6330feed13bae1237db6`，静态资源 1,893,266 B。
+- 部署：Site `37mxh1655a5c844nl1s`，Deployment `dep_redacted`，静态资源 1,893,833 B。
 
 ### 旧五步链路（保留）
 
