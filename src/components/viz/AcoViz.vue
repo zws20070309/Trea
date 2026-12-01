@@ -131,17 +131,19 @@ function draw(alpha: number): void {
   }
 
   ctx.lineCap = 'round'
-  for (let i = 0; i < cities.length; i++) {
-    for (let j = i + 1; j < cities.length; j++) {
-      const strength = maxPheromone > 0 ? (solver.pheromone[i]![j]! / maxPheromone) ** 0.55 : 0
-      if (strength < 0.06) continue
-      ctx.globalAlpha = 0.12 + strength * 0.5
-      ctx.strokeStyle = palette.category.optimization
-      ctx.lineWidth = 0.5 + strength * 4.5
-      ctx.beginPath()
-      ctx.moveTo(px(i), py(i))
-      ctx.lineTo(px(j), py(j))
-      ctx.stroke()
+  if (iteration.value > 0) {
+    for (let i = 0; i < cities.length; i++) {
+      for (let j = i + 1; j < cities.length; j++) {
+        const strength = maxPheromone > 0 ? (solver.pheromone[i]![j]! / maxPheromone) ** 0.55 : 0
+        if (strength < 0.06) continue
+        ctx.globalAlpha = 0.12 + strength * 0.5
+        ctx.strokeStyle = palette.category.optimization
+        ctx.lineWidth = 0.5 + strength * 4.5
+        ctx.beginPath()
+        ctx.moveTo(px(i), py(i))
+        ctx.lineTo(px(j), py(j))
+        ctx.stroke()
+      }
     }
   }
   ctx.globalAlpha = 1
