@@ -23,7 +23,7 @@ const datasetLine = computed(() => {
 <template>
   <nav
     aria-label="步骤"
-    class="border-b border-line bg-paper-2 lg:sticky lg:top-0 lg:w-60 lg:shrink-0 lg:self-start lg:border-b-0 lg:border-r"
+    class="border-b border-line bg-paper-2 lg:sticky lg:top-[69px] lg:w-60 lg:shrink-0 lg:self-start lg:border-b-0 lg:border-r"
   >
     <ol
       class="flex gap-1 overflow-x-auto px-4 py-2.5 lg:w-full lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-4 lg:py-6"
@@ -32,13 +32,18 @@ const datasetLine = computed(() => {
         <RouterLink
           :to="step.path"
           :aria-current="activePath === step.path ? 'page' : undefined"
-          class="flex min-h-11 items-center gap-2.5 rounded px-2.5 py-2 text-sm whitespace-nowrap transition-colors duration-150"
+          class="relative flex min-h-11 items-center gap-2.5 rounded px-2.5 py-2 text-sm whitespace-nowrap transition-colors duration-150"
           :class="
             activePath === step.path
               ? 'bg-brand-soft font-medium text-brand'
               : 'text-ink-muted hover:bg-paper-3 hover:text-ink'
           "
         >
+          <span
+            v-if="activePath === step.path"
+            class="absolute left-0 top-1/2 h-5 w-0.5 -translate-y-1/2 rounded-full bg-brand"
+            aria-hidden="true"
+          />
           <span
             class="num flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px]"
             :class="

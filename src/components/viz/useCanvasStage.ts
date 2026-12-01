@@ -36,12 +36,20 @@ export function useCanvasStage(draw: (alpha: number) => void): {
     const rect = element.getBoundingClientRect()
     if (rect.width === 0 || rect.height === 0) return
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const targetWidth = Math.round(rect.width * dpr)
+    const targetHeight = Math.round(rect.height * dpr)
     stage = { width: rect.width, height: rect.height, dpr }
-    element.width = Math.round(rect.width * dpr)
-    element.height = Math.round(rect.height * dpr)
-    ctx = element.getContext('2d')
-    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    redraw()
+
+    // 关键：只有尺寸真的变化时才重设 backing store。
+    // 给 canvas.width 赋值会立即清空画布；Vue 的函数 ref 在更新时可能重复调用，
+    // 如果每次都清空，就会出现「播放时闪烁」。
+    if (!ctx || element.width !== targetWidth || element.height !== targetHeight) {
+      element.width = targetWidth
+      element.height = targetHeight
+      ctx = element.getContext('2d')
+      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      redraw()
+    }
   }
 
   onMounted(() => {
@@ -58,8 +66,17 @@ export function useCanvasStage(draw: (alpha: number) => void): {
   })
 
   function bindCanvas(element: Element | ComponentPublicInstance | null): void {
-    canvas.value = element instanceof HTMLCanvasElement ? element : null
-    if (canvas.value) resize()
+    const next = element instanceof HTMLCanvasElement ? element : null
+    const changed = next !== canvas.value
+    canvas.value = next
+    if (!next || !changed) return
+
+    // 元素真的换了才重新观察与测量；同一元素的普通更新不重置画布。
+    if (observer) {
+      observer.disconnect()
+      observer.observe(next)
+    }
+    resize()
   }
 
   return {

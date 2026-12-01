@@ -196,7 +196,7 @@ function scrollTo(id: string): void {
               v-for="item in related"
               :key="item.id"
               :to="`/algorithms/${item.id}`"
-              class="rounded border border-line bg-paper p-4 transition-colors duration-150 hover:border-brand hover:bg-brand-soft/30"
+              class="rounded border border-line bg-paper p-4 transition duration-150 hover:-translate-y-0.5 hover:border-brand hover:bg-brand-soft/30"
             >
               <div class="flex items-center gap-2 text-[11px] text-ink-subtle">
                 <span

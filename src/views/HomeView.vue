@@ -30,18 +30,18 @@ function submitSearch(): void {
     <section class="mx-auto max-w-[1440px] px-5 pt-10 pb-14 sm:px-8 lg:pt-16">
       <div class="grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr]">
         <div>
-          <p class="text-xs tracking-[0.18em] text-ink-subtle uppercase">
+          <p class="hero-in text-xs tracking-[0.18em] text-ink-subtle uppercase">
             数学建模 · 算法可视化
           </p>
-          <h1 class="mt-4 text-[36px] leading-[1.12] font-semibold tracking-tight sm:text-[52px]">
+          <h1 class="hero-in hero-in-2 mt-4 text-[36px] leading-[1.12] font-semibold tracking-tight sm:text-[52px]">
             把数学建模算法，<br class="hidden sm:block" />一步一步看明白。
           </h1>
-          <p class="mt-5 max-w-[56ch] text-[16px] leading-relaxed text-pretty text-ink-muted">
+          <p class="hero-in hero-in-3 mt-5 max-w-[56ch] text-[16px] leading-relaxed text-pretty text-ink-muted">
             {{ algorithms.length }} 个常见算法，覆盖优化、评价、预测、聚类、图论、仿真与数据处理。
             每个算法都有可播放、可单步、可调参数的动画，配原理、伪代码与常见坑。
           </p>
 
-          <form class="mt-7 flex max-w-[520px] flex-col gap-2 sm:flex-row" @submit.prevent="submitSearch">
+          <form class="hero-in hero-in-4 mt-7 flex max-w-[520px] flex-col gap-2 sm:flex-row" @submit.prevent="submitSearch">
             <label class="sr-only" for="home-search">搜索算法</label>
             <input
               id="home-search"
@@ -58,7 +58,7 @@ function submitSearch(): void {
             </button>
           </form>
 
-          <div class="mt-5 flex flex-wrap items-center gap-3">
+          <div class="hero-in hero-in-5 mt-5 flex flex-wrap items-center gap-3">
             <RouterLink
               to="/algorithms"
               class="inline-flex min-h-11 items-center justify-center rounded border border-line-strong px-5 text-sm text-ink transition-colors duration-150 hover:bg-paper-2"
@@ -70,7 +70,7 @@ function submitSearch(): void {
             </RouterLink>
           </div>
 
-          <dl class="mt-9 grid max-w-[520px] grid-cols-3 gap-4 border-t border-line pt-5">
+          <dl class="hero-in hero-in-6 mt-9 grid max-w-[520px] grid-cols-3 gap-4 border-t border-line pt-5">
             <div>
               <dt class="text-xs text-ink-subtle">算法</dt>
               <dd class="num mt-1 text-2xl font-semibold">{{ algorithms.length }}</dd>
@@ -86,7 +86,7 @@ function submitSearch(): void {
           </dl>
         </div>
 
-        <div>
+        <div class="hero-in hero-in-3">
           <HeroViz />
           <p class="mt-2 text-right text-[11px] text-ink-subtle">
             这是蚁群算法在 13 个城市上的实时动画，不是视频。
@@ -112,7 +112,7 @@ function submitSearch(): void {
             v-for="category in categories"
             :key="category.id"
             :to="{ path: '/algorithms', query: { category: category.id } }"
-            class="group rounded border border-line bg-paper p-5 transition-colors duration-150 hover:border-line-strong hover:bg-paper-3/40"
+            class="group rounded border border-line bg-paper p-5 transition duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:bg-paper-3/40"
           >
             <div class="flex items-start justify-between gap-3">
               <span :style="{ color: `var(${category.colorVar})` }">
@@ -122,6 +122,10 @@ function submitSearch(): void {
             </div>
             <h3 class="mt-4 text-[15px] font-medium text-ink">{{ category.label }}</h3>
             <p class="mt-1 text-xs leading-relaxed text-ink-muted">{{ category.blurb }}</p>
+            <span class="mt-3 inline-flex items-center gap-1 text-[11px] text-brand">
+              查看
+              <span class="transition-transform duration-150 group-hover:translate-x-0.5">→</span>
+            </span>
           </RouterLink>
         </div>
       </div>
@@ -141,7 +145,7 @@ function submitSearch(): void {
           v-for="algorithm in featured"
           :key="algorithm.id"
           :to="`/algorithms/${algorithm.id}`"
-          class="flex flex-col rounded border border-line bg-paper p-5 transition-colors duration-150 hover:border-brand hover:bg-brand-soft/40"
+          class="group flex flex-col rounded border border-line bg-paper p-5 transition duration-150 hover:-translate-y-0.5 hover:border-brand hover:bg-brand-soft/40"
         >
           <div class="flex items-center justify-between gap-3">
             <span class="flex items-center gap-2 text-[11px] text-ink-subtle">
@@ -156,7 +160,10 @@ function submitSearch(): void {
           <h3 class="mt-3 text-[17px] font-medium text-ink">{{ algorithm.name }}</h3>
           <p class="num mt-0.5 text-[11px] text-ink-subtle">{{ algorithm.en }}</p>
           <p class="mt-2 flex-1 text-[13px] leading-relaxed text-ink-muted">{{ algorithm.tagline }}</p>
-          <span class="mt-4 text-xs text-brand">进入动画 →</span>
+          <span class="mt-4 inline-flex items-center gap-1 text-xs text-brand">
+            进入动画
+            <span class="transition-transform duration-150 group-hover:translate-x-0.5">→</span>
+          </span>
         </RouterLink>
       </div>
     </section>
@@ -177,7 +184,7 @@ function submitSearch(): void {
             <li v-for="(path, index) in learningPaths" :key="path.id">
               <RouterLink
                 :to="`/paths#${path.id}`"
-                class="block h-full rounded border border-line bg-paper p-4 transition-colors duration-150 hover:border-line-strong"
+                class="block h-full rounded border border-line bg-paper p-4 transition duration-150 hover:-translate-y-0.5 hover:border-line-strong"
               >
                 <span class="num text-[11px] text-ink-subtle">0{{ index + 1 }}</span>
                 <h3 class="mt-1 text-sm font-medium text-ink">{{ path.title }}</h3>

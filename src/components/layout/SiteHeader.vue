@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { algorithms } from '@/data/algorithms'
 
 const route = useRoute()
 const open = ref(false)
+const isLab = computed(() => route.path.startsWith('/lab'))
 
 const links = [
   { to: '/algorithms', label: '算法图鉴', match: '/algorithms' },
@@ -22,7 +23,10 @@ watch(
 
 <template>
   <header class="sticky top-0 z-30 border-b border-line bg-paper">
-    <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-3 sm:px-8">
+    <div
+      class="flex items-center justify-between gap-4 px-5 py-3 sm:px-8"
+      :class="isLab ? 'w-full' : 'mx-auto w-full max-w-[1440px]'"
+    >
       <RouterLink to="/" class="flex min-h-11 items-center gap-2.5">
         <svg
           class="h-6 w-6 text-brand"
@@ -46,7 +50,8 @@ watch(
           v-for="link in links"
           :key="link.to"
           :to="link.to"
-          class="inline-flex min-h-11 items-center rounded px-3 text-sm transition-colors duration-150"
+          class="site-nav-link inline-flex min-h-11 items-center rounded px-3 text-sm transition-colors duration-150"
+          :aria-current="route.path.startsWith(link.match) ? 'page' : undefined"
           :class="
             route.path.startsWith(link.match)
               ? 'font-medium text-brand'
@@ -94,3 +99,27 @@ watch(
     </nav>
   </header>
 </template>
+
+<style scoped>
+.site-nav-link {
+  position: relative;
+}
+
+.site-nav-link::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 5px;
+  height: 1px;
+  background: var(--color-brand);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.site-nav-link:hover::after,
+.site-nav-link[aria-current='page']::after {
+  transform: scaleX(1);
+}
+</style>

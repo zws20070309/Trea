@@ -106,3 +106,59 @@
     }
   }
 }
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-enter {
+  animation: page-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-in {
+  animation: hero-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.hero-in-2 {
+  animation-delay: 60ms;
+}
+
+.hero-in-3 {
+  animation-delay: 120ms;
+}
+
+.hero-in-4 {
+  animation-delay: 180ms;
+}
+
+.hero-in-5 {
+  animation-delay: 240ms;
+}
+
+.hero-in-6 {
+  animation-delay: 300ms;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):active {
+    transform: scale(0.985);
+  }
+}

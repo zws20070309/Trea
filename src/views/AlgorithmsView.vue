@@ -113,7 +113,7 @@ function clear(): void {
         v-for="algorithm in filtered"
         :key="algorithm.id"
         :to="`/algorithms/${algorithm.id}`"
-        class="group flex flex-col rounded border border-line bg-paper p-5 transition-colors duration-150 hover:border-brand hover:bg-brand-soft/30"
+        class="group flex flex-col rounded border border-line bg-paper p-5 transition duration-150 hover:-translate-y-0.5 hover:border-brand hover:bg-brand-soft/30"
       >
         <div class="flex items-start justify-between gap-3">
           <span class="flex items-center gap-2 text-[11px] text-ink-subtle">
@@ -147,6 +147,11 @@ function clear(): void {
             {{ algorithm.difficulty }}
           </span>
         </div>
+
+        <span class="mt-4 inline-flex items-center gap-1 text-xs text-brand">
+          进入动画
+          <span class="transition-transform duration-150 group-hover:translate-x-0.5">→</span>
+        </span>
       </RouterLink>
     </div>
 
