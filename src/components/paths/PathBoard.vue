@@ -181,16 +181,86 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="route-bottom">
-          <p class="route-algos">
-            <template v-for="(name, nameIndex) in stepNames(route).names" :key="name">
-              <span>{{ name }}</span>
-              <span v-if="nameIndex < stepNames(route).names.length - 1" class="route-sep">·</span>
-            </template>
-            <span v-if="stepNames(route).extra" class="route-more">+{{ stepNames(route).extra }}</span>
-          </p>
-          <span class="route-cta">
-            查看路线
-            <span aria-hidden="true">→</span>
+          <div class="route-bottom-main">
+            <p class="route-algos">
+              <template v-for="(name, nameIndex) in stepNames(route).names" :key="name">
+                <span>{{ name }}</span>
+                <span v-if="nameIndex < stepNames(route).names.length - 1" class="route-sep">·</span>
+              </template>
+              <span v-if="stepNames(route).extra" class="route-more">+{{ stepNames(route).extra }}</span>
+            </p>
+            <span class="route-cta">
+              查看路线
+              <span aria-hidden="true">→</span>
+            </span>
+          </div>
+
+          <span class="route-sigil" aria-hidden="true">
+            <svg
+              v-if="route.id === 'basics'"
+              viewBox="0 0 64 64"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M10 50h44M10 50V14" opacity="0.35" />
+              <path d="M12 43C24 38 36 30 53 23" />
+              <circle cx="18" cy="42" r="2.2" fill="currentColor" stroke="none" />
+              <circle cx="27" cy="35" r="2.2" fill="currentColor" stroke="none" />
+              <circle cx="36" cy="33" r="2.2" fill="currentColor" stroke="none" />
+              <circle cx="45" cy="27" r="2.2" fill="currentColor" stroke="none" />
+              <circle cx="50" cy="24" r="2.2" fill="currentColor" stroke="none" />
+            </svg>
+
+            <svg
+              v-else-if="route.id === 'optimize'"
+              viewBox="0 0 64 64"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <ellipse cx="32" cy="33" rx="23" ry="14" opacity="0.3" />
+              <ellipse cx="32" cy="33" rx="14" ry="8" opacity="0.45" />
+              <ellipse cx="32" cy="33" rx="6" ry="3.5" opacity="0.6" />
+              <path d="M10 15c9 2 4 12 13 14s3 10 12 12" />
+              <circle cx="35" cy="41" r="2.3" fill="currentColor" stroke="none" />
+            </svg>
+
+            <svg
+              v-else-if="route.id === 'evaluate-predict'"
+              viewBox="0 0 64 64"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M10 53h44" opacity="0.3" />
+              <path d="M12 18h26M12 27h36M12 36h18M12 45h30" />
+              <circle cx="49" cy="18" r="2.3" fill="currentColor" stroke="none" />
+            </svg>
+
+            <svg
+              v-else
+              viewBox="0 0 64 64"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 46 24 18 40 30 53 14M24 18l16 28M40 30l13 18M12 46l28 2" opacity="0.45" />
+              <path d="M12 46 24 18 40 30 53 14" stroke-width="2" />
+              <circle cx="12" cy="46" r="2.5" fill="currentColor" stroke="none" />
+              <circle cx="24" cy="18" r="2.5" fill="currentColor" stroke="none" />
+              <circle cx="40" cy="30" r="2.5" fill="currentColor" stroke="none" />
+              <circle cx="53" cy="14" r="2.5" fill="currentColor" stroke="none" />
+              <circle cx="40" cy="48" r="2.5" fill="currentColor" stroke="none" />
+            </svg>
           </span>
         </div>
       </RouterLink>
@@ -539,11 +609,38 @@ onBeforeUnmount(() => {
 
 .route-bottom {
   display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.route-bottom-main {
+  display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 9px;
-  margin-top: auto;
-  padding-top: 20px;
+  min-width: 0;
+}
+
+.route-sigil {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  color: color-mix(in srgb, var(--route-accent) 36%, transparent);
+  transition: color 420ms ease;
+}
+
+.route-sigil svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.route-stop:hover .route-sigil,
+.route-stop.is-active .route-sigil {
+  color: var(--route-accent);
 }
 
 .route-algos {
@@ -578,6 +675,12 @@ onBeforeUnmount(() => {
 
 .route-stop:hover .route-cta span {
   transform: translateX(3px);
+}
+
+@media (max-width: 1199px) {
+  .route-sigil {
+    display: none;
+  }
 }
 
 @media (max-width: 899px) {
@@ -674,11 +777,19 @@ onBeforeUnmount(() => {
   }
 
   .route-bottom {
+    display: block;
+    padding-top: 12px;
+  }
+
+  .route-bottom-main {
     flex-direction: row;
     align-items: baseline;
     justify-content: space-between;
     gap: 16px;
-    padding-top: 12px;
+  }
+
+  .route-sigil {
+    display: none;
   }
 
   .route-algos {
