@@ -1,7 +1,16 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+
+const route = useRoute()
+const isLab = computed(() => route.path.startsWith('/lab'))
+</script>
+
 <template>
   <footer class="border-t border-line bg-paper-2">
     <div
-      class="mx-auto flex max-w-[1440px] flex-col gap-3 px-5 py-8 text-xs text-ink-subtle sm:flex-row sm:items-center sm:justify-between sm:px-8"
+      class="flex flex-col gap-3 px-5 py-8 text-xs text-ink-subtle sm:flex-row sm:items-center sm:justify-between sm:px-8"
+      :class="isLab ? 'w-full' : 'mx-auto w-full max-w-[1440px]'"
     >
       <p>
         <span class="font-medium text-ink-muted">白箱</span>
