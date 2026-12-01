@@ -244,7 +244,7 @@ function draw(alpha: number): void {
         :ref="bindCanvas"
         class="h-[330px] w-full cursor-crosshair sm:h-[420px] lg:h-[460px]"
         role="img"
-        aria-label="蚁群算法在 14 个城市上的路径动画：细线表示信息素强度，深色折线是当前最优路径，彩色小点表示移动中的蚂蚁。"
+        aria-label="蚁群算法在 14 个城市上的路径动画：细线表示信息素强度，深色折线是当前最优路径，蓝色小点表示移动中的蚂蚁。"
       />
     </template>
 

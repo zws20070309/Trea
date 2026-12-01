@@ -161,7 +161,7 @@ function draw(_alpha: number): void {
 <template>
   <VizFrame
     title="动态规划 · 0-1 背包的表格"
-    subtitle="每行一件物品，每列一个容量；橙色行是当前计算，绿色格是回溯路径"
+    subtitle="每行一件物品，每列一个容量；浅灰行是当前计算，绿色格是回溯路径"
     stage-label="动态规划背包表格动画"
     :narration="narration"
     :pseudocode="[
@@ -194,7 +194,7 @@ function draw(_alpha: number): void {
     </template>
 
     <template #legend>
-      <span class="flex items-center gap-1.5"><span class="inline-block h-2 w-2" :style="{ background: 'var(--color-brand-soft)' }" /> 当前行</span>
+      <span class="flex items-center gap-1.5"><span class="inline-block h-2 w-2 border border-line bg-paper-3" /> 当前行</span>
       <span class="flex items-center gap-1.5"><span class="inline-block h-2 w-2 bg-win" /> 回溯格</span>
       <span>每格只依赖上方与左上方的格子</span>
     </template>

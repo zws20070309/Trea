@@ -141,7 +141,7 @@ function draw(_alpha: number): void {
 
   ctx.fillStyle = palette.muted
   ctx.font = '11px system-ui, sans-serif'
-  ctx.fillText('箭头上的数字是「当前流量 / 容量」；蓝色路径是本次增广路', 12, 16)
+  ctx.fillText('数字是「流量 / 容量」；蓝色路径为本次增广路', 12, 16)
 }
 </script>
 

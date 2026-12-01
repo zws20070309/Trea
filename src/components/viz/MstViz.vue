@@ -134,14 +134,14 @@ function draw(_alpha: number): void {
 
   ctx.fillStyle = palette.muted
   ctx.font = '11px system-ui, sans-serif'
-  ctx.fillText('边上的数字是权重；绿色边已收下，红色虚线是成环被跳过的边', 12, 16)
+  ctx.fillText('数字是权重；深色边已收下，红色虚线表示成环被跳过', 12, 16)
 }
 </script>
 
 <template>
   <VizFrame
     title="最小生成树 · 不成环就收下"
-    subtitle="按边权从小到大尝试；绿色边进入生成树，红色虚线表示会成环"
+    subtitle="按边权从小到大尝试；深色边进入生成树，红色虚线表示会成环"
     stage-label="最小生成树动画"
     :narration="narration"
     :pseudocode="[
@@ -169,7 +169,7 @@ function draw(_alpha: number): void {
         :ref="bindCanvas"
         class="h-[330px] w-full sm:h-[420px] lg:h-[460px]"
         role="img"
-        aria-label="最小生成树动画：边按权重排序依次尝试，绿色边加入生成树，红色虚线表示会形成环而被跳过。"
+        aria-label="最小生成树动画：边按权重排序依次尝试，深色边加入生成树，红色虚线表示会形成环而被跳过。"
       />
     </template>
 

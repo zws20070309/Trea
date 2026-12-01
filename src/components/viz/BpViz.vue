@@ -24,7 +24,7 @@ const loss = ref(mlpLoss(model, data))
 const history = ref<number[]>([loss.value])
 const stepCount = ref(0)
 const narration = ref(
-  '红线是当前网络的预测曲线，黑点是观测。每次播放步骤训练 12 个 epoch：前向算误差，反向把误差逐层传回去，再沿负梯度更新权重。',
+  '绿线是当前网络的预测曲线，黑点是观测。每次播放步骤训练 12 个 epoch：前向算误差，反向把误差逐层传回去，再沿负梯度更新权重。',
 )
 
 const frame = useSimLoop({ step, draw, interval: 100 })
@@ -62,7 +62,7 @@ function reset(): void {
   stepCount.value = 0
   done.value = false
   narration.value =
-    '红线是当前网络的预测曲线，黑点是观测。每次播放步骤训练 12 个 epoch：前向算误差，反向把误差逐层传回去，再沿负梯度更新权重。'
+    '绿线是当前网络的预测曲线，黑点是观测。每次播放步骤训练 12 个 epoch：前向算误差，反向把误差逐层传回去，再沿负梯度更新权重。'
   frame.drawNow()
 }
 
@@ -176,7 +176,7 @@ function draw(_alpha: number): void {
 <template>
   <VizFrame
     title="BP 神经网络 · 曲线是怎么被学出来的"
-    subtitle="黑点是观测，红线是网络预测；底部是训练损失（对数刻度）"
+    subtitle="黑点是观测，绿线是网络预测；底部是训练损失（对数刻度）"
     stage-label="BP 神经网络拟合动画"
     :narration="narration"
     :pseudocode="[
@@ -204,7 +204,7 @@ function draw(_alpha: number): void {
         :ref="bindCanvas"
         class="h-[330px] w-full sm:h-[420px] lg:h-[460px]"
         role="img"
-        aria-label="BP 神经网络训练动画：黑点是观测数据，红色曲线是网络预测，底部是随训练下降的损失曲线。"
+        aria-label="BP 神经网络训练动画：黑点是观测数据，绿色曲线是网络预测，底部是随训练下降的损失曲线。"
       />
     </template>
 

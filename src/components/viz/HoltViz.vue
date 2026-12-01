@@ -210,7 +210,7 @@ function draw(_alpha: number): void {
         :ref="bindCanvas"
         class="h-[330px] w-full sm:h-[420px] lg:h-[460px]"
         role="img"
-        aria-label="Holt 指数平滑动画：黑色是原始时间序列，蓝色是逐期拟合，橙色虚线是未来外推，竖线标记当前处理到的期数。"
+        aria-label="Holt 指数平滑动画：黑色是原始时间序列，绿色是逐期拟合，橙色虚线是未来外推，竖线标记当前处理到的期数。"
       />
     </template>
 
