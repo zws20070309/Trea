@@ -377,7 +377,7 @@ async function runSensitivity(): Promise<void> {
         </div>
       </section>
 
-      <section class="mt-10" aria-labelledby="reasons-title">
+      <section class="mt-10 scroll-mt-24" aria-labelledby="reasons-title">
         <h2 id="reasons-title" class="text-base font-semibold tracking-tight">为什么</h2>
         <p class="mt-1 text-xs text-ink-subtle">规则化诊断，每条都带具体数字；诊断阈值可展开查看。</p>
         <ul v-if="run.reasons.length > 0" class="mt-3 space-y-3">

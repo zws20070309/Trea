@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import FormulaBlock from '@/components/math/FormulaBlock.vue'
 import MathText from '@/components/math/MathText.vue'
@@ -28,6 +28,42 @@ const sections = [
   { id: 'complexity', label: '复杂度' },
   { id: 'related', label: '相关算法' },
 ]
+
+const activeSection = ref('viz')
+let ticking = false
+
+function updateActiveSection(): void {
+  if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
+    activeSection.value = sections[sections.length - 1]!.id
+    return
+  }
+  let current = sections[0]!.id
+  for (const section of sections) {
+    const element = document.getElementById(section.id)
+    if (element && element.getBoundingClientRect().top <= 120) current = section.id
+  }
+  activeSection.value = current
+}
+
+function onScroll(): void {
+  if (ticking) return
+  ticking = true
+  requestAnimationFrame(() => {
+    updateActiveSection()
+    ticking = false
+  })
+}
+
+onMounted(() => {
+  updateActiveSection()
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', onScroll)
+})
 
 function scrollTo(id: string): void {
   document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -235,11 +271,17 @@ function scrollTo(id: string): void {
         <div class="sticky top-24 space-y-6">
           <nav aria-label="本页目录">
             <p class="text-xs font-medium text-ink">本页目录</p>
-            <ul class="mt-2 space-y-1 border-l border-line pl-3 text-xs">
+            <ul class="mt-2 space-y-1 text-xs">
               <li v-for="section in sections" :key="section.id">
                 <a
                   href="#"
-                  class="block py-1 text-ink-muted hover:text-ink"
+                  class="block border-l-2 py-1 pl-3 transition-colors duration-150"
+                  :class="
+                    activeSection === section.id
+                      ? 'border-brand font-medium text-brand'
+                      : 'border-line text-ink-muted hover:border-line-strong hover:text-ink'
+                  "
+                  :aria-current="activeSection === section.id ? 'location' : undefined"
                   @click.prevent="scrollTo(section.id)"
                 >
                   {{ section.label }}

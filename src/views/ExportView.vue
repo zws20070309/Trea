@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
 import StageHeader from '@/components/layout/StageHeader.vue'
 import { buildBundle, bundleToZip } from '@/core/export/bundle'
 import { conclusionSentence, type Tone } from '@/core/export/markdown'
@@ -8,6 +9,7 @@ import { useRunStore } from '@/stores/run'
 
 const data = useDataStore()
 const run = useRunStore()
+const router = useRouter()
 
 const tone = ref<Tone>('strict')
 const ready = computed(() => Boolean(run.result && run.verdict))
@@ -88,6 +90,11 @@ function downloadZip(): void {
 function downloadFile(name: string): void {
   const file = files.value.find((item) => item.name === name)
   if (file) download(name, file.content)
+}
+
+function startOver(): void {
+  data.clear()
+  void router.push('/lab/data')
 }
 </script>
 
@@ -187,7 +194,9 @@ function downloadFile(name: string): void {
 
       <div class="mt-9 flex flex-wrap items-center gap-4 border-t border-line pt-5">
         <RouterLink to="/lab/verdict" class="text-sm text-brand hover:underline">回到结论</RouterLink>
-        <RouterLink to="/" class="text-sm text-ink-muted hover:underline">换一份数据</RouterLink>
+        <button type="button" class="text-sm text-ink-muted hover:underline" @click="startOver">
+          换一份数据
+        </button>
       </div>
     </template>
   </section>

@@ -50,6 +50,18 @@ function sync(): void {
 
 watch([query, active], sync)
 
+// 浏览器前进/后退或外部链接改 query 时，筛选状态要跟着地址走
+watch(
+  () => route.query,
+  (next) => {
+    const category = typeof next.category === 'string' ? next.category : 'all'
+    active.value = categories.some((item) => item.id === category)
+      ? (category as CategoryId)
+      : 'all'
+    query.value = typeof next.q === 'string' ? next.q : ''
+  },
+)
+
 function clear(): void {
   query.value = ''
   active.value = 'all'

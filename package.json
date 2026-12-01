@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "白箱 WhiteBox · 可审计的模型选择",
+  "description": "白箱 WhiteBox · 数学建模算法图鉴",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
