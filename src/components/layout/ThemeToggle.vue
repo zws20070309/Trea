@@ -7,11 +7,11 @@ const { isDark } = storeToRefs(theme)
 </script>
 
 <template>
-  <!-- 视觉参考 Xiumuzaidiao/Day-night-toggle-button (ISC)，按 96×40 重新绘制 -->
+  <!-- 视觉参考 Xiumuzaidiao/Day-night-toggle-button (ISC)，按 56×24 重新绘制 -->
   <button
     type="button"
     role="switch"
-    class="dn-toggle group inline-flex h-11 w-[100px] shrink-0 items-center justify-center rounded-full"
+    class="dn-toggle group relative inline-flex h-7 w-[60px] shrink-0 items-center justify-center rounded-full"
     :aria-checked="isDark"
     :aria-label="isDark ? '切换到日间模式' : '切换到夜间模式'"
     :title="isDark ? '切换到日间模式' : '切换到夜间模式'"
@@ -41,18 +41,24 @@ const { isDark } = storeToRefs(theme)
   outline: none;
 }
 
+.dn-toggle::before {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
+}
+
 .dn-pill {
   position: relative;
   display: block;
-  width: 96px;
-  height: 40px;
+  width: 56px;
+  height: 24px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--switch-day-sky);
   border: 1px solid color-mix(in srgb, var(--color-ink) 12%, transparent);
   box-shadow:
-    inset 0 2px 5px color-mix(in srgb, var(--color-ink) 22%, transparent),
-    0 1px 2px color-mix(in srgb, var(--color-ink) 10%, transparent);
+    inset 0 1px 3px color-mix(in srgb, var(--color-ink) 22%, transparent),
+    0 1px 1px color-mix(in srgb, var(--color-ink) 10%, transparent);
   transition:
     background-color 700ms cubic-bezier(0, 0.5, 1, 1),
     box-shadow 700ms ease;
@@ -60,14 +66,17 @@ const { isDark } = storeToRefs(theme)
 
 .dn-toggle:focus-visible .dn-pill {
   box-shadow:
-    0 0 0 2px var(--color-paper),
-    0 0 0 4px var(--color-brand),
-    inset 0 2px 5px color-mix(in srgb, var(--color-ink) 22%, transparent);
+    0 0 0 1px var(--color-paper),
+    0 0 0 2px color-mix(in srgb, var(--color-brand) 65%, transparent),
+    inset 0 1px 3px color-mix(in srgb, var(--color-ink) 22%, transparent);
 }
 
 .dn-pill.is-dark {
   background: var(--switch-night-sky);
   border-color: color-mix(in srgb, var(--color-ink) 18%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--switch-cloud) 10%, transparent),
+    inset 0 1px 3px color-mix(in srgb, var(--color-ink) 35%, transparent);
 }
 
 .dn-sky {
@@ -85,7 +94,7 @@ const { isDark } = storeToRefs(theme)
 .dn-halo {
   position: absolute;
   top: 50%;
-  left: 18px;
+  left: 11px;
   border-radius: 50%;
   background: color-mix(in srgb, var(--switch-cloud) 18%, transparent);
   transform: translate(-50%, -50%);
@@ -96,19 +105,19 @@ const { isDark } = storeToRefs(theme)
 }
 
 .dn-halo-1 {
-  width: 62px;
-  height: 62px;
+  width: 37px;
+  height: 37px;
   opacity: 0.55;
 }
 
 .dn-halo-2 {
-  width: 84px;
-  height: 84px;
+  width: 50px;
+  height: 50px;
   opacity: 0.3;
 }
 
 .dn-pill.is-dark .dn-halo {
-  transform: translate(calc(-50% + 56px), -50%);
+  transform: translate(calc(-50% + 34px), -50%);
   opacity: 0.12;
 }
 
@@ -130,59 +139,59 @@ const { isDark } = storeToRefs(theme)
   display: block;
   border-radius: 50%;
   background: var(--switch-cloud);
-  box-shadow: 0 1px 3px color-mix(in srgb, var(--color-ink) 10%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 10%, transparent);
 }
 
 .dn-cloud-1 {
-  right: -4px;
-  bottom: 6px;
-  width: 20px;
-  height: 20px;
+  right: -2px;
+  bottom: 4px;
+  width: 11px;
+  height: 11px;
 }
 
 .dn-cloud-2 {
-  right: 4px;
-  bottom: -6px;
-  width: 24px;
-  height: 24px;
+  right: 3px;
+  bottom: -3px;
+  width: 13px;
+  height: 13px;
 }
 
 .dn-cloud-3 {
-  right: 22px;
-  bottom: -10px;
-  width: 24px;
-  height: 24px;
+  right: 14px;
+  bottom: -5px;
+  width: 13px;
+  height: 13px;
 }
 
 .dn-cloud-4 {
-  right: 42px;
-  bottom: -8px;
-  width: 24px;
-  height: 24px;
+  right: 26px;
+  bottom: -4px;
+  width: 13px;
+  height: 13px;
 }
 
 .dn-cloud-5 {
-  right: 60px;
-  bottom: -14px;
-  width: 28px;
-  height: 28px;
+  right: 38px;
+  bottom: -7px;
+  width: 15px;
+  height: 15px;
 }
 
 .dn-cloud-6 {
-  right: 82px;
-  bottom: -10px;
-  width: 24px;
-  height: 24px;
+  right: 50px;
+  bottom: -5px;
+  width: 13px;
+  height: 13px;
 }
 
 .dn-pill.is-dark .dn-clouds {
-  transform: translateY(22px);
+  transform: translateY(13px);
   opacity: 0;
 }
 
 .dn-stars {
   opacity: 0;
-  transform: translateY(8px);
+  transform: translateY(5px);
   transition:
     transform 900ms cubic-bezier(0.56, 1.35, 0.52, 1),
     opacity 700ms ease 120ms;
@@ -211,65 +220,65 @@ const { isDark } = storeToRefs(theme)
 }
 
 .dn-star-1 {
-  top: 10px;
-  left: 20px;
-  width: 7px;
-  height: 7px;
+  top: 6px;
+  left: 11px;
+  width: 4px;
+  height: 4px;
   animation: dn-twinkle 3.5s ease-in-out infinite;
 }
 
 .dn-star-2 {
-  top: 22px;
-  left: 46px;
-  width: 5px;
-  height: 5px;
+  top: 13px;
+  left: 27px;
+  width: 3px;
+  height: 3px;
   animation: dn-twinkle 4.1s 0.4s ease-in-out infinite;
 }
 
 .dn-star-3 {
-  top: 14px;
-  left: 68px;
-  width: 4px;
-  height: 4px;
+  top: 8px;
+  left: 40px;
+  width: 3px;
+  height: 3px;
   animation: dn-twinkle 3.1s 0.8s ease-in-out infinite;
 }
 
 .dn-star-4 {
-  top: 27px;
-  left: 28px;
-  width: 4px;
-  height: 4px;
+  top: 16px;
+  left: 16px;
+  width: 3px;
+  height: 3px;
   animation: dn-twinkle 5.3s 0.2s ease-in-out infinite;
 }
 
 .dn-star-5 {
-  top: 8px;
-  left: 56px;
-  width: 3px;
-  height: 3px;
+  top: 5px;
+  left: 33px;
+  width: 2px;
+  height: 2px;
   animation: dn-twinkle 4.7s 0.6s ease-in-out infinite;
 }
 
 .dn-star-6 {
-  top: 27px;
-  left: 78px;
-  width: 3px;
-  height: 3px;
+  top: 17px;
+  left: 46px;
+  width: 2px;
+  height: 2px;
   animation: dn-twinkle 4.2s 0.9s ease-in-out infinite;
 }
 
 .dn-knob {
   position: absolute;
-  top: 4px;
-  left: 4px;
-  width: 32px;
-  height: 32px;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   background: var(--switch-day-sun);
   box-shadow:
-    2px 3px 5px color-mix(in srgb, var(--color-ink) 35%, transparent),
-    inset -3px -4px 4px -3px color-mix(in srgb, var(--color-ink) 45%, transparent),
-    inset 3px 4px 4px -2px var(--switch-day-sun-hi);
+    1px 2px 3px color-mix(in srgb, var(--color-ink) 35%, transparent),
+    inset -2px -2px 2px -2px color-mix(in srgb, var(--color-ink) 45%, transparent),
+    inset 2px 2px 2px -1px var(--switch-day-sun-hi);
   transform: translateX(0);
   transition:
     transform 1000ms cubic-bezier(0.56, 1.35, 0.52, 1),
@@ -280,10 +289,10 @@ const { isDark } = storeToRefs(theme)
 .dn-pill.is-dark .dn-knob {
   background: var(--switch-night-moon);
   box-shadow:
-    2px 3px 5px color-mix(in srgb, var(--color-ink) 45%, transparent),
-    inset -3px -3px 4px -3px color-mix(in srgb, var(--color-ink) 50%, transparent),
-    inset 2px 2px 3px -1px color-mix(in srgb, var(--switch-cloud) 70%, transparent);
-  transform: translateX(56px);
+    1px 2px 3px color-mix(in srgb, var(--color-ink) 45%, transparent),
+    inset -2px -2px 2px -2px color-mix(in srgb, var(--color-ink) 50%, transparent),
+    inset 1px 1px 2px -1px color-mix(in srgb, var(--switch-cloud) 70%, transparent);
+  transform: translateX(34px);
 }
 
 .dn-crater {
@@ -297,24 +306,24 @@ const { isDark } = storeToRefs(theme)
 }
 
 .dn-crater-1 {
-  top: 7px;
-  left: 9px;
-  width: 7px;
-  height: 7px;
+  top: 4px;
+  left: 5px;
+  width: 4px;
+  height: 4px;
 }
 
 .dn-crater-2 {
-  top: 17px;
-  left: 5px;
-  width: 10px;
-  height: 10px;
+  top: 10px;
+  left: 3px;
+  width: 6px;
+  height: 6px;
 }
 
 .dn-crater-3 {
-  top: 19px;
-  left: 19px;
-  width: 6px;
-  height: 6px;
+  top: 11px;
+  left: 11px;
+  width: 4px;
+  height: 4px;
 }
 
 .dn-pill.is-dark .dn-crater {
@@ -323,19 +332,19 @@ const { isDark } = storeToRefs(theme)
 
 @media (hover: hover) {
   .dn-toggle:hover .dn-knob {
-    transform: translateX(2px);
+    transform: translateX(1px);
   }
 
   .dn-toggle:hover .dn-pill.is-dark .dn-knob {
-    transform: translateX(54px);
+    transform: translateX(33px);
   }
 
   .dn-toggle:hover .dn-clouds {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
   }
 
   .dn-pill.is-dark .dn-clouds {
-    transform: translateY(22px);
+    transform: translateY(13px);
   }
 
   .dn-toggle:hover .dn-star {
