@@ -1,0 +1,96 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { algorithms } from '@/data/algorithms'
+
+const route = useRoute()
+const open = ref(false)
+
+const links = [
+  { to: '/algorithms', label: '算法图鉴', match: '/algorithms' },
+  { to: '/paths', label: '学习路径', match: '/paths' },
+  { to: '/lab/data', label: '对比实验室', match: '/lab' },
+]
+
+watch(
+  () => route.fullPath,
+  () => {
+    open.value = false
+  },
+)
+</script>
+
+<template>
+  <header class="sticky top-0 z-30 border-b border-line bg-paper">
+    <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-5 py-3 sm:px-8">
+      <RouterLink to="/" class="flex min-h-11 items-center gap-2.5">
+        <svg
+          class="h-6 w-6 text-brand"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M3 8.5 12 3l9 5.5v7L12 21l-9-5.5z" />
+          <path d="M3 8.5 12 14l9-5.5M12 14v7" />
+        </svg>
+        <span class="text-[17px] font-semibold tracking-tight text-ink">白箱</span>
+        <span class="hidden text-sm text-ink-subtle sm:inline">数学建模算法图鉴</span>
+      </RouterLink>
+
+      <nav aria-label="主导航" class="hidden items-center gap-1 md:flex">
+        <RouterLink
+          v-for="link in links"
+          :key="link.to"
+          :to="link.to"
+          class="inline-flex min-h-11 items-center rounded px-3 text-sm transition-colors duration-150"
+          :class="
+            route.path.startsWith(link.match)
+              ? 'font-medium text-brand'
+              : 'text-ink-muted hover:bg-paper-2 hover:text-ink'
+          "
+        >
+          {{ link.label }}
+        </RouterLink>
+        <span class="num ml-2 rounded-full border border-line px-2.5 py-0.5 text-[11px] text-ink-subtle">
+          {{ algorithms.length }} 个算法
+        </span>
+      </nav>
+
+      <button
+        type="button"
+        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-line-strong md:hidden"
+        :aria-expanded="open"
+        aria-controls="mobile-nav"
+        @click="open = !open"
+      >
+        <span class="sr-only">{{ open ? '关闭导航' : '打开导航' }}</span>
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path v-if="!open" d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
+          <path v-else d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+        </svg>
+      </button>
+    </div>
+
+    <nav
+      v-if="open"
+      id="mobile-nav"
+      aria-label="主导航"
+      class="border-t border-line bg-paper px-5 pb-4 md:hidden"
+    >
+      <RouterLink
+        v-for="link in links"
+        :key="link.to"
+        :to="link.to"
+        class="flex min-h-11 items-center border-b border-line text-sm"
+        :class="route.path.startsWith(link.match) ? 'font-medium text-brand' : 'text-ink-muted'"
+      >
+        {{ link.label }}
+      </RouterLink>
+      <p class="num pt-3 text-xs text-ink-subtle">{{ algorithms.length }} 个算法 · 全部可视化</p>
+    </nav>
+  </header>
+</template>

@@ -39,7 +39,7 @@ function onSeedChange(event: Event): void {
 
     <div v-if="!data.dataset" class="mt-8 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-12 text-center">
       <p class="text-sm text-ink-muted">还没有载入数据。</p>
-      <RouterLink to="/data" class="mt-3 inline-block text-sm text-brand hover:underline">
+      <RouterLink to="/lab/data" class="mt-3 inline-block text-sm text-brand hover:underline">
         先去选数据
       </RouterLink>
     </div>
@@ -149,7 +149,7 @@ function onSeedChange(event: Event): void {
       <div class="mt-9 border-t border-line pt-5">
         <RouterLink
           v-if="prepared"
-          to="/models"
+          to="/lab/models"
           class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
         >
           下一步：选模型

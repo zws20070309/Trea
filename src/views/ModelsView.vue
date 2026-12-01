@@ -61,7 +61,7 @@ async function start(): Promise<void> {
     0.05,
     settings.delta,
   )
-  if (run.status === 'done') void router.push('/verdict')
+  if (run.status === 'done') void router.push('/lab/verdict')
 }
 </script>
 
@@ -75,7 +75,7 @@ async function start(): Promise<void> {
 
     <div v-if="!prepared" class="mt-8 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-12 text-center">
       <p class="text-sm text-ink-muted">数据还不足以运行，请回到数据页检查列选择。</p>
-      <RouterLink to="/data" class="mt-3 inline-block text-sm text-brand hover:underline">
+      <RouterLink to="/lab/data" class="mt-3 inline-block text-sm text-brand hover:underline">
         回到数据
       </RouterLink>
     </div>

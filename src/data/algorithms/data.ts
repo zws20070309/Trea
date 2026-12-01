@@ -1,0 +1,77 @@
+import type { AlgorithmMeta } from './types'
+
+export const data: AlgorithmMeta[] = [
+  {
+    id: 'interpolation',
+    name: '插值',
+    en: 'Interpolation',
+    category: 'data',
+    tagline: '用已知点之间的曲线，补出未知点的值。',
+    summary:
+      '插值要求曲线严格穿过所有已知点。线性插值最稳，三次样条最平滑，高次多项式则可能出现剧烈振荡——这不是 bug，而是 Runge 现象。',
+    difficulty: '入门',
+    tags: ['缺失补齐', '样条', 'Runge 现象'],
+    formula: 'L(x) = Σ yᵢ ℓᵢ(x)',
+    steps: [
+      { title: '选方法', text: '线性、最近邻、三次样条或多项式，先看数据形态。' },
+      { title: '构造基函数', text: '每种方法都有自己的基函数与边界条件。' },
+      { title: '穿过已知点', text: '插值曲线在节点上的值必须等于观测值。' },
+      { title: '查误差', text: '在节点之间取样，观察振荡与外推风险。' },
+    ],
+    pseudocode: [
+      '输入节点 (x_i, y_i)',
+      '选择插值方式',
+      '构造插值函数 P(x)',
+      '保证 P(x_i) = y_i',
+      '在查询点计算 P(x)',
+      '检查区间内误差与振荡',
+    ],
+    complexity: {
+      time: 'O(n²) 构造 / O(n) 求值（Lagrange）',
+      space: 'O(n)',
+      note: '三次样条构造 O(n)，求值 O(log n)；高次多项式数值不稳定。',
+    },
+    useCases: ['缺失值补齐', '平滑曲线绘制', '数值积分与查表'],
+    avoid: ['需要外推', '节点很多且用高次多项式'],
+    pitfalls: ['高次插值振荡', '节点未排序', '把插值当预测'],
+    related: ['ols', 'pca'],
+    featured: false,
+  },
+  {
+    id: 'pca',
+    name: '主成分分析',
+    en: 'Principal Component Analysis',
+    category: 'data',
+    tagline: '找到数据变化最大的方向，把高维影子压到低维。',
+    summary:
+      '对标准化后的数据做协方差矩阵特征分解，取最大特征值对应的方向作为第一主成分。它去相关、可压缩，但主成分本身不一定有业务含义。',
+    difficulty: '进阶',
+    tags: ['降维', '特征分解', '去相关'],
+    formula: 'max wᵀΣw   s.t. ‖w‖ = 1',
+    steps: [
+      { title: '标准化', text: '每个特征减均值、除标准差，避免量纲主导方差。' },
+      { title: '协方差', text: '计算特征之间的协方差矩阵。' },
+      { title: '特征分解', text: '求特征值与特征向量，按特征值从大到小排序。' },
+      { title: '投影', text: '取前 k 个特征向量，把样本投影到低维空间。' },
+    ],
+    pseudocode: [
+      'X ← 标准化后的数据',
+      'Σ ← cov(X)',
+      '求 Σ 的特征值 λ 与特征向量 w',
+      '按 λ 降序排列',
+      '取前 k 个 w 组成 W',
+      'Z ← XW',
+      '返回 Z 与方差解释率',
+    ],
+    complexity: {
+      time: 'O(min(n²d, nd²))',
+      space: 'O(nd)',
+      note: '常用 SVD 实现；d 为特征数，n 为样本数。',
+    },
+    useCases: ['高维数据可视化', '去相关与降噪', '特征压缩'],
+    avoid: ['强非线性流形', '未标准化就解释方差'],
+    pitfalls: ['不标准化', '只看解释率不看载荷', '把主成分强行命名'],
+    related: ['kmeans', 'ols'],
+    featured: false,
+  },
+]

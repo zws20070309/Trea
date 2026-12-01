@@ -101,7 +101,7 @@ function downloadFile(name: string): void {
 
     <div v-if="!ready" class="mt-8 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-12 text-center">
       <p class="text-sm text-ink-muted">还没有运行结果，先完成一次判定。</p>
-      <RouterLink to="/models" class="mt-3 inline-block text-sm text-brand hover:underline">
+      <RouterLink to="/lab/models" class="mt-3 inline-block text-sm text-brand hover:underline">
         去运行
       </RouterLink>
     </div>
@@ -186,7 +186,7 @@ function downloadFile(name: string): void {
       </section>
 
       <div class="mt-9 flex flex-wrap items-center gap-4 border-t border-line pt-5">
-        <RouterLink to="/verdict" class="text-sm text-brand hover:underline">回到结论</RouterLink>
+        <RouterLink to="/lab/verdict" class="text-sm text-brand hover:underline">回到结论</RouterLink>
         <RouterLink to="/" class="text-sm text-ink-muted hover:underline">换一份数据</RouterLink>
       </div>
     </template>

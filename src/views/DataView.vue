@@ -56,7 +56,7 @@ const dataset = computed(() => store.dataset)
       <div class="mt-9 flex flex-wrap items-center gap-3 border-t border-line pt-5">
         <RouterLink
           v-if="store.ready"
-          to="/goal"
+          to="/lab/goal"
           class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
         >
           下一步：选目标

@@ -1,144 +1,214 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { samples } from '@/data/samples'
-import { useDataStore } from '@/stores/data'
+import CategoryGlyph from '@/components/viz/CategoryGlyph.vue'
+import HeroViz from '@/components/viz/HeroViz.vue'
+import {
+  algorithmMap,
+  algorithms,
+  categories,
+  countOf,
+  learningPaths,
+} from '@/data/algorithms'
 
 const router = useRouter()
-const data = useDataStore()
+const query = ref('')
 
-const models = [
-  {
-    name: '线性回归',
-    en: 'OLS',
-    assumption: '每个特征的影响可以相加',
-    good: '样本少也稳，系数能直接解释',
-    bad: '真实关系弯曲时，会系统性地偏',
-  },
-  {
-    name: 'k 近邻',
-    en: 'kNN',
-    assumption: '相似的样本，答案也相似',
-    good: '不预设函数形状',
-    bad: '高维失效，样本少了就靠不住',
-  },
-  {
-    name: '回归树',
-    en: 'CART',
-    assumption: '答案可以按阈值一段段切开',
-    good: '自动捕捉交互与非线性',
-    bad: '换个样本就换棵树，外推很差',
-  },
-]
+const featuredIds = ['aco', 'sa', 'pso', 'kmeans', 'dijkstra', 'topsis']
+const featured = featuredIds
+  .map((id) => algorithmMap[id])
+  .filter((item): item is NonNullable<typeof item> => Boolean(item))
 
-const highlights = [
-  {
-    title: '分歧地图',
-    text: '不只比总分，还指出三条预测线在哪几行分叉、为什么分叉。',
-  },
-  {
-    title: '敢说不知道',
-    text: '证据不够时明确输出「无法区分」，并给出三条可执行的下一步。',
-  },
-  {
-    title: '假设一变，结论还成立吗',
-    text: '切换损失函数与离群点处理，看结论翻不翻转——这就是灵敏度分析。',
-  },
-]
-
-function scrollToAssumptions(): void {
-  document.getElementById('assumptions-title')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
-
-function startSample(id: string): void {
-  data.loadSample(id)
-  void router.push('/data')
+function submitSearch(): void {
+  const value = query.value.trim()
+  router.push({ path: '/algorithms', query: value ? { q: value } : {} })
 }
 </script>
 
 <template>
   <div>
-    <section class="pt-2">
-      <p class="text-xs tracking-[0.12em] text-ink-subtle uppercase">学习科研 · 模型判定</p>
-      <h1 class="mt-3 text-[32px] leading-[1.18] font-semibold tracking-tight sm:text-[42px]">
-        三个答案，<br class="sm:hidden" />到底该信哪个。
-      </h1>
-      <p class="mt-4 max-w-[62ch] text-[16px] text-ink-muted">
-        同一份数据，三个模型给出三个答案。白箱不替你选「最准」的，它告诉你：在你的损失函数和验证协议下，哪个结论站得住，哪个只是噪声——并且能直接写进论文。
-      </p>
-      <div class="mt-7 flex flex-wrap items-center gap-3">
-        <RouterLink
-          to="/data"
-          class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
-        >
-          开始：导入数据
-        </RouterLink>
-        <button
-          type="button"
-          class="inline-flex min-h-11 items-center justify-center rounded border border-line-strong px-5 py-2.5 text-sm text-ink transition-colors duration-150 hover:bg-paper-2"
-          @click="scrollToAssumptions"
-        >
-          先看三个模型的假设
-        </button>
-      </div>
+    <section class="mx-auto max-w-[1440px] px-5 pt-10 pb-14 sm:px-8 lg:pt-16">
+      <div class="grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr]">
+        <div>
+          <p class="text-xs tracking-[0.18em] text-ink-subtle uppercase">
+            数学建模 · 算法可视化
+          </p>
+          <h1 class="mt-4 text-[36px] leading-[1.12] font-semibold tracking-tight sm:text-[52px]">
+            把数学建模算法，<br class="hidden sm:block" />一步一步看明白。
+          </h1>
+          <p class="mt-5 max-w-[56ch] text-[16px] leading-relaxed text-pretty text-ink-muted">
+            {{ algorithms.length }} 个常见算法，覆盖优化、评价、预测、聚类、图论、仿真与数据处理。
+            每个算法都有可播放、可单步、可调参数的动画，配原理、伪代码与常见坑。
+          </p>
 
-      <div class="mt-7">
-        <p class="text-xs text-ink-subtle">没有现成数据？直接用内置示例跑一遍：</p>
-        <div class="mt-2.5 grid gap-2 sm:grid-cols-3">
-          <button
-            v-for="sample in samples"
-            :key="sample.id"
-            type="button"
-            class="cursor-pointer rounded border border-line bg-paper p-3 text-left transition-colors duration-150 hover:border-brand hover:bg-brand-soft"
-            @click="startSample(sample.id)"
-          >
-            <span class="block text-sm font-medium text-ink">{{ sample.name }}</span>
-            <span class="mt-1 block text-xs leading-relaxed text-ink-muted">
-              {{ sample.description }}
-            </span>
-          </button>
-        </div>
-      </div>
-    </section>
+          <form class="mt-7 flex max-w-[520px] flex-col gap-2 sm:flex-row" @submit.prevent="submitSearch">
+            <label class="sr-only" for="home-search">搜索算法</label>
+            <input
+              id="home-search"
+              v-model="query"
+              type="search"
+              placeholder="搜索：蚁群、退火、TOPSIS、最短路…"
+              class="min-h-11 flex-1 rounded border border-line-strong bg-paper px-3 text-sm text-ink placeholder:text-ink-subtle"
+            />
+            <button
+              type="submit"
+              class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
+            >
+              找算法
+            </button>
+          </form>
 
-    <section class="mt-14" aria-labelledby="assumptions-title">
-      <div class="flex items-baseline justify-between gap-4">
-        <h2 id="assumptions-title" class="text-lg font-semibold tracking-tight">分歧从哪来</h2>
-        <p class="text-xs text-ink-subtle">不是数据有歧义，是假设不同</p>
-      </div>
-      <div class="mt-4 grid gap-px overflow-hidden rounded border border-line bg-line sm:grid-cols-3">
-        <article v-for="m in models" :key="m.en" class="bg-paper p-5">
-          <div class="flex items-baseline gap-2">
-            <h3 class="text-[15px] font-medium text-ink">{{ m.name }}</h3>
-            <span class="num text-[11px] text-ink-subtle">{{ m.en }}</span>
+          <div class="mt-5 flex flex-wrap items-center gap-3">
+            <RouterLink
+              to="/algorithms"
+              class="inline-flex min-h-11 items-center justify-center rounded border border-line-strong px-5 text-sm text-ink transition-colors duration-150 hover:bg-paper-2"
+            >
+              浏览全部 {{ algorithms.length }} 个算法
+            </RouterLink>
+            <RouterLink to="/paths" class="text-sm text-brand hover:underline">
+              不知道从哪开始？看学习路径 →
+            </RouterLink>
           </div>
-          <p class="mt-3 text-sm text-ink">{{ m.assumption }}</p>
-          <dl class="mt-4 space-y-2 text-[13px] leading-relaxed">
-            <div class="flex gap-2">
-              <dt class="shrink-0 text-win">强</dt>
-              <dd class="text-ink-muted">{{ m.good }}</dd>
+
+          <dl class="mt-9 grid max-w-[520px] grid-cols-3 gap-4 border-t border-line pt-5">
+            <div>
+              <dt class="text-xs text-ink-subtle">算法</dt>
+              <dd class="num mt-1 text-2xl font-semibold">{{ algorithms.length }}</dd>
             </div>
-            <div class="flex gap-2">
-              <dt class="shrink-0 text-equiv">弱</dt>
-              <dd class="text-ink-muted">{{ m.bad }}</dd>
+            <div>
+              <dt class="text-xs text-ink-subtle">分类</dt>
+              <dd class="num mt-1 text-2xl font-semibold">{{ categories.length }}</dd>
+            </div>
+            <div>
+              <dt class="text-xs text-ink-subtle">可视化</dt>
+              <dd class="mt-1 text-2xl font-semibold">全部</dd>
             </div>
           </dl>
-        </article>
-      </div>
-    </section>
+        </div>
 
-    <section class="mt-14" aria-labelledby="highlights-title">
-      <h2 id="highlights-title" class="text-lg font-semibold tracking-tight">它多做三件事</h2>
-      <div class="mt-4 grid gap-4 sm:grid-cols-3">
-        <div v-for="(h, i) in highlights" :key="h.title" class="rounded border border-line p-5">
-          <p class="num text-xs text-ink-subtle">0{{ i + 1 }}</p>
-          <h3 class="mt-2 text-[15px] font-medium">{{ h.title }}</h3>
-          <p class="mt-1.5 text-[13px] leading-relaxed text-ink-muted">{{ h.text }}</p>
+        <div>
+          <HeroViz />
+          <p class="mt-2 text-right text-[11px] text-ink-subtle">
+            这是蚁群算法在 13 个城市上的实时动画，不是视频。
+          </p>
         </div>
       </div>
     </section>
 
-    <p class="mt-12 border-t border-line pt-5 text-xs text-ink-subtle">
-      v0.1.0：数据、模型、判定、导出全链路可用。内置三份示例数据，全部计算在本机完成，不上传任何数据。
-    </p>
+    <section class="border-y border-line bg-paper-2">
+      <div class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h2 class="text-xl font-semibold tracking-tight">先按任务分类，再选算法</h2>
+            <p class="mt-2 max-w-[62ch] text-sm leading-relaxed text-ink-muted">
+              数学建模的算法不是按名字记，而是按「你要解决什么问题」记。七类任务，各自有常用武器。
+            </p>
+          </div>
+          <RouterLink to="/algorithms" class="text-sm text-brand hover:underline">查看全部 →</RouterLink>
+        </div>
+
+        <div class="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <RouterLink
+            v-for="category in categories"
+            :key="category.id"
+            :to="{ path: '/algorithms', query: { category: category.id } }"
+            class="group rounded border border-line bg-paper p-5 transition-colors duration-150 hover:border-line-strong hover:bg-paper-3/40"
+          >
+            <div class="flex items-start justify-between gap-3">
+              <span :style="{ color: `var(${category.colorVar})` }">
+                <CategoryGlyph :category="category.id" class="h-8 w-8" />
+              </span>
+              <span class="num text-xs text-ink-subtle">{{ countOf(category.id) }} 个</span>
+            </div>
+            <h3 class="mt-4 text-[15px] font-medium text-ink">{{ category.label }}</h3>
+            <p class="mt-1 text-xs leading-relaxed text-ink-muted">{{ category.blurb }}</p>
+          </RouterLink>
+        </div>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-semibold tracking-tight">先看这六个</h2>
+          <p class="mt-2 text-sm text-ink-muted">覆盖优化、聚类、图论与评价，每个都有完整动画和控制面板。</p>
+        </div>
+        <RouterLink to="/algorithms" class="text-sm text-brand hover:underline">更多算法 →</RouterLink>
+      </div>
+
+      <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <RouterLink
+          v-for="algorithm in featured"
+          :key="algorithm.id"
+          :to="`/algorithms/${algorithm.id}`"
+          class="flex flex-col rounded border border-line bg-paper p-5 transition-colors duration-150 hover:border-brand hover:bg-brand-soft/40"
+        >
+          <div class="flex items-center justify-between gap-3">
+            <span class="flex items-center gap-2 text-[11px] text-ink-subtle">
+              <span
+                class="inline-block h-1.5 w-1.5 rounded-full"
+                :style="{ background: `var(${categories.find((c) => c.id === algorithm.category)?.colorVar})` }"
+              />
+              {{ categories.find((c) => c.id === algorithm.category)?.label }}
+            </span>
+            <span class="rounded-full border border-line px-2 py-0.5 text-[10px] text-ink-subtle">可视化</span>
+          </div>
+          <h3 class="mt-3 text-[17px] font-medium text-ink">{{ algorithm.name }}</h3>
+          <p class="num mt-0.5 text-[11px] text-ink-subtle">{{ algorithm.en }}</p>
+          <p class="mt-2 flex-1 text-[13px] leading-relaxed text-ink-muted">{{ algorithm.tagline }}</p>
+          <span class="mt-4 text-xs text-brand">进入动画 →</span>
+        </RouterLink>
+      </div>
+    </section>
+
+    <section class="border-y border-line bg-paper-2">
+      <div class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
+        <div class="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+          <div>
+            <h2 class="text-xl font-semibold tracking-tight">不知道怎么开始？按路径走</h2>
+            <p class="mt-2 max-w-[52ch] text-sm leading-relaxed text-ink-muted">
+              四条路径把算法串成有先后关系的路线：先补数据，再建模，再优化，最后处理网络与随机性。
+            </p>
+            <RouterLink to="/paths" class="mt-4 inline-flex text-sm text-brand hover:underline">
+              查看完整学习路径 →
+            </RouterLink>
+          </div>
+          <ol class="grid gap-2 sm:grid-cols-2">
+            <li v-for="(path, index) in learningPaths" :key="path.id">
+              <RouterLink
+                :to="`/paths#${path.id}`"
+                class="block h-full rounded border border-line bg-paper p-4 transition-colors duration-150 hover:border-line-strong"
+              >
+                <span class="num text-[11px] text-ink-subtle">0{{ index + 1 }}</span>
+                <h3 class="mt-1 text-sm font-medium text-ink">{{ path.title }}</h3>
+                <p class="mt-1 text-xs leading-relaxed text-ink-muted">{{ path.audience }}</p>
+                <p class="mt-2 text-[11px] text-ink-subtle">{{ path.steps.length }} 站</p>
+              </RouterLink>
+            </li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
+      <div class="rounded border border-line bg-paper p-6 sm:p-8">
+        <div class="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div>
+            <p class="text-xs tracking-[0.14em] text-ink-subtle uppercase">拓展 · 对比实验室</p>
+            <h2 class="mt-2 text-xl font-semibold tracking-tight">同一个数据集，三个模型，到底该信哪个？</h2>
+            <p class="mt-2 max-w-[72ch] text-sm leading-relaxed text-ink-muted">
+              实验室保留了原来的多模型对比链路：导入 CSV、声明损失与验证协议，让 OLS、Ridge、kNN
+              与回归树在同一套折上比较；结论只有「明确胜出 / 实用等价 / 无法区分」三种。
+            </p>
+          </div>
+          <RouterLink
+            to="/lab/data"
+            class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
+          >
+            进入对比实验室
+          </RouterLink>
+        </div>
+      </div>
+    </section>
   </div>
 </template>

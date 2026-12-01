@@ -152,12 +152,12 @@ async function runSensitivity(): Promise<void> {
 
     <div v-else-if="run.status === 'error'" role="alert" class="mt-8 rounded border border-danger/40 bg-danger-soft px-4 py-3 text-sm text-danger">
       计算失败：{{ run.error || '未知错误' }}。
-      <RouterLink to="/models" class="ml-1 underline">回到模型页重试</RouterLink>
+      <RouterLink to="/lab/models" class="ml-1 underline">回到模型页重试</RouterLink>
     </div>
 
     <div v-else-if="!run.result || !run.verdict" class="mt-8 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-12 text-center">
       <p class="text-sm text-ink-muted">还没有运行结果。</p>
-      <RouterLink to="/models" class="mt-3 inline-block text-sm text-brand hover:underline">
+      <RouterLink to="/lab/models" class="mt-3 inline-block text-sm text-brand hover:underline">
         去选模型并运行
       </RouterLink>
     </div>
@@ -530,10 +530,10 @@ async function runSensitivity(): Promise<void> {
       </section>
 
       <div class="mt-10 flex flex-wrap items-center gap-4 border-t border-line pt-5">
-        <RouterLink to="/export" class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover">
+        <RouterLink to="/lab/export" class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover">
           下一步：导出
         </RouterLink>
-        <RouterLink to="/models" class="text-sm text-brand hover:underline">换个候选再跑一次</RouterLink>
+        <RouterLink to="/lab/models" class="text-sm text-brand hover:underline">换个候选再跑一次</RouterLink>
       </div>
     </template>
   </section>

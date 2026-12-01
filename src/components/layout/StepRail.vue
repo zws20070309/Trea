@@ -8,12 +8,10 @@ const route = useRoute()
 const data = useDataStore()
 
 const activePath = computed(() => {
-  if (route.path === '/') return '/'
   const matched = [...steps]
-    .filter((s) => s.path !== '/')
     .sort((a, b) => b.path.length - a.path.length)
     .find((s) => route.path.startsWith(s.path))
-  return matched?.path ?? '/'
+  return matched?.path ?? '/lab/data'
 })
 
 const datasetLine = computed(() => {
@@ -49,7 +47,7 @@ const datasetLine = computed(() => {
                 : 'border-line-strong text-ink-subtle'
             "
           >
-            {{ step.index === 0 ? '·' : step.index }}
+            {{ step.index }}
           </span>
           <span>{{ step.label }}</span>
           <span v-if="activePath === step.path" class="hidden text-xs font-normal lg:inline">

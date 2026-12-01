@@ -27,6 +27,15 @@
   --color-s5: #a15c00;
   --color-s6: #1f7fb8;
 
+  /* 算法分类色：只用于点、线、色块与画布，不用于正文文字 */
+  --color-cat-opt: #0072b2;
+  --color-cat-eval: #d55e00;
+  --color-cat-pred: #009e73;
+  --color-cat-cluster: #cc79a7;
+  --color-cat-graph: #a15c00;
+  --color-cat-sim: #4b5563;
+  --color-cat-data: #1f7fb8;
+
   --font-sans:
     system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
     'Noto Sans SC', sans-serif;
