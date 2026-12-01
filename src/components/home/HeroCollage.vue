@@ -73,6 +73,13 @@ const plates: PlateDef[] = [
   },
 ]
 
+function plateColor(kind: SpecimenKind): string {
+  if (kind === 'cluster') return 'var(--color-cat-cluster)'
+  if (kind === 'butterfly') return 'var(--color-cat-pred)'
+  if (kind === 'contour') return 'var(--color-equiv)'
+  return 'var(--color-ink-subtle)'
+}
+
 const root = ref<HTMLDivElement | null>(null)
 const core = ref<HTMLDivElement | null>(null)
 const plateEls = new Map<string, HTMLElement>()
@@ -232,7 +239,7 @@ onBeforeUnmount(() => {
     >
       <div class="plate-enter" :style="{ animationDelay: `${plate.delay}ms` }">
         <RouterLink
-          v-tilt="{ max: 5 }"
+          v-tilt="{ max: 5, color: plateColor(plate.kind), glow: 110 }"
           :to="plate.to"
           class="plate-link block h-full"
           :aria-label="plate.ariaLabel"
@@ -409,6 +416,7 @@ onBeforeUnmount(() => {
 }
 
 .plate-link {
+  border-radius: 2px;
   transition:
     border-color 180ms ease,
     box-shadow 180ms ease;

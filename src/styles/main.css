@@ -348,3 +348,33 @@
     stroke-dashoffset: 0;
   }
 }
+
+/* v-tilt 注入的边缘高光：只在指针所在一小段边框出现 */
+.tilt-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  padding: 2px;
+  background: radial-gradient(
+    circle var(--tilt-glow-size, 120px) at var(--tilt-x, 50%) var(--tilt-y, 50%),
+    var(--tilt-color, var(--color-brand)) 0%,
+    color-mix(in srgb, var(--tilt-color, var(--color-brand)) 55%, transparent) 38%,
+    transparent 72%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 160ms ease;
+  pointer-events: none;
+}
+
+.tilt-is-active > .tilt-glow {
+  opacity: 1;
+}
