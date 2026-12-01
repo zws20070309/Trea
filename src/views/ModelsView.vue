@@ -20,11 +20,13 @@ const prepared = computed(() => {
 
 const families = computed(() => (prepared.value ? familiesFor(prepared.value.mode) : []))
 const selected = ref<string[]>([])
+const limitNote = ref(false)
 
 watch(
   families,
   (list) => {
     selected.value = list.slice(0, Math.min(3, list.length)).map((family) => family.id)
+    limitNote.value = false
   },
   { immediate: true },
 )
@@ -34,12 +36,19 @@ const percent = computed(() =>
   run.progress.total > 0 ? Math.round((run.progress.done / run.progress.total) * 100) : 0,
 )
 
-function toggle(id: string): void {
+function toggle(id: string, event?: Event): void {
   if (selected.value.includes(id)) {
-    if (selected.value.length <= 2) return
+    if (selected.value.length <= 2) {
+      limitNote.value = true
+      const input = event?.target as HTMLInputElement | null
+      if (input) input.checked = true
+      return
+    }
+    limitNote.value = false
     selected.value = selected.value.filter((item) => item !== id)
     return
   }
+  limitNote.value = false
   selected.value = [...selected.value, id]
 }
 
@@ -97,7 +106,7 @@ async function start(): Promise<void> {
             type="checkbox"
             class="mt-1 h-4 w-4 accent-brand"
             :checked="selected.includes(family.id)"
-            @change="toggle(family.id)"
+            @change="toggle(family.id, $event)"
           />
           <span class="min-w-0">
             <span class="flex items-baseline justify-between gap-3">
@@ -115,6 +124,10 @@ async function start(): Promise<void> {
           </span>
         </label>
       </div>
+
+      <p v-if="limitNote" role="status" class="mt-2 text-xs text-equiv">
+        至少保留两个候选模型；要换模型，先勾选新的，再取消旧的。
+      </p>
 
       <div class="mt-8 rounded border border-line bg-paper-2 p-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
