@@ -2,6 +2,18 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  /* 日/夜切换按钮的插画色，不随主题变化；参考 Xiumuzaidiao/Day-night-toggle-button (ISC) */
+  --switch-day-sky: #4685c0;
+  --switch-day-sun: #ffc323;
+  --switch-day-sun-hi: #ffe650;
+  --switch-night-sky: #191e32;
+  --switch-night-moon: #c3c8d2;
+  --switch-night-crater: #969fb4;
+  --switch-cloud: #ffffff;
+  --switch-star: #ffffff;
+}
+
 @theme {
   --color-paper: #ffffff;
   --color-paper-2: #fafaf9;
@@ -290,9 +302,9 @@
 
 .hero-glow {
   background: radial-gradient(
-    circle at 68% 42%,
-    color-mix(in srgb, var(--color-accent) 10%, transparent),
-    transparent 58%
+    ellipse 62% 68% at 68% 42%,
+    color-mix(in srgb, var(--color-accent) 16%, transparent),
+    transparent 72%
   );
 }
 
