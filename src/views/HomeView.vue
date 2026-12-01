@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router'
 import HeroCollage from '@/components/home/HeroCollage.vue'
 import TaskExplorer from '@/components/home/TaskExplorer.vue'
 import FeaturedShowcase from '@/components/home/FeaturedShowcase.vue'
-import PathTimeline from '@/components/paths/PathTimeline.vue'
+import PathBoard from '@/components/paths/PathBoard.vue'
 import { algorithms, categories } from '@/data/algorithms'
 
 interface TitleChar {
@@ -258,19 +258,8 @@ function submitSearch(): void {
     </section>
 
     <section class="border-y border-line bg-paper-2">
-      <div v-reveal class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 class="text-xl font-semibold tracking-tight">不知道怎么开始？按路径走</h2>
-            <p class="mt-2 max-w-[62ch] text-sm leading-relaxed text-ink-muted">
-              四条路径把算法串成有先后关系的路线：先补数据，再建模，再优化，最后处理网络与随机性。
-            </p>
-          </div>
-          <RouterLink to="/paths" class="inline-flex min-h-9 items-center text-sm text-brand hover:underline">
-            查看完整学习路径 →
-          </RouterLink>
-        </div>
-        <PathTimeline variant="home" class="mt-9" />
+      <div class="mx-auto max-w-[1440px] px-5 py-14 sm:px-8">
+        <PathBoard />
       </div>
     </section>
 
