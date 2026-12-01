@@ -39,6 +39,7 @@ function onKeydown(event: KeyboardEvent, index: number): void {
         v-for="(category, index) in categories"
         :id="`task-tab-${category.id}`"
         :key="category.id"
+        v-tilt="{ max: 2 }"
         type="button"
         role="tab"
         class="task-tab"
@@ -159,7 +160,6 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 .task-tab.is-active {
   background: color-mix(in srgb, var(--tab-color) 7%, var(--color-paper));
   border-color: color-mix(in srgb, var(--tab-color) 32%, var(--color-line));
-  transform: translateX(2px);
 }
 
 .task-index {
