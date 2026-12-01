@@ -302,7 +302,7 @@ onBeforeUnmount(() => {
 .sel-label {
   top: -20px;
   left: 50%;
-  color: var(--color-accent);
+  color: var(--color-brand);
   text-transform: uppercase;
   transform: translateX(-50%);
 }
