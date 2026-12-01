@@ -214,6 +214,7 @@ pnpm build:single
 - 布局：1024 特色区两栏 540.75px / 386.25px，无横向溢出；375 预览在上、6 个条目单列，全站回归 29 个路由 0 error、0 溢出。
 - 自动化：`pnpm typecheck`、`pnpm test`（14 文件 / 106 条）通过。
 - 部署：Site `37mxh1655a5c844nl1s`，Deployment `dep_redacted`（FunctionWeb，112 个文件、source 1,217,889 B）；线上实测六行/预览 743×298、点击 K-means 后暗像素 0.0033、条目高光 opacity=1 且 `--tilt-x=12px`、路径区宽 1361px / 4 节点 / 16 chips、安全三角区「预测与拟合」保持、「优化与搜索」收回；控制台 0 error。
+- 等高线箭头部署：Deployment `dep_redacted`（FunctionWeb，112 个文件、source 1,217,908 B）；线上 `index-JKTmmDlr.js` 已生效，`.tint-contour` 内 marker 存在、`marker-end=url(#contour-search-arrow)`，4× 近景亮/暗均确认虚线经次极小平滑收束、箭头尖指向全局最小十字；控制台 0 error。
 
 ## 与旧提示词的取舍
 
