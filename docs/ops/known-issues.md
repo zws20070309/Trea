@@ -211,6 +211,7 @@ pnpm build:single
 - 路径：首页 4 个节点、16 个算法 chips、容器宽 1361px，节点左右交替（视口 x 903 / 522），主轴仍由节点实测坐标生成。
 - 布局：1024 特色区两栏 540.75px / 386.25px，无横向溢出；375 预览在上、6 个条目单列，全站回归 29 个路由 0 error、0 溢出。
 - 自动化：`pnpm typecheck`、`pnpm test`（14 文件 / 106 条）通过。
+- 部署：Site `37mxh1655a5c844nl1s`，Deployment `dep_redacted`（FunctionWeb，112 个文件、source 1,217,889 B）；线上实测六行/预览 743×298、点击 K-means 后暗像素 0.0033、条目高光 opacity=1 且 `--tilt-x=12px`、路径区宽 1361px / 4 节点 / 16 chips、安全三角区「预测与拟合」保持、「优化与搜索」收回；控制台 0 error。
 
 ## 与旧提示词的取舍
 
