@@ -29,6 +29,12 @@ const sections = [
   { id: 'related', label: '相关算法' },
 ]
 
+function splitWhen(item: string): { lead: string; rest: string } {
+  const index = item.indexOf('：')
+  if (index <= 0) return { lead: '', rest: item }
+  return { lead: item.slice(0, index), rest: item.slice(index + 1) }
+}
+
 const activeSection = ref('viz')
 let ticking = false
 
@@ -176,9 +182,11 @@ function scrollTo(id: string): void {
                 <span class="inline-block h-2 w-2 rounded-full bg-win" /> 适合
               </h3>
               <ul class="mt-3 space-y-2 text-[13px] leading-relaxed text-ink-muted">
-                <li v-for="item in algorithm.useCases" :key="item" class="flex gap-2">
+                <li v-for="item in algorithm.useCases.map(splitWhen)" :key="item.lead + item.rest" class="flex gap-2">
                   <span class="mt-2 inline-block h-1 w-1 shrink-0 rounded-full bg-ink-subtle" />
-                  {{ item }}
+                  <span>
+                    <strong v-if="item.lead" class="font-medium text-ink">{{ item.lead }}：</strong>{{ item.rest }}
+                  </span>
                 </li>
               </ul>
             </div>
@@ -187,9 +195,11 @@ function scrollTo(id: string): void {
                 <span class="inline-block h-2 w-2 rounded-full bg-danger" /> 不适合
               </h3>
               <ul class="mt-3 space-y-2 text-[13px] leading-relaxed text-ink-muted">
-                <li v-for="item in algorithm.avoid" :key="item" class="flex gap-2">
+                <li v-for="item in algorithm.avoid.map(splitWhen)" :key="item.lead + item.rest" class="flex gap-2">
                   <span class="mt-2 inline-block h-1 w-1 shrink-0 rounded-full bg-ink-subtle" />
-                  {{ item }}
+                  <span>
+                    <strong v-if="item.lead" class="font-medium text-ink">{{ item.lead }}：</strong>{{ item.rest }}
+                  </span>
                 </li>
               </ul>
             </div>
@@ -229,9 +239,10 @@ function scrollTo(id: string): void {
           <h2 class="text-xl font-semibold tracking-tight">相关算法</h2>
           <div v-if="related.length > 0" class="mt-4 grid gap-3 sm:grid-cols-2">
             <RouterLink
-              v-for="item in related"
+              v-for="(item, index) in related"
               :key="item.id"
               :to="`/algorithms/${item.id}`"
+              :class="{ 'sm:col-span-2': related.length % 2 === 1 && index === related.length - 1 }"
               class="rounded border border-line bg-paper p-4 transition duration-150 hover:-translate-y-0.5 hover:border-brand hover:bg-brand-soft/30"
             >
               <div class="flex items-center gap-2 text-[11px] text-ink-subtle">
