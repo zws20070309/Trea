@@ -112,7 +112,7 @@ function submitSearch(): void {
             v-for="category in categories"
             :key="category.id"
             :to="{ path: '/algorithms', query: { category: category.id } }"
-            class="group rounded border border-line bg-paper p-5 transition duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:bg-paper-3/40"
+            class="group flex flex-col rounded border border-line bg-paper p-5 transition duration-150 hover:-translate-y-0.5 hover:border-line-strong hover:bg-paper-3/40"
           >
             <div class="flex items-start justify-between gap-3">
               <span :style="{ color: `var(${category.colorVar})` }">
@@ -121,7 +121,7 @@ function submitSearch(): void {
               <span class="num text-xs text-ink-subtle">{{ countOf(category.id) }} 个</span>
             </div>
             <h3 class="mt-4 text-[15px] font-medium text-ink">{{ category.label }}</h3>
-            <p class="mt-1 text-xs leading-relaxed text-ink-muted">{{ category.blurb }}</p>
+            <p class="mt-1 flex-1 text-xs leading-relaxed text-ink-muted">{{ category.blurb }}</p>
             <span class="mt-3 inline-flex items-center gap-1 text-[11px] text-brand">
               查看
               <span class="transition-transform duration-150 group-hover:translate-x-0.5">→</span>
