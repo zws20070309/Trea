@@ -10,6 +10,8 @@ interface PlateDef {
   label: string
   meta: string
   position: string
+  to: string
+  ariaLabel: string
   depth: number
   lift: number
   rot: number
@@ -18,11 +20,13 @@ interface PlateDef {
 
 const plates: PlateDef[] = [
   {
-    id: 'moon',
-    kind: 'moon',
-    label: 'MOON PHASES',
-    meta: '6 CLUSTERS',
-    position: 'plate-moon',
+    id: 'cluster',
+    kind: 'cluster',
+    label: 'CLUSTERING',
+    meta: 'K-MEANS · K=3',
+    position: 'plate-cluster',
+    to: '/algorithms?category=clustering',
+    ariaLabel: '聚类示意图：查看分类与聚类算法',
     depth: 14,
     lift: 38,
     rot: -5,
@@ -32,8 +36,10 @@ const plates: PlateDef[] = [
     id: 'butterfly',
     kind: 'butterfly',
     label: 'BIFURCATION',
-    meta: 'λ = 3.72',
+    meta: 'SIR · λ-SWEEP',
     position: 'plate-butterfly',
+    to: '/algorithms/sir',
+    ariaLabel: '分岔与参数扫描示意图：查看 SIR 传染病模型',
     depth: 20,
     lift: 46,
     rot: 4,
@@ -43,8 +49,10 @@ const plates: PlateDef[] = [
     id: 'contour',
     kind: 'contour',
     label: 'CONTOURS',
-    meta: 'MIN f(x,y)',
+    meta: 'SA · MIN f(x,y)',
     position: 'plate-contour',
+    to: '/algorithms/sa',
+    ariaLabel: '等高线示意图：查看模拟退火',
     depth: 10,
     lift: 28,
     rot: 3,
@@ -54,8 +62,10 @@ const plates: PlateDef[] = [
     id: 'notes',
     kind: 'notes',
     label: 'FIELD NOTES',
-    meta: '13 CITIES',
+    meta: 'OLS · 13 CITIES',
     position: 'plate-notes',
+    to: '/algorithms/ols',
+    ariaLabel: '现场笔记示意图：查看最小二乘回归',
     depth: 16,
     lift: 40,
     rot: -3,
@@ -66,7 +76,7 @@ const plates: PlateDef[] = [
 const root = ref<HTMLDivElement | null>(null)
 const core = ref<HTMLDivElement | null>(null)
 const wide = ref(
-  typeof window === 'undefined' ? true : window.matchMedia('(min-width: 900px)').matches,
+  typeof window === 'undefined' ? false : window.matchMedia('(min-width: 1280px)').matches,
 )
 const visiblePlates = computed(() => (wide.value ? plates : []))
 const plateEls = new Map<string, HTMLElement>()
@@ -148,13 +158,10 @@ function onScroll(): void {
 }
 
 function onPointerMove(event: PointerEvent): void {
-  if (!wide.value || event.pointerType !== 'mouse') return
-  const el = root.value
-  if (!el) return
-  const rect = el.getBoundingClientRect()
-  if (!rect.width || !rect.height) return
-  mx = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1))
-  my = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1))
+  if (!wide.value || event.pointerType === 'touch') return
+  // 全局跟随：以视口中心为原点，不再要求鼠标进入拼贴区域。
+  mx = Math.max(-1, Math.min(1, (event.clientX / window.innerWidth) * 2 - 1))
+  my = Math.max(-1, Math.min(1, (event.clientY / window.innerHeight) * 2 - 1))
   schedule()
 }
 
@@ -174,11 +181,14 @@ function onMediaChange(): void {
 }
 
 onMounted(() => {
-  media = window.matchMedia('(min-width: 900px)')
+  media = window.matchMedia('(min-width: 1280px)')
   wide.value = media.matches
   media.addEventListener('change', onMediaChange)
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', schedule)
+  window.addEventListener('pointermove', onPointerMove, { passive: true })
+  window.addEventListener('blur', onPointerLeave)
+  document.addEventListener('pointerleave', onPointerLeave)
   if (root.value) {
     resizeObserver = new ResizeObserver(schedule)
     resizeObserver.observe(root.value)
@@ -194,19 +204,17 @@ onBeforeUnmount(() => {
   media?.removeEventListener('change', onMediaChange)
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('resize', schedule)
+  window.removeEventListener('pointermove', onPointerMove)
+  window.removeEventListener('blur', onPointerLeave)
+  document.removeEventListener('pointerleave', onPointerLeave)
   resizeObserver?.disconnect()
   if (frame) cancelAnimationFrame(frame)
 })
 </script>
 
 <template>
-  <div
-    ref="root"
-    class="hero-collage relative mx-auto w-full"
-    @pointermove="onPointerMove"
-    @pointerleave="onPointerLeave"
-  >
-    <div class="hero-glow pointer-events-none absolute inset-0" aria-hidden="true" />
+  <div ref="root" class="hero-collage relative mx-auto w-full">
+    <div class="hero-glow collage-glow pointer-events-none absolute" aria-hidden="true" />
 
     <div
       v-for="plate in visiblePlates"
@@ -243,10 +251,15 @@ onBeforeUnmount(() => {
         '--lift': plate.lift,
         '--rot': plate.rot,
       }"
-      aria-hidden="true"
     >
       <div class="plate-enter" :style="{ animationDelay: `${plate.delay}ms` }">
-        <SpecimenPlate :kind="plate.kind" :label="plate.label" :meta="plate.meta" />
+        <RouterLink
+          :to="plate.to"
+          class="plate-link block h-full"
+          :aria-label="plate.ariaLabel"
+        >
+          <SpecimenPlate :kind="plate.kind" :label="plate.label" :meta="plate.meta" />
+        </RouterLink>
       </div>
     </div>
   </div>
@@ -260,6 +273,10 @@ onBeforeUnmount(() => {
   position: relative;
   height: clamp(420px, 46vw, 570px);
   max-width: 780px;
+}
+
+.collage-glow {
+  inset: -20% -14% -30%;
 }
 
 .core {
@@ -358,7 +375,7 @@ onBeforeUnmount(() => {
   animation: plate-in 940ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.plate-moon {
+.plate-cluster {
   top: 2%;
   left: 0;
   width: 27%;
@@ -439,6 +456,26 @@ onBeforeUnmount(() => {
 
 .plate-enter :deep(.specimen) {
   box-shadow: 0 18px 40px -34px color-mix(in srgb, var(--color-ink) 55%, transparent);
+}
+
+.plate-link {
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease;
+}
+
+.plate-link:hover {
+  transform: translateY(-2px) scale(1.015);
+}
+
+@media (max-width: 1279px) {
+  .hero-collage {
+    height: 400px;
+  }
+
+  .core {
+    width: 82%;
+  }
 }
 
 @media (max-width: 899px) {

@@ -28,7 +28,12 @@ watch(
       class="flex items-center justify-between gap-4 px-5 py-3 sm:px-8"
       :class="isLab ? 'w-full' : 'mx-auto w-full max-w-[1440px]'"
     >
-      <RouterLink to="/" class="flex min-h-11 items-center gap-2.5">
+      <RouterLink
+        to="/"
+        class="group flex min-h-11 items-center gap-2.5"
+        aria-label="白箱 · 数学建模算法图鉴，回到首页"
+        title="回到首页"
+      >
         <svg
           class="h-6 w-6 text-brand"
           viewBox="0 0 24 24"
@@ -44,6 +49,15 @@ watch(
         </svg>
         <span class="text-[17px] font-semibold tracking-tight text-ink">白箱</span>
         <span class="hidden text-sm text-ink-subtle sm:inline">数学建模算法图鉴</span>
+        <span
+          class="hidden items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] text-ink-subtle transition-colors duration-150 group-hover:border-brand/40 group-hover:text-brand sm:inline-flex"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3 w-3" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5V21H3z" stroke-linejoin="round" />
+            <path d="M9 21v-6h6v6" stroke-linejoin="round" />
+          </svg>
+          首页
+        </span>
       </RouterLink>
 
       <nav aria-label="主导航" class="hidden items-center gap-1 md:flex">

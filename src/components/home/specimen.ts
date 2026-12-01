@@ -1,1 +1,1 @@
-export type SpecimenKind = 'moon' | 'butterfly' | 'contour' | 'notes'
+export type SpecimenKind = 'cluster' | 'butterfly' | 'contour' | 'notes'
