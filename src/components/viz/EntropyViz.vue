@@ -47,7 +47,7 @@ const metrics = computed<MetricItem[]>(() => {
     { label: '最大权重', value: `${indicators[maxIndex]} ${(weights[maxIndex]! * 100).toFixed(1)}%` },
     { label: '最低熵', value: minEntropy.toFixed(3) },
     { label: '指标数', value: String(indicators.length) },
-    { label: '常数指标', value: constant.value ? '已关闭第 4 列' : '无' },
+    { label: '常数指标', value: constant.value ? '第 4 列为常数' : '无' },
   ]
 })
 
@@ -101,10 +101,13 @@ function draw(_alpha: number): void {
   ctx.fillStyle = palette.paper
   ctx.fillRect(0, 0, stage.width, stage.height)
 
-  const cellW = 52
-  const cellH = 38
+  const narrow = stage.width < 560
   const originX = 62
-  const originY = 62
+  const cellW = narrow
+    ? Math.max(24, Math.min(52, (stage.width * 0.54 - originX) / indicators.length))
+    : 52
+  const cellH = narrow ? 34 : 38
+  const originY = narrow ? 82 : 62
   const accent = palette.category.evaluation
 
   const shown =
@@ -130,14 +133,26 @@ function draw(_alpha: number): void {
         ? '占比矩阵 pᵢⱼ'
         : '极差归一化矩阵',
     originX,
-    30,
+    narrow ? 20 : 30,
   )
 
   indicators.forEach((label, index) => {
     ctx.fillStyle = palette.subtle
     ctx.font = '10px system-ui, sans-serif'
-    ctx.textAlign = 'center'
-    ctx.fillText(`${label}${directions[index] === -1 ? ' ↓' : ' ↑'}`, originX + index * cellW + cellW / 2, originY - 10)
+    const text = `${label}${directions[index] === -1 ? ' ↓' : ' ↑'}`
+    const centerX = originX + index * cellW + cellW / 2
+    if (cellW < 44) {
+      // 窄屏单元格变窄，表头竖排，避免相邻标签互相覆盖
+      ctx.save()
+      ctx.translate(centerX, originY - 8)
+      ctx.rotate(-Math.PI / 2)
+      ctx.textAlign = 'left'
+      ctx.fillText(text, 0, 0)
+      ctx.restore()
+    } else {
+      ctx.textAlign = 'center'
+      ctx.fillText(text, centerX, originY - 10)
+    }
   })
   ctx.textAlign = 'left'
 
@@ -169,13 +184,17 @@ function draw(_alpha: number): void {
     })
   })
 
-  const barsX = originX + indicators.length * cellW + 44
-  const barsWidth = Math.min(320, stage.width - barsX - 30)
+  const barsX = originX + indicators.length * cellW + (narrow ? 12 : 44)
+  const barsWidth = Math.max(70, Math.min(320, stage.width - barsX - 12))
+  const labelWidth = narrow ? 44 : 62
+  const valueWidth = narrow ? 30 : 42
+  const trackX = barsX + labelWidth
+  const trackWidth = Math.max(14, barsWidth - labelWidth - valueWidth)
 
   if (stepIndex.value >= 3) {
     ctx.fillStyle = palette.muted
     ctx.font = '11px system-ui, sans-serif'
-    ctx.fillText('信息熵 eⱼ（越低越有区分度）', barsX, 30)
+    ctx.fillText(narrow ? '熵 eⱼ' : '信息熵 eⱼ（越低越有区分度）', barsX, 30)
     indicators.forEach((label, index) => {
       const y = 48 + index * 30
       const entropy = result.value.entropies[index]!
@@ -183,11 +202,11 @@ function draw(_alpha: number): void {
       ctx.font = '10px system-ui, sans-serif'
       ctx.fillText(label, barsX, y + 9)
       ctx.fillStyle = palette.paper3
-      ctx.fillRect(barsX + 62, y, barsWidth - 112, 8)
+      ctx.fillRect(trackX, y, trackWidth, 8)
       ctx.fillStyle = palette.equiv
-      ctx.fillRect(barsX + 62, y, (barsWidth - 112) * entropy, 8)
+      ctx.fillRect(trackX, y, trackWidth * entropy, 8)
       ctx.fillStyle = palette.ink
-      ctx.fillText(entropy.toFixed(3), barsX + barsWidth - 42, y + 9)
+      ctx.fillText(entropy.toFixed(3), trackX + trackWidth + 2, y + 9)
     })
   }
 
@@ -203,11 +222,11 @@ function draw(_alpha: number): void {
       ctx.font = '10px system-ui, sans-serif'
       ctx.fillText(label, barsX, y + 9)
       ctx.fillStyle = palette.paper3
-      ctx.fillRect(barsX + 62, y, barsWidth - 112, 8)
+      ctx.fillRect(trackX, y, trackWidth, 8)
       ctx.fillStyle = accent
-      ctx.fillRect(barsX + 62, y, (barsWidth - 112) * Math.min(1, weight / 0.5), 8)
+      ctx.fillRect(trackX, y, trackWidth * Math.min(1, weight / 0.5), 8)
       ctx.fillStyle = palette.ink
-      ctx.fillText(`${(weight * 100).toFixed(1)}%`, barsX + barsWidth - 42, y + 9)
+      ctx.fillText(`${(weight * 100).toFixed(1)}%`, trackX + trackWidth + 2, y + 9)
     })
   }
 }

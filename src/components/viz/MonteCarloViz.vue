@@ -73,7 +73,10 @@ function draw(_alpha: number): void {
   ctx.fillStyle = palette.paper
   ctx.fillRect(0, 0, stage.width, stage.height)
 
-  const side = Math.min(stage.width - 80, stage.height - 100)
+  const narrow = stage.width < 520
+  const side = narrow
+    ? Math.min(stage.width - 80, stage.height - 150)
+    : Math.min(stage.width - 80, stage.height - 100)
   const left = 40
   const top = 30
   const px = (x: number): number => left + x * side
@@ -99,10 +102,11 @@ function draw(_alpha: number): void {
   ctx.fillText(`N = ${samples.value}`, left, 18)
   ctx.fillText(`π ≈ ${samples.value > 0 ? estimate.value.toFixed(4) : '—'}`, left + side - 96, 18)
 
-  const sparkX = left + side + 30
-  const sparkWidth = stage.width - sparkX - 30
-  const sparkY = top + 30
-  const sparkHeight = 90
+  // 窄屏时把收敛曲线放到正方形下方，避免右侧曲线被挤成几像素
+  const sparkX = narrow ? left : left + side + 30
+  const sparkWidth = narrow ? Math.max(80, stage.width - 80) : stage.width - sparkX - 30
+  const sparkY = narrow ? top + side + 26 : top + 30
+  const sparkHeight = narrow ? 44 : 90
   ctx.fillStyle = palette.muted
   ctx.font = '11px system-ui, sans-serif'
   ctx.fillText('估计收敛', sparkX, sparkY - 10)
@@ -120,6 +124,11 @@ function draw(_alpha: number): void {
   ctx.fillText('π', sparkX + sparkWidth - 12, piY - 4)
 
   if (history.value.length > 1) {
+    // 早期估计可能落在 2.6~3.6 之外，裁剪到小图内部，避免画到别的区域
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(sparkX, sparkY, sparkWidth, sparkHeight)
+    ctx.clip()
     ctx.beginPath()
     history.value.forEach((value, index) => {
       const x = sparkX + (index / (history.value.length - 1)) * sparkWidth
@@ -130,6 +139,7 @@ function draw(_alpha: number): void {
     ctx.strokeStyle = palette.category.simulation
     ctx.lineWidth = 1.5
     ctx.stroke()
+    ctx.restore()
   }
 }
 </script>
@@ -137,7 +147,7 @@ function draw(_alpha: number): void {
 <template>
   <VizFrame
     title="蒙特卡洛 · 随机撒点估计 π"
-    subtitle="每个点是一次独立采样；右侧曲线是估计值随样本数的收敛过程"
+    subtitle="每个点是一次独立采样；收敛曲线是 π 估计值随样本数的变化"
     stage-label="蒙特卡洛估计圆周率动画"
     :narration="narration"
     :pseudocode="[
@@ -164,7 +174,7 @@ function draw(_alpha: number): void {
         :ref="bindCanvas"
         class="h-[330px] w-full sm:h-[420px] lg:h-[460px]"
         role="img"
-        aria-label="蒙特卡洛动画：单位正方形内随机撒点，落在四分之一圆内的点着色，右侧是 π 估计的收敛曲线。"
+        aria-label="蒙特卡洛动画：单位正方形内随机撒点，落在四分之一圆内的点着色，并附 π 估计值随样本数的收敛曲线。"
       />
     </template>
 

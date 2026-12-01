@@ -79,9 +79,12 @@ function draw(_alpha: number): void {
   ctx.fillStyle = palette.paper
   ctx.fillRect(0, 0, stage.width, stage.height)
 
+  const compact = stage.width < 560
   const left = 46
   const top = 34
-  const chartWidth = Math.min(420, stage.width * 0.55)
+  const chartWidth = compact
+    ? Math.max(110, stage.width * 0.5 - 26)
+    : Math.min(420, stage.width * 0.55)
   const chartHeight = stage.height - 108
   const centers = [10, 30, 50, 70, 90]
   const px = (value: number): number => left + (value / 100) * chartWidth
@@ -142,8 +145,12 @@ function draw(_alpha: number): void {
     ctx.stroke()
   })
 
-  const barsX = left + chartWidth + 46
-  const barsWidth = stage.width - barsX - 26
+  const barsX = left + chartWidth + (compact ? 12 : 46)
+  const barsWidth = Math.max(80, stage.width - barsX - (compact ? 14 : 26))
+  const labelWidth = compact ? 30 : 34
+  const valueWidth = compact ? 28 : 42
+  const trackX = barsX + labelWidth
+  const trackWidth = Math.max(12, barsWidth - labelWidth - valueWidth)
   const showAggregated = stepIndex.value >= 4
   const values = showAggregated ? result.value.aggregated : currentMembership.value
   ctx.fillStyle = palette.muted
@@ -157,18 +164,24 @@ function draw(_alpha: number): void {
     ctx.font = '11px system-ui, sans-serif'
     ctx.fillText(label, barsX, y + 11)
     ctx.fillStyle = palette.paper3
-    ctx.fillRect(barsX + 34, y, barsWidth - 88, 10)
+    ctx.fillRect(trackX, y, trackWidth, 10)
     ctx.fillStyle = palette.series[index % palette.series.length]!
-    ctx.fillRect(barsX + 34, y, (barsWidth - 88) * Math.min(1, value), 10)
+    ctx.fillRect(trackX, y, trackWidth * Math.min(1, value), 10)
     ctx.fillStyle = palette.ink
     ctx.font = '10px system-ui, sans-serif'
-    ctx.fillText(value.toFixed(2), barsX + barsWidth - 42, y + 11)
+    ctx.fillText(value.toFixed(2), trackX + trackWidth + 2, y + 11)
   })
 
   if (showAggregated) {
     ctx.fillStyle = palette.muted
     ctx.font = '11px system-ui, sans-serif'
-    ctx.fillText(`加权得分 ${result.value.score.toFixed(1)} · 最像「${fuzzyLevels[result.value.level]}」`, barsX, 48 + fuzzyLevels.length * 42 + 12)
+    ctx.fillText(
+      compact
+        ? `得分 ${result.value.score.toFixed(1)} · ${fuzzyLevels[result.value.level]}`
+        : `加权得分 ${result.value.score.toFixed(1)} · 最像「${fuzzyLevels[result.value.level]}」`,
+      barsX,
+      48 + fuzzyLevels.length * 42 + 12,
+    )
   }
 }
 </script>

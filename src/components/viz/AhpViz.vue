@@ -91,7 +91,11 @@ function draw(_alpha: number): void {
   ctx.fillRect(0, 0, stage.width, stage.height)
 
   const shown = stepIndex.value >= 1 ? result.value.normalized : matrix.value
-  const sizeCell = Math.min(44, (stage.height - 120) / criteria.length)
+  const compact = stage.width < 560
+  const sizeCell = Math.max(
+    24,
+    Math.min(44, (stage.height - 120) / criteria.length, compact ? (stage.width - 180) / criteria.length : 44),
+  )
   const matrixX = 24
   const matrixY = 58
   const accent = palette.category.evaluation
@@ -113,7 +117,7 @@ function draw(_alpha: number): void {
     row.forEach((value, columnIndex) => {
       const x = matrixX + columnIndex * sizeCell
       const y = matrixY + rowIndex * sizeCell
-      const normalized = Math.log(Math.max(1, value * criteria.length)) / Math.log(9)
+      const normalized = Math.max(0, Math.log(Math.max(1e-9, value)) / Math.log(9))
       ctx.fillStyle = palette.paper
       ctx.fillRect(x, y, sizeCell - 2, sizeCell - 2)
       ctx.globalAlpha = 0.06 + Math.min(1, normalized) * 0.3
@@ -131,8 +135,12 @@ function draw(_alpha: number): void {
     })
   })
 
-  const barsX = matrixX + criteria.length * sizeCell + 70
-  const barsWidth = Math.min(320, stage.width - barsX - 40)
+  const barsX = matrixX + criteria.length * sizeCell + (compact ? 20 : 70)
+  const barsWidth = Math.min(320, stage.width - barsX - (compact ? 16 : 40))
+  const barLabelWidth = compact ? 30 : 40
+  const barValueWidth = 44
+  const barTrackWidth = Math.max(14, barsWidth - barLabelWidth - barValueWidth)
+  const barTrackX = barsX + barLabelWidth
   ctx.fillStyle = palette.muted
   ctx.font = '11px system-ui, sans-serif'
   ctx.fillText('权重', barsX, 34)
@@ -145,12 +153,12 @@ function draw(_alpha: number): void {
       ctx.font = '11px system-ui, sans-serif'
       ctx.fillText(label, barsX, y + 10)
       ctx.fillStyle = palette.paper3
-      ctx.fillRect(barsX + 40, y, barsWidth - 90, 10)
+      ctx.fillRect(barTrackX, y, barTrackWidth, 10)
       ctx.fillStyle = accent
-      ctx.fillRect(barsX + 40, y, (barsWidth - 90) * Math.min(1, value / 0.5), 10)
+      ctx.fillRect(barTrackX, y, barTrackWidth * Math.min(1, value / 0.5), 10)
       ctx.fillStyle = palette.ink
       ctx.font = '11px system-ui, sans-serif'
-      ctx.fillText(`${(value * 100).toFixed(1)}%`, barsX + 40 + barsWidth - 44, y + 10)
+      ctx.fillText(`${(value * 100).toFixed(1)}%`, barTrackX + barTrackWidth + 2, y + 10)
     })
   } else {
     ctx.fillStyle = palette.subtle
@@ -213,12 +221,13 @@ function draw(_alpha: number): void {
         :ref="bindCanvas"
         class="h-[330px] w-full sm:h-[420px] lg:h-[460px]"
         role="img"
-        aria-label="层次分析法动画：左侧是判断矩阵热力图，右侧是权重条形图与一致性比率 CR 指示条。"
+        aria-label="层次分析法动画：左侧是判断矩阵（第 1 步为热力图，之后为归一化矩阵），右侧是权重条形图与一致性比率 CR 指示条。"
       />
     </template>
 
     <template #legend>
-      <span>矩阵颜色越深表示该比较越偏向「行准则更重要」</span>
+      <span v-if="stepIndex === 0">矩阵颜色越深表示该比较越偏向「行准则更重要」</span>
+      <span v-else>第 2 步起为列归一化矩阵，颜色不再编码强弱</span>
       <span>CR 阈值 0.1</span>
     </template>
 

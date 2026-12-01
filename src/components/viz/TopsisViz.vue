@@ -105,9 +105,10 @@ function draw(_alpha: number): void {
   ctx.fillRect(0, 0, stage.width, stage.height)
 
   const accent = palette.category.evaluation
+  const compact = stage.width < 560
   const plotLeft = 54
   const plotTop = 34
-  const plotWidth = Math.min(360, stage.width * 0.52)
+  const plotWidth = Math.min(360, stage.width * (compact ? 0.46 : 0.52))
   const plotHeight = stage.height - 96
 
   const weighted = stepIndex.value >= 1
@@ -177,7 +178,14 @@ function draw(_alpha: number): void {
     ctx.lineWidth = 1.6
     ctx.stroke()
     ctx.fillStyle = palette.danger
-    ctx.fillText('负理想解', wx + 8, wy + 12)
+    if (compact) {
+      // 窄屏右侧留给条形图，负理想解标签放到叉的左边
+      ctx.textAlign = 'right'
+      ctx.fillText('负理想解', wx - 8, wy + 12)
+      ctx.textAlign = 'left'
+    } else {
+      ctx.fillText('负理想解', wx + 8, wy + 12)
+    }
 
     const highlight = current.value
     if (highlight >= 0) {
@@ -211,8 +219,12 @@ function draw(_alpha: number): void {
     ctx.fillText(label, px(point.x) + 8, py(point.y) - 6)
   })
 
-  const barsX = plotLeft + plotWidth + 46
-  const barsWidth = stage.width - barsX - 30
+  const barsX = plotLeft + plotWidth + (compact ? 12 : 46)
+  const barsWidth = Math.max(72, stage.width - barsX - (compact ? 12 : 30))
+  const labelWidth = compact ? 14 : 22
+  const valueWidth = compact ? 30 : 48
+  const trackX = barsX + labelWidth
+  const trackWidth = Math.max(12, barsWidth - labelWidth - valueWidth)
   ctx.fillStyle = palette.muted
   ctx.font = '11px system-ui, sans-serif'
   ctx.fillText('相对贴近度 C', barsX, 24)
@@ -226,12 +238,12 @@ function draw(_alpha: number): void {
     ctx.font = '11px system-ui, sans-serif'
     ctx.fillText(alternatives[index]!, barsX, y + 11)
     ctx.fillStyle = palette.paper3
-    ctx.fillRect(barsX + 22, y, barsWidth - 76, 10)
+    ctx.fillRect(trackX, y, trackWidth, 10)
     ctx.fillStyle = palette.brand
-    ctx.fillRect(barsX + 22, y, (barsWidth - 76) * Math.min(1, value), 10)
+    ctx.fillRect(trackX, y, trackWidth * Math.min(1, value), 10)
     ctx.fillStyle = palette.ink
     ctx.font = '10px system-ui, sans-serif'
-    ctx.fillText(processed || stepIndex.value >= 7 ? value.toFixed(3) : '—', barsX + barsWidth - 48, y + 11)
+    ctx.fillText(processed || stepIndex.value >= 7 ? value.toFixed(3) : '—', trackX + trackWidth + 2, y + 11)
   })
 }
 </script>
@@ -273,7 +285,7 @@ function draw(_alpha: number): void {
 
     <template #legend>
       <span class="flex items-center gap-1.5"><span class="inline-block h-2 w-2 rotate-45 bg-win" /> 正理想解</span>
-      <span class="flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-full bg-danger" /> 负理想解</span>
+      <span class="flex items-center gap-1.5"><span class="inline-block w-2 text-center leading-none text-danger">×</span> 负理想解</span>
       <span>当前方案用蓝色高亮</span>
     </template>
 

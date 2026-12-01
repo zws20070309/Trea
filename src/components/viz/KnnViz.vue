@@ -84,9 +84,11 @@ function draw(_alpha: number): void {
   ctx.fillStyle = palette.paper
   ctx.fillRect(0, 0, stage.width, stage.height)
 
+  const compact = stage.width < 560
   const left = 40
   const top = 26
-  const width = Math.min(stage.width - 280, 620)
+  const barsReserve = compact ? Math.round(stage.width * 0.4) : 280
+  const width = Math.min(stage.width - left - barsReserve, 620)
   const height = Math.min(stage.height - 80, 400)
   const px = (x: number): number => left + x * width
   const py = (y: number): number => top + (1 - y) * height
@@ -111,9 +113,10 @@ function draw(_alpha: number): void {
   })
 
   if (stepIndex.value >= 2) {
+    // 数据空间的等距圆在非等比画布上必须画成椭圆，才能真的经过第 k 近邻
     const radius = result.value.distances[result.value.distances.length - 1]!
     ctx.beginPath()
-    ctx.arc(px(query.x), py(query.y), radius * width, 0, Math.PI * 2)
+    ctx.ellipse(px(query.x), py(query.y), radius * width, radius * height, 0, 0, Math.PI * 2)
     ctx.setLineDash([4, 4])
     ctx.strokeStyle = palette.category.clustering
     ctx.lineWidth = 1.4
@@ -151,8 +154,11 @@ function draw(_alpha: number): void {
   ctx.stroke()
 
   if (stepIndex.value >= 3) {
-    const barsX = left + width + 30
+    const barsX = left + width + (compact ? 20 : 30)
     const barsY = top + 10
+    const barsWidth = Math.max(60, stage.width - barsX - 12)
+    const trackX = barsX + 18
+    const trackWidth = Math.max(20, Math.min(110, barsWidth - 34))
     ctx.fillStyle = palette.muted
     ctx.font = '11px system-ui, sans-serif'
     ctx.fillText('邻居投票', barsX, barsY)
@@ -163,11 +169,11 @@ function draw(_alpha: number): void {
       ctx.font = '10px system-ui, sans-serif'
       ctx.fillText(index === 0 ? 'A' : 'B', barsX, y + 10)
       ctx.fillStyle = palette.paper3
-      ctx.fillRect(barsX + 18, y, 110, 10)
+      ctx.fillRect(trackX, y, trackWidth, 10)
       ctx.fillStyle = classColors[index]!
-      ctx.fillRect(barsX + 18, y, (110 * votes) / maxVotes, 10)
+      ctx.fillRect(trackX, y, (trackWidth * votes) / maxVotes, 10)
       ctx.fillStyle = palette.ink
-      ctx.fillText(String(votes), barsX + 136, y + 10)
+      ctx.fillText(String(votes), trackX + trackWidth + 4, y + 10)
     })
   }
 
@@ -176,7 +182,7 @@ function draw(_alpha: number): void {
     ctx.font = '600 12px system-ui, sans-serif'
     ctx.fillText(
       `预测：类别 ${result.value.prediction === 0 ? 'A' : 'B'}`,
-      left + width + 30,
+      left + width + (compact ? 20 : 30),
       top + 120,
     )
   }
