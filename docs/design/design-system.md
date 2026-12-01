@@ -92,8 +92,10 @@ Crimson Pro / Atkinson Hyperlegible 这类方案没有中文字形，会让中�
 - 画布不直接读 CSS 变量，而是通过 `readPalette()` 的 getter 读取令牌快照；主题切换时失效快照并同步重绘，保证 View Transition 的快照里画布已经是新主题
 - 缓存了颜色的离屏图（如 SA / PSO 地形热力）在 `whitebox:theme` 时置空并同步重画，避免亮色模式沿用暗色底
 - SA 地形在热力位图上叠加 marching-squares 等值线（按 DPR 缓存），轨迹用纸色描底 + 墨色主线，浅色与深色下都能读出路径
-- 开关命中区 100×44，内部插画胶囊 96×40：蓝天/太阳/云与夜空/月亮/星星随主题切换；视觉参考 [Xiumuzaidiao/Day-night-toggle-button](https://github.com/Xiumuzaidiao/Day-night-toggle-button)（ISC），按本站尺寸重绘
-- 焦点环只加在胶囊上（`outline: none` + 胶囊形 `box-shadow`），不会出现包裹按钮的蓝色圆圈
+- PSO 地形对归一化能量做 Gamma 拉伸后混色，再用 14 级等值线（低位更密）勾出峰谷；提供 Rastrigin / Ackley / Sphere / Rosenbrock / Himmelblau / Griewank 六个地形，切换时重建缓存并重置粒子
+- 首页 ACO 画布首帧先绘点阵底与最近邻路径，450ms 后进入第 1 代（不再等 1.5s）；外圈选择框已移除，只保留 `LIVE CANVAS` 与 `13 CITIES · 14 ANTS` 两条无边框标注
+- 开关视觉 56×24（命中区扩大到 60×28，并用 `::before` 补到 44px 高）：蓝天/太阳/云与夜空/月亮/星星随主题切换；视觉参考 [Xiumuzaidiao/Day-night-toggle-button](https://github.com/Xiumuzaidiao/Day-night-toggle-button)（ISC），按本站尺寸重绘
+- 焦点环只加在胶囊上（`outline: none` + 1px 纸色 + 2px 65% 品牌色），鼠标点击不显示，键盘 Tab 才出现
 - 切换动画：View Transitions 以开关中心为圆心，640ms `circle()` 扩散；不支持或减少动态偏好时瞬时切换
 
 ## 动效
@@ -104,8 +106,11 @@ Crimson Pro / Atkinson Hyperlegible 这类方案没有中文字形，会让中�
 - 首页首屏：英文衬线眉题 + 两行标题遮罩上移（960ms）、强调词手绘下划线、科学拼贴按 100ms 递增进场（选择框 → 卡片 → 连线）
 - 首页标题：字距 0.04–0.05em；每 3 秒随机挑一个非标点字符跳动或转圈（860ms），减少动态偏好下不启动
 - 首页统计：进入页面后 220ms 起，用 1100ms ease-out 从 0 累升到 25 / 7
-- 首页拼贴：全窗口 `pointermove` 驱动分层视差（不要求指针靠近拼贴）；滚动时卡片向外抬升，连线按卡片实际位置实时重绘
+- 首页拼贴：全窗口 `pointermove` 驱动分层视差（不要求指针靠近拼贴）；滚动时卡片向外抬升，连线按卡片实际位置实时重绘；四张标本卡在任意宽度都保留，手机端缩到约 30% 宽并围绕画布四角
+- 首页卡片 3D 翘起：`v-tilt` 以卡片几何中心为原点，指针在左上角时 `rotateX` 为负、`rotateY` 为正，即左上角朝观察者翘起、右下角压向屏幕；最大 2.5–5deg，触摸与减少动态偏好下禁用
+- 首页「先看这六个」：左侧 5fr 主标本卡（静态蚁群路线图 + 分类色顶边），右侧 7fr 五条索引行（编号/分类/中英文名/tagline/箭头）；1024 起并排，手机端主卡在上、索引行隐藏 tagline
 - 首页任务分类：`TaskExplorer` 用 `role=tablist`；悬停/聚焦切预览，方向键/Home/End 切换，右侧大预览含编号、代表算法 chips 与分类 CTA
+- 学习路径：`PathTimeline` 用四个左右交替的节点和一条按节点实测位置生成的 S 形虚线主轴；桌面卡片 72% 宽交替内缩，手机端主轴在左、右侧卡片再缩进 16px，保持蜿蜒感
 - 首页首屏外区块：620ms 淡入上移（`v-reveal`）；首屏内元素不重复揭示
 - 卡片：hover 上移 2px、边框转品牌色、箭头右移 2px；触屏不依赖 hover
 - 顶部导航：1px 品牌色下划线从左侧展开；实验室步骤栏当前项在桌面用 2px 左侧标记，手机用底部短横线
