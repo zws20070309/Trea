@@ -11,6 +11,15 @@ function token(name: string): string {
   return match[1].toLowerCase()
 }
 
+function darkToken(name: string): string {
+  const block = css.match(/\.dark\s*\{([\s\S]*?)\n\}/)
+  const match = block?.[1]?.match(new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`))
+  if (!match || !match[1]) {
+    throw new Error(`暗色 token --color-${name} 未在 main.css 的 .dark 中定义`)
+  }
+  return match[1].toLowerCase()
+}
+
 function channel(value: number): number {
   const c = value / 255
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
@@ -73,6 +82,30 @@ describe('设计令牌对比度', () => {
 
   it('六个数据系列色互不相同', () => {
     const values = SERIES.map(token)
+    expect(new Set(values).size).toBe(SERIES.length)
+  })
+
+  it('暗色正文类文本在暗底上不低于 4.5:1', () => {
+    const paper = darkToken('paper')
+    for (const name of TEXT_ON_PAPER) {
+      const ratio = contrast(darkToken(name), paper)
+      expect(ratio, `暗色 --color-${name} 对比度 ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5)
+    }
+    expect(contrast(darkToken('accent'), paper)).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('暗色主按钮白字不低于 4.5:1', () => {
+    expect(contrast('#ffffff', darkToken('brand-solid'))).toBeGreaterThanOrEqual(4.5)
+    expect(contrast('#ffffff', darkToken('brand-solid-hover'))).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('暗色数据系列色在暗底上不低于 3:1', () => {
+    const paper = darkToken('paper')
+    for (const name of SERIES) {
+      const ratio = contrast(darkToken(name), paper)
+      expect(ratio, `暗色 --color-${name} 对比度 ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3)
+    }
+    const values = SERIES.map(darkToken)
     expect(new Set(values).size).toBe(SERIES.length)
   })
 })

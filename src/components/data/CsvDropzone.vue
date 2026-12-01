@@ -39,7 +39,7 @@ function onDrop(event: DragEvent): void {
     <div class="mt-3 flex flex-wrap items-center justify-center gap-2">
       <button
         type="button"
-        class="inline-flex min-h-11 cursor-pointer items-center rounded bg-brand px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
+        class="inline-flex min-h-11 cursor-pointer items-center rounded bg-brand-solid px-4 py-2 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-solid-hover"
         @click="input?.click()"
       >
         选择文件

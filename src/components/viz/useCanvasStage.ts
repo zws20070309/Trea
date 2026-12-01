@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { invalidatePalette } from './palette'
 
 export interface StageSize {
   width: number
@@ -48,8 +49,25 @@ export function useCanvasStage(draw: (alpha: number) => void): {
       element.height = targetHeight
       ctx = element.getContext('2d')
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      redraw()
+      // 设置 canvas.width/height 会立即清空画布。这里同步重画，
+      // 而不是等下一帧，避免尺寸变化时出现一帧空白。
+      if (pending) {
+        cancelAnimationFrame(pending)
+        pending = 0
+      }
+      draw(0)
     }
+  }
+
+  function onTheme(): void {
+    invalidatePalette()
+    if (pending) {
+      cancelAnimationFrame(pending)
+      pending = 0
+    }
+    // 主题切换时同步重画，保证浏览器的 View Transition 快照
+    // 捕获到的就是新主题下的画布，而不是上一帧的亮色画面。
+    draw(0)
   }
 
   onMounted(() => {
@@ -57,11 +75,13 @@ export function useCanvasStage(draw: (alpha: number) => void): {
     if (!element) return
     observer = new ResizeObserver(resize)
     observer.observe(element)
+    window.addEventListener('whitebox:theme', onTheme)
     resize()
   })
 
   onBeforeUnmount(() => {
     observer?.disconnect()
+    window.removeEventListener('whitebox:theme', onTheme)
     if (pending) cancelAnimationFrame(pending)
   })
 

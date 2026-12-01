@@ -51,7 +51,7 @@ const speeds = [0.5, 1, 2, 4]
         </button>
         <button
           type="button"
-          class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-4 text-xs font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
+          class="inline-flex min-h-11 items-center justify-center rounded bg-brand-solid px-4 text-xs font-medium text-white transition-colors duration-150 hover:bg-brand-solid-hover"
           @click="emit('toggle')"
         >
           {{ done ? '重播' : playing ? '暂停' : '播放' }}

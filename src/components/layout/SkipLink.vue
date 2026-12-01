@@ -12,7 +12,7 @@ function skip(event: MouseEvent): void {
 <template>
   <a
     href="#main"
-    class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-brand focus:px-4 focus:py-2 focus:text-sm focus:text-white"
+    class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded focus:bg-brand-solid focus:px-4 focus:py-2 focus:text-sm focus:text-white"
     @click="skip"
   >
     跳到主要内容

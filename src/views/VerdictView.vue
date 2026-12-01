@@ -530,7 +530,7 @@ async function runSensitivity(): Promise<void> {
       </section>
 
       <div class="mt-10 flex flex-wrap items-center gap-4 border-t border-line pt-5">
-        <RouterLink to="/lab/export" class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover">
+        <RouterLink to="/lab/export" class="inline-flex min-h-11 items-center justify-center rounded bg-brand-solid px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-solid-hover">
           下一步：导出
         </RouterLink>
         <RouterLink to="/lab/models" class="text-sm text-brand hover:underline">换个候选再跑一次</RouterLink>

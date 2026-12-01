@@ -57,7 +57,7 @@ const dataset = computed(() => store.dataset)
         <RouterLink
           v-if="store.ready"
           to="/lab/goal"
-          class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
+          class="inline-flex min-h-11 items-center justify-center rounded bg-brand-solid px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-solid-hover"
         >
           下一步：选目标
         </RouterLink>
@@ -65,7 +65,7 @@ const dataset = computed(() => store.dataset)
           v-else
           type="button"
           disabled
-          class="inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white opacity-40"
+          class="inline-flex min-h-11 cursor-not-allowed items-center justify-center rounded bg-brand-solid px-5 py-2.5 text-sm font-medium text-white opacity-40"
         >
           下一步：选目标
         </button>

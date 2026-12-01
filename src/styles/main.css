@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-paper: #ffffff;
   --color-paper-2: #fafaf9;
@@ -11,7 +13,11 @@
   --color-ink-subtle: #78756e;
   --color-brand: #1e40af;
   --color-brand-hover: #1a388f;
+  --color-brand-solid: #1e40af;
+  --color-brand-solid-hover: #1a388f;
   --color-brand-soft: #eef2fd;
+  --color-accent: #0284c7;
+  --color-accent-soft: #e6f5fb;
   --color-win: #15803d;
   --color-equiv: #b45309;
   --color-equiv-soft: #fdf8ef;
@@ -43,9 +49,55 @@
   --font-mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
 }
 
+/* 夜间令牌：只覆盖颜色，排版与尺寸完全复用。正文对比度 ≥4.5:1。 */
+.dark {
+  color-scheme: dark;
+  --color-paper: #0e1116;
+  --color-paper-2: #141821;
+  --color-paper-3: #1b202b;
+  --color-line: #2a3140;
+  --color-line-strong: #3b4557;
+  --color-ink: #f2f4f8;
+  --color-ink-muted: #b7c0cd;
+  --color-ink-subtle: #8f99a8;
+  --color-brand: #8ab4ff;
+  --color-brand-hover: #a6c8ff;
+  --color-brand-solid: #2f5fd0;
+  --color-brand-solid-hover: #3b6be8;
+  --color-brand-soft: #1b2a47;
+  --color-accent: #38bdf8;
+  --color-accent-soft: #0b2a3a;
+  --color-win: #4ade80;
+  --color-equiv: #fbbf24;
+  --color-equiv-soft: #2a2314;
+  --color-unknown: #a8b0bd;
+  --color-danger: #f87171;
+  --color-danger-soft: #2c1717;
+  --color-s1: #56b4e9;
+  --color-s2: #f0a04b;
+  --color-s3: #3ddc97;
+  --color-s4: #f28cc4;
+  --color-s5: #e6b95c;
+  --color-s6: #7cc7f0;
+  --color-cat-opt: #56b4e9;
+  --color-cat-eval: #f0a04b;
+  --color-cat-pred: #3ddc97;
+  --color-cat-cluster: #f28cc4;
+  --color-cat-graph: #e6b95c;
+  --color-cat-sim: #a8b0bd;
+  --color-cat-data: #7cc7f0;
+}
+
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+    color-scheme: light;
+    background: var(--color-paper);
+  }
+
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
@@ -81,6 +133,12 @@
   select,
   input {
     touch-action: manipulation;
+  }
+
+  canvas {
+    display: block;
+    /* 画布尺寸切换/主题切换的瞬间先露出与当前主题一致的底色，避免白闪 */
+    background: var(--color-paper);
   }
 
   :focus-visible {
@@ -157,8 +215,124 @@
   animation-delay: 300ms;
 }
 
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 620ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 620ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+}
+
+.reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   button:not(:disabled):active {
     transform: scale(0.985);
+  }
+}
+
+/* 主题切换：新画面从开关位置以圆形扩散覆盖旧画面 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-group(root) {
+  animation: none;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+  animation: theme-circle 640ms cubic-bezier(0.33, 0.02, 0.2, 1) both;
+}
+
+@keyframes theme-circle {
+  from {
+    clip-path: circle(0 at var(--theme-x) var(--theme-y));
+  }
+  to {
+    clip-path: circle(var(--theme-r) at var(--theme-x) var(--theme-y));
+  }
+}
+
+/* 首页画布纸张纹理与坐标点阵 */
+.hero-paper {
+  background-image:
+    radial-gradient(
+      circle at 1px 1px,
+      color-mix(in srgb, var(--color-ink) 10%, transparent) 1px,
+      transparent 0
+    ),
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-line) 55%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-line) 55%, transparent) 1px,
+      transparent 1px
+    );
+  background-size:
+    18px 18px,
+    72px 72px,
+    72px 72px;
+  mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+}
+
+.hero-glow {
+  background: radial-gradient(
+    circle at 68% 42%,
+    color-mix(in srgb, var(--color-accent) 10%, transparent),
+    transparent 58%
+  );
+}
+
+@keyframes hero-line-in {
+  from {
+    transform: translateY(112%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.hero-line {
+  display: block;
+  animation: hero-line-in 960ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero-line-2 {
+  animation-delay: 90ms;
+}
+
+@keyframes hero-underline-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.hero-underline {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: hero-underline-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 620ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-line,
+  .hero-underline {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 }

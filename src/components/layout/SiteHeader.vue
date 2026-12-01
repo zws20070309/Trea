@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { algorithms } from '@/data/algorithms'
+import ThemeToggle from './ThemeToggle.vue'
 
 const route = useRoute()
 const open = ref(false)
@@ -65,19 +66,22 @@ watch(
         </span>
       </nav>
 
-      <button
-        type="button"
-        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-line-strong md:hidden"
-        :aria-expanded="open"
-        aria-controls="mobile-nav"
-        @click="open = !open"
-      >
-        <span class="sr-only">{{ open ? '关闭导航' : '打开导航' }}</span>
-        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-          <path v-if="!open" d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
-          <path v-else d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
-        </svg>
-      </button>
+      <div class="flex items-center gap-1">
+        <ThemeToggle />
+        <button
+          type="button"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center rounded border border-line-strong md:hidden"
+          :aria-expanded="open"
+          aria-controls="mobile-nav"
+          @click="open = !open"
+        >
+          <span class="sr-only">{{ open ? '关闭导航' : '打开导航' }}</span>
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path v-if="!open" d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round" />
+            <path v-else d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
     </div>
 
     <nav

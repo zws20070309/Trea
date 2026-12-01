@@ -150,7 +150,7 @@ function onSeedChange(event: Event): void {
         <RouterLink
           v-if="prepared"
           to="/lab/models"
-          class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-hover"
+          class="inline-flex min-h-11 items-center justify-center rounded bg-brand-solid px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-solid-hover"
         >
           下一步：选模型
         </RouterLink>

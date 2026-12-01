@@ -17,7 +17,12 @@ export interface Palette {
   category: Record<CategoryId, string>
 }
 
-let cached: Palette | null = null
+type PaletteValues = Omit<Palette, 'series' | 'category'> & {
+  series: string[]
+  category: Record<CategoryId, string>
+}
+
+let snapshot: PaletteValues | null = null
 
 export function hexToRgb(hex: string): [number, number, number] {
   const value = hex.replace('#', '')
@@ -35,15 +40,11 @@ export function hexToRgb(hex: string): [number, number, number] {
   ]
 }
 
-/**
- * Canvas 不能解析 CSS 变量，绘制前先把设计令牌解析成实际颜色。
- * 令牌集中在 main.css，组件与脚本中不出现硬编码色值。
- */
-export function readPalette(): Palette {
-  if (cached) return cached
+function values(): PaletteValues {
+  if (snapshot) return snapshot
   const style = getComputedStyle(document.documentElement)
   const read = (name: string): string => style.getPropertyValue(name).trim()
-  cached = {
+  snapshot = {
     paper: read('--color-paper'),
     paper2: read('--color-paper-2'),
     paper3: read('--color-paper-3'),
@@ -74,5 +75,62 @@ export function readPalette(): Palette {
       data: read('--color-cat-data'),
     },
   }
-  return cached
+  return snapshot
+}
+
+/** 主题切换后清空快照，下一次绘制会重新解析 CSS 变量。 */
+export function invalidatePalette(): void {
+  snapshot = null
+}
+
+/**
+ * Canvas 不能解析 CSS 变量，绘制前先把设计令牌解析成实际颜色。
+ * 令牌集中在 main.css，组件与脚本中不出现硬编码色值。
+ * 返回带 getter 的对象：场景在 setup 时取一次，主题切换后仍能读到新值。
+ */
+export function readPalette(): Palette {
+  return {
+    get paper() {
+      return values().paper
+    },
+    get paper2() {
+      return values().paper2
+    },
+    get paper3() {
+      return values().paper3
+    },
+    get ink() {
+      return values().ink
+    },
+    get muted() {
+      return values().muted
+    },
+    get subtle() {
+      return values().subtle
+    },
+    get line() {
+      return values().line
+    },
+    get lineStrong() {
+      return values().lineStrong
+    },
+    get brand() {
+      return values().brand
+    },
+    get win() {
+      return values().win
+    },
+    get equiv() {
+      return values().equiv
+    },
+    get danger() {
+      return values().danger
+    },
+    get series() {
+      return values().series
+    },
+    get category() {
+      return values().category
+    },
+  }
 }

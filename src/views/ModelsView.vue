@@ -141,7 +141,7 @@ async function start(): Promise<void> {
           </div>
           <button
             type="button"
-            class="inline-flex min-h-11 items-center justify-center rounded bg-brand px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40"
+            class="inline-flex min-h-11 items-center justify-center rounded bg-brand-solid px-5 py-2.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-brand-solid-hover disabled:cursor-not-allowed disabled:opacity-40"
             :disabled="!canRun || run.status === 'running'"
             @click="start"
           >

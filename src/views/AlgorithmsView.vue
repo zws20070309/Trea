@@ -98,7 +98,7 @@ function clear(): void {
         <button
           type="button"
           class="inline-flex min-h-9 items-center rounded-full border px-3 text-xs transition-colors duration-150"
-          :class="active === 'all' ? 'border-brand bg-brand text-white' : 'border-line-strong bg-paper text-ink-muted hover:bg-paper-3'"
+          :class="active === 'all' ? 'border-brand-solid bg-brand-solid text-white' : 'border-line-strong bg-paper text-ink-muted hover:bg-paper-3'"
           @click="active = 'all'"
         >
           全部
@@ -108,7 +108,7 @@ function clear(): void {
           :key="category.id"
           type="button"
           class="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors duration-150"
-          :class="active === category.id ? 'border-brand bg-brand text-white' : 'border-line-strong bg-paper text-ink-muted hover:bg-paper-3'"
+          :class="active === category.id ? 'border-brand-solid bg-brand-solid text-white' : 'border-line-strong bg-paper text-ink-muted hover:bg-paper-3'"
           @click="active = category.id"
         >
           <span
@@ -120,7 +120,7 @@ function clear(): void {
       </div>
     </div>
 
-    <div v-if="filtered.length > 0" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div v-if="filtered.length > 0" v-reveal class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       <RouterLink
         v-for="algorithm in filtered"
         :key="algorithm.id"
