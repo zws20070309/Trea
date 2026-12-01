@@ -156,10 +156,9 @@ function draw(_alpha: number): void {
       '  x_i ← 从目标分布采样',
       '  y_i ← f(x_i)',
       '估计 ← mean(y)',
-      '标准误 ← std(y) / √N',
-      '返回估计与区间',
+      '返回估计值',
     ]"
-    :code-line="samples === 0 ? 0 : samples >= TOTAL ? 6 : 2"
+    :code-line="samples === 0 ? 0 : samples >= TOTAL ? 5 : 2"
     :metrics="metrics"
     :playing="playing"
     :done="done"

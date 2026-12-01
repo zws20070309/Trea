@@ -198,7 +198,7 @@ function draw(_alpha: number): void {
       '  计算对每个评语 v_j 的隶属度 r_ij',
       'B ← A ∘ R',
       'level ← argmax B',
-      'score ← Σ b_j · v_j',
+      'score ← (Σ b_j · v_j) / (Σ b_j)',
       '返回 B, level, score',
     ]"
     :code-line="stepIndex === 0 ? 0 : stepIndex <= 3 ? 2 : stepIndex === 4 ? 3 : 5"

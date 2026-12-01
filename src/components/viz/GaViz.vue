@@ -62,7 +62,7 @@ function step(): boolean {
   child.value = result.child
   bestHistory.value = [...bestHistory.value.slice(-179), result.bestLength]
   averageHistory.value = [...averageHistory.value.slice(-179), result.averageLength]
-  codeLine.value = result.improved ? 7 : 6
+  codeLine.value = 6
   narration.value = `第 ${result.generation} 代：两位父代长度 ${tourText(result.parentA)}、${tourText(result.parentB)}；顺序交叉并以概率 ${params.mutation.toFixed(2)} 变异得到子代 ${tourText(result.child)}。本代最优 ${result.bestLength.toFixed(3)}${result.improved ? '，刷新历史最优' : ''}；种群标准差 ${result.deviation.toFixed(3)}。`
   return result.generation < MAX_GENERATIONS
 }

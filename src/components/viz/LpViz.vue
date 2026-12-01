@@ -247,7 +247,7 @@ function draw(_alpha: number): void {
     stage-label="线性规划图解法动画"
     :narration="narration"
     :pseudocode="[
-      '写出目标 c 与约束 A, b',
+      '写出目标 c 与约束 A, b（含 x ≥ 0）',
       '求每条约束的边界直线',
       '取所有半平面的交集 F',
       '枚举 F 的顶点 v₁ … vₖ',

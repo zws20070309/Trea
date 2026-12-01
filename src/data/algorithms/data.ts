@@ -44,18 +44,18 @@ export const data: AlgorithmMeta[] = [
     category: 'data',
     tagline: '找到数据变化最大的方向，把高维影子压到低维。',
     summary:
-      '对标准化后的数据做协方差矩阵特征分解，取最大特征值对应的方向作为第一主成分。它去相关、可压缩，但主成分本身不一定有业务含义。',
+      '对中心化后的数据做协方差矩阵特征分解，取最大特征值对应的方向作为第一主成分；真实数据通常还要先标准化。它去相关、可压缩，但主成分本身不一定有业务含义。',
     difficulty: '进阶',
     tags: ['降维', '特征分解', '去相关'],
     formula: String.raw`\begin{aligned}&\max_{\mathbf{w}}\ \mathbf{w}^{\top}\boldsymbol{\Sigma}\mathbf{w}\quad\text{s.t.}\quad\lVert\mathbf{w}\rVert_2=1\\ &\boldsymbol{\Sigma}\mathbf{w}=\lambda\mathbf{w}\end{aligned}`,
     steps: [
-      { title: '标准化', text: '每个特征减均值、除标准差，避免量纲主导方差。' },
+      { title: '中心化 / 标准化', text: '示例两列同量纲，先减均值做中心化；真实数据通常再除以标准差，避免量纲主导方差。' },
       { title: '协方差', text: '计算特征之间的协方差矩阵。' },
       { title: '特征分解', text: '求特征值与特征向量，按特征值从大到小排序。' },
       { title: '投影', text: '取前 k 个特征向量，把样本投影到低维空间。' },
     ],
     pseudocode: [
-      'X ← 标准化后的数据',
+      'X ← 中心化后的数据（示例两列同量纲）',
       'Σ ← cov(X)',
       '求 Σ 的特征值 λ 与特征向量 w',
       '按 λ 降序排列',

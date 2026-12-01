@@ -19,7 +19,7 @@ export const optimization: AlgorithmMeta[] = [
       { title: '到顶点', text: '沿法向平移等值线，最后离开可行域的位置就是最优顶点。' },
     ],
     pseudocode: [
-      '写出目标 c 与约束 A, b',
+      '写出目标 c 与约束 A, b（含 x ≥ 0）',
       '求每条约束的边界直线',
       '取所有半平面的交集 F',
       '枚举 F 的顶点 v₁ … vₖ',
@@ -51,7 +51,7 @@ export const optimization: AlgorithmMeta[] = [
     steps: [
       { title: '高温起步', text: '从任意可行解出发，给一个足够高的初始温度。' },
       { title: '邻域扰动', text: '对当前解做一次小改动，得到候选解。' },
-      { title: '依概率接受', text: '更好就接受；更差则以 $\\exp(-\\Delta E/T)$ 的概率接受。' },
+      { title: '依概率接受', text: '不更差就接受；更差则以 $\\exp(-\\Delta E/T)$ 的概率接受。' },
       { title: '降温', text: '按调度逐步降低温度，重复直到温度接近零。' },
     ],
     pseudocode: [
@@ -60,7 +60,7 @@ export const optimization: AlgorithmMeta[] = [
       'while T > T_min:',
       '  x′ ← neighbor(x)',
       '  ΔE ← f(x′) − f(x)',
-      '  if ΔE < 0 或 rand() < exp(−ΔE/T):',
+      '  if ΔE ≤ 0 或 rand() < exp(−ΔE/T):',
       '    x ← x′',
       '  if f(x) < f(best): best ← x',
       '  T ← cool(T)',

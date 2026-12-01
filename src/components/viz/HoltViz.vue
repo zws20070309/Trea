@@ -189,13 +189,13 @@ function draw(_alpha: number): void {
     :narration="narration"
     :pseudocode="[
       'ℓ₀ ← y₁；b₀ ← y₂ − y₁',
-      'for t in 1…n:',
+      'for t in 2…n:',
       '  ℓ_t ← αy_t + (1−α)(ℓ_{t−1} + b_{t−1})',
       '  b_t ← β(ℓ_t − ℓ_{t−1}) + (1−β)b_{t−1}',
       '  ŷ_t ← ℓ_{t−1} + b_{t−1}',
       '预测 ŷ_{n+h} ← ℓ_n + h·b_n',
     ]"
-    :code-line="forecast.length > 0 ? 5 : cursor === 0 ? 1 : 3"
+    :code-line="forecast.length > 0 ? 5 : cursor === 0 ? 1 : 4"
     :metrics="metrics"
     :playing="playing"
     :done="done"

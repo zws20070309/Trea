@@ -57,7 +57,7 @@ export const evaluation: AlgorithmMeta[] = [
       { title: '得权重', text: '差异系数 $1-e_j$ 越大，权重越高；最后归一化。' },
     ],
     pseudocode: [
-      '极差归一化 X′',
+      '按指标方向正向化后做极差归一化 X′',
       'for 每个指标 j:',
       '  p_ij ← x′_ij / Σ_i x′_ij',
       '  e_j ← −k Σ_i p_ij ln p_ij',
@@ -137,7 +137,7 @@ export const evaluation: AlgorithmMeta[] = [
       '  计算对每个评语 v_j 的隶属度 r_ij',
       'B ← A ∘ R',
       'level ← argmax B',
-      'score ← Σ b_j · v_j',
+      'score ← (Σ b_j · v_j) / (Σ b_j)',
       '返回 B, level, score',
     ],
     complexity: {

@@ -167,7 +167,7 @@ function draw(_alpha: number): void {
     stage-label="主成分分析降维动画"
     :narration="narration"
     :pseudocode="[
-      'X ← 标准化后的数据',
+      'X ← 中心化后的数据（示例两列同量纲）',
       'Σ ← cov(X)',
       '求 Σ 的特征值 λ 与特征向量 w',
       '按 λ 降序排列',

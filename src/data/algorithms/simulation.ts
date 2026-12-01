@@ -16,7 +16,7 @@ export const simulation: AlgorithmMeta[] = [
       { title: '定义域与分布', text: '明确采样范围和概率分布，保证样本落在有效区域。' },
       { title: '采样', text: '用可复现的伪随机数生成大量样本。' },
       { title: '统计', text: '对样本求均值、频率或分位数，得到估计值。' },
-      { title: '报误差', text: '给出标准误或置信区间，而不是只报一个点估计。' },
+      { title: '估收敛', text: '估计值会随 N 增大而收敛；正式报告时应另行给出标准误或置信区间，而不是只报一个点估计。' },
     ],
     pseudocode: [
       '设定采样次数 N 与随机种子',
@@ -24,8 +24,7 @@ export const simulation: AlgorithmMeta[] = [
       '  x_i ← 从目标分布采样',
       '  y_i ← f(x_i)',
       '估计 ← mean(y)',
-      '标准误 ← std(y) / √N',
-      '返回估计与区间',
+      '返回估计值',
     ],
     complexity: {
       time: 'O(N)',

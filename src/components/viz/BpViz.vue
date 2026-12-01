@@ -186,8 +186,8 @@ function draw(_alpha: number): void {
       '    前向传播得到 ŷ',
       '    L ← loss(ŷ, y)',
       '    反向传播计算梯度',
-      '    w ← w − η∇w',
-      '  记录验证集损失',
+      '    w, b ← w, b − η∇L',
+      '  记录本轮训练损失',
     ]"
     :code-line="stepCount === 0 ? 0 : loss < 0.01 ? 7 : 5"
     :metrics="metrics"

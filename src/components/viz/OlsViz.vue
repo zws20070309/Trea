@@ -181,8 +181,8 @@ function draw(_alpha: number): void {
       'β ← (XᵀX)⁻¹Xᵀy',
       'ŷ ← Xβ',
       'r ← y − ŷ',
-      '计算 R²、RMSE、系数标准误',
-      '返回 β 与诊断',
+      '计算 R²、RMSE 与残差',
+      '返回 β、R²、RMSE 与残差',
     ]"
     :code-line="stepIndex === 0 ? 0 : stepIndex <= 2 ? 1 : stepIndex === 3 ? 3 : 4"
     :metrics="metrics"

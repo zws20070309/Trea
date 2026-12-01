@@ -33,6 +33,16 @@ const result = computed(() => dbscan(points, eps.value, minPts.value))
 const frame = useSimLoop({ step, draw, interval: 130 })
 const { playing, speed, done } = frame
 
+const codeLine = computed(() => {
+  if (eventIndex.value === 0) return 0
+  if (eventIndex.value >= result.value.events.length) return 8
+  const event = result.value.events[eventIndex.value - 1]
+  if (!event) return 0
+  if (event.type === 'noise') return 2
+  if (event.type === 'core') return 4
+  return 7
+})
+
 const revealed = computed(() => {
   const labels = new Array<number>(points.length).fill(-2)
   const core = new Array<boolean>(points.length).fill(false)
@@ -194,7 +204,7 @@ function draw(_alpha: number): void {
       '      若 q 不属于任何簇，加入 C',
       '返回簇与噪声',
     ]"
-    :code-line="eventIndex === 0 ? 0 : eventIndex >= result.events.length ? 8 : 3"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

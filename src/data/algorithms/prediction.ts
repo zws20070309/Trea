@@ -23,8 +23,8 @@ export const prediction: AlgorithmMeta[] = [
       'β ← (XᵀX)⁻¹Xᵀy',
       'ŷ ← Xβ',
       'r ← y − ŷ',
-      '计算 R²、RMSE、系数标准误',
-      '返回 β 与诊断',
+      '计算 R²、RMSE 与残差',
+      '返回 β、R²、RMSE 与残差',
     ],
     complexity: {
       time: 'O(np² + p³)',
@@ -59,7 +59,7 @@ export const prediction: AlgorithmMeta[] = [
       '输入原始序列 x⁽⁰⁾',
       '做级比检验',
       'x⁽¹⁾ ← 一次累加',
-      '构造 B, Y，解 [a,b]ᵀ = (BᵀB)⁻¹BᵀY',
+      '构造紧邻均值 z⁽¹⁾ 与 B, Y，解 [a,b]ᵀ = (BᵀB)⁻¹BᵀY',
       '按微分方程解计算 x̂⁽¹⁾',
       '累减得到 x̂⁽⁰⁾',
       '返回预测与残差检验',
@@ -94,7 +94,7 @@ export const prediction: AlgorithmMeta[] = [
     ],
     pseudocode: [
       'ℓ₀ ← y₁；b₀ ← y₂ − y₁',
-      'for t in 1…n:',
+      'for t in 2…n:',
       '  ℓ_t ← αy_t + (1−α)(ℓ_{t−1} + b_{t−1})',
       '  b_t ← β(ℓ_t − ℓ_{t−1}) + (1−β)b_{t−1}',
       '  ŷ_t ← ℓ_{t−1} + b_{t−1}',
@@ -126,7 +126,7 @@ export const prediction: AlgorithmMeta[] = [
       { title: '前向传播', text: '输入经过加权求和与激活函数，逐层得到输出。' },
       { title: '计算损失', text: '用均方误差或交叉熵衡量预测与真实值的差。' },
       { title: '反向传播', text: '从输出层往回计算每层权重的梯度。' },
-      { title: '更新权重', text: '沿负梯度方向走一小步，重复多个 epoch。' },
+      { title: '更新参数', text: '沿负梯度方向同时更新权重与偏置，重复多个 epoch。' },
     ],
     pseudocode: [
       '初始化权重与偏置',
@@ -135,8 +135,8 @@ export const prediction: AlgorithmMeta[] = [
       '    前向传播得到 ŷ',
       '    L ← loss(ŷ, y)',
       '    反向传播计算梯度',
-      '    w ← w − η∇w',
-      '  记录验证集损失',
+      '    w, b ← w, b − η∇L',
+      '  记录本轮训练损失',
     ],
     complexity: {
       time: 'O(E × n × P)',

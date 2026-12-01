@@ -239,7 +239,7 @@ function draw(_alpha: number): void {
     stage-label="熵权法矩阵与权重动画"
     :narration="narration"
     :pseudocode="[
-      '极差归一化 X′',
+      '按指标方向正向化后做极差归一化 X′',
       'for 每个指标 j:',
       '  p_ij ← x′_ij / Σ_i x′_ij',
       '  e_j ← −k Σ_i p_ij ln p_ij',
