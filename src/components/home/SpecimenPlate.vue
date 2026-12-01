@@ -191,6 +191,19 @@ const contourPaths = buildContourPaths()
         fill="none"
         aria-hidden="true"
       >
+        <defs>
+          <marker
+            id="contour-search-arrow"
+            viewBox="0 0 6 6"
+            refX="5"
+            refY="3"
+            markerWidth="5"
+            markerHeight="5"
+            orient="auto"
+          >
+            <path d="M0 0L6 3L0 6Z" style="fill: var(--color-accent)" />
+          </marker>
+        </defs>
         <g stroke="currentColor" stroke-width="0.5" opacity="0.22">
           <path d="M14 104h152M14 12v92" />
           <path d="M14 24h-3M14 48h-3M14 72h-3M14 96h-3M38 104v3M62 104v3M86 104v3M110 104v3M134 104v3M158 104v3" />
@@ -228,20 +241,18 @@ const contourPaths = buildContourPaths()
           <text x="148" y="92">32</text>
         </g>
         <path
-          d="M158 18C146 26 151 35 140 38c-12 3-22 1-26 9-4 8 2 15 9 21 7 6 13 12 9 20"
+          d="M158 18C150 29 147 36 138 41C126 48 121 56 112 61C102 68 90 66 82 60C79 58 77 55 76 52.5"
           style="stroke: var(--color-accent)"
           stroke-width="1.1"
           stroke-dasharray="3 2"
+          marker-end="url(#contour-search-arrow)"
         />
         <g style="fill: var(--color-accent)">
-          <circle cx="146" cy="30" r="1.1" />
-          <circle cx="120" cy="43" r="1.1" />
-          <circle cx="118" cy="69" r="1.1" />
+          <circle cx="146" cy="29" r="1.1" />
+          <circle cx="136" cy="40" r="1.1" />
+          <circle cx="121" cy="52" r="1.1" />
+          <circle cx="108" cy="61" r="1.1" />
         </g>
-        <g style="stroke: var(--color-accent)" stroke-width="1.1">
-          <path d="M132 88h9M136.5 83.5v9" />
-        </g>
-        <circle cx="136.5" cy="88" r="2.6" style="stroke: var(--color-accent)" stroke-width="0.8" />
         <g style="fill: var(--color-ink); stroke: var(--color-ink)" stroke-width="0.8">
           <path d="M69 50h7M72.5 46.5v7" />
           <circle cx="72.5" cy="50" r="1.5" fill="var(--color-ink)" stroke="none" />
