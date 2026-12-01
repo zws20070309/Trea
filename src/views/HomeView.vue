@@ -3,7 +3,8 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import HeroCollage from '@/components/home/HeroCollage.vue'
 import TaskExplorer from '@/components/home/TaskExplorer.vue'
-import { algorithmMap, algorithms, categories, learningPaths } from '@/data/algorithms'
+import PathTimeline from '@/components/paths/PathTimeline.vue'
+import { algorithmMap, algorithms, categories } from '@/data/algorithms'
 
 interface TitleChar {
   ch: string
@@ -94,6 +95,10 @@ const featuredIds = ['aco', 'sa', 'pso', 'kmeans', 'dijkstra', 'topsis']
 const featured = featuredIds
   .map((id) => algorithmMap[id])
   .filter((item): item is NonNullable<typeof item> => Boolean(item))
+
+function categoryOf(algorithm: (typeof featured)[number]) {
+  return categories.find((item) => item.id === algorithm.category)
+}
 
 function submitSearch(): void {
   const value = query.value.trim()
@@ -257,31 +262,87 @@ function submitSearch(): void {
         <RouterLink to="/algorithms" class="text-sm text-brand hover:underline">更多算法 →</RouterLink>
       </div>
 
-      <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="featured-atlas mt-7">
         <RouterLink
-          v-for="algorithm in featured"
-          :key="algorithm.id"
-          :to="`/algorithms/${algorithm.id}`"
-          class="group flex flex-col rounded border border-line bg-paper p-5 transition duration-150 hover:-translate-y-0.5 hover:border-brand hover:bg-brand-soft/40"
+          v-if="featured[0]"
+          v-tilt="{ max: 4 }"
+          :to="`/algorithms/${featured[0].id}`"
+          class="feature-card group"
+          :style="{ '--feature-color': `var(${categoryOf(featured[0])?.colorVar})` }"
         >
           <div class="flex items-center justify-between gap-3">
-            <span class="flex items-center gap-2 text-[11px] text-ink-subtle">
-              <span
-                class="inline-block h-1.5 w-1.5 rounded-full"
-                :style="{ background: `var(${categories.find((c) => c.id === algorithm.category)?.colorVar})` }"
-              />
-              {{ categories.find((c) => c.id === algorithm.category)?.label }}
+            <span class="num text-[10px] tracking-[0.16em] text-ink-subtle uppercase">01 / 06 · FIELD PICK</span>
+            <span class="flex items-center gap-1.5 text-[11px] text-ink-subtle">
+              <span class="inline-block h-1.5 w-1.5 rounded-full" :style="{ background: 'var(--feature-color)' }" />
+              {{ categoryOf(featured[0])?.label }}
             </span>
-            <span class="rounded-full border border-line px-2 py-0.5 text-[10px] text-ink-subtle">可视化</span>
           </div>
-          <h3 class="mt-3 text-[17px] font-medium text-ink">{{ algorithm.name }}</h3>
-          <p class="num mt-0.5 text-[11px] text-ink-subtle">{{ algorithm.en }}</p>
-          <p class="mt-2 flex-1 text-[13px] leading-relaxed text-ink-muted">{{ algorithm.tagline }}</p>
-          <span class="mt-4 inline-flex items-center gap-1 text-xs text-brand">
+
+          <div class="feature-visual" aria-hidden="true">
+            <svg viewBox="0 0 240 118" class="h-full w-full" fill="none">
+              <g stroke="var(--feature-color)" stroke-width="0.7" opacity="0.28">
+                <path d="M24 80L128 58M24 80L94 66M24 80L184 72M38 52L146 84M76 40L214 60M112 30L166 50M58 88L128 58M38 52L200 36" />
+              </g>
+              <path
+                d="M24 80L58 88L94 66L128 58L146 84L214 60L224 88L184 72L166 50L200 36L112 30L76 40L38 52Z"
+                style="stroke: var(--color-ink)"
+                stroke-width="1.7"
+                stroke-linejoin="round"
+              />
+              <g style="fill: var(--color-ink)">
+                <circle cx="24" cy="80" r="2.6" />
+                <circle cx="38" cy="52" r="2.2" />
+                <circle cx="58" cy="88" r="2.2" />
+                <circle cx="76" cy="40" r="2.2" />
+                <circle cx="94" cy="66" r="2.2" />
+                <circle cx="112" cy="30" r="2.2" />
+                <circle cx="128" cy="58" r="2.2" />
+                <circle cx="146" cy="84" r="2.2" />
+                <circle cx="166" cy="50" r="2.2" />
+                <circle cx="184" cy="72" r="2.2" />
+                <circle cx="200" cy="36" r="2.2" />
+                <circle cx="214" cy="60" r="2.2" />
+                <circle cx="224" cy="88" r="2.2" />
+              </g>
+              <circle cx="24" cy="80" r="4" style="fill: var(--color-brand)" />
+              <g style="fill: var(--color-ink-subtle); font-family: var(--font-mono)" font-size="5.4">
+                <text x="8" y="110">13 CITIES · 14 ANTS</text>
+                <text x="184" y="110">ITER 14</text>
+              </g>
+            </svg>
+          </div>
+
+          <h3 class="mt-4 text-[22px] font-semibold tracking-tight text-ink">{{ featured[0].name }}</h3>
+          <p class="num mt-0.5 text-[11px] text-ink-subtle">{{ featured[0].en }}</p>
+          <p class="mt-2 text-[13px] leading-relaxed text-ink-muted">{{ featured[0].tagline }}</p>
+          <span class="feature-cta mt-4">
             进入动画
-            <span class="transition-transform duration-150 group-hover:translate-x-0.5">→</span>
+            <span class="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden="true">→</span>
           </span>
         </RouterLink>
+
+        <ol class="feature-ledger">
+          <li v-for="(algorithm, index) in featured.slice(1)" :key="algorithm.id">
+            <RouterLink
+              v-tilt="{ max: 2.5 }"
+              :to="`/algorithms/${algorithm.id}`"
+              class="ledger-row group"
+              :style="{ '--feature-color': `var(${categoryOf(algorithm)?.colorVar})` }"
+            >
+              <span class="num ledger-index">0{{ index + 2 }}</span>
+              <span class="min-w-0">
+                <span class="flex items-center gap-1.5 text-[10px] text-ink-subtle">
+                  <span class="inline-block h-1.5 w-1.5 rounded-full" :style="{ background: 'var(--feature-color)' }" />
+                  {{ categoryOf(algorithm)?.label }}
+                </span>
+                <span class="mt-1 block truncate text-[15px] font-medium text-ink">{{ algorithm.name }}</span>
+                <span class="num block truncate text-[10px] text-ink-subtle">{{ algorithm.en }}</span>
+              </span>
+              <span class="ledger-tagline">{{ algorithm.tagline }}</span>
+              <span class="ledger-arrow" aria-hidden="true">→</span>
+            </RouterLink>
+          </li>
+        </ol>
       </div>
     </section>
 
@@ -297,19 +358,7 @@ function submitSearch(): void {
               查看完整学习路径 →
             </RouterLink>
           </div>
-          <ol class="grid gap-2 sm:grid-cols-2">
-            <li v-for="(path, index) in learningPaths" :key="path.id">
-              <RouterLink
-                :to="`/paths#${path.id}`"
-                class="block h-full rounded border border-line bg-paper p-4 transition duration-150 hover:-translate-y-0.5 hover:border-line-strong"
-              >
-                <span class="num text-[11px] text-ink-subtle">0{{ index + 1 }}</span>
-                <h3 class="mt-1 text-sm font-medium text-ink">{{ path.title }}</h3>
-                <p class="mt-1 text-xs leading-relaxed text-ink-muted">{{ path.audience }}</p>
-                <p class="mt-2 text-[11px] text-ink-subtle">{{ path.steps.length }} 站</p>
-              </RouterLink>
-            </li>
-          </ol>
+          <PathTimeline compact class="mt-2" />
         </div>
       </div>
     </section>
@@ -376,6 +425,113 @@ function submitSearch(): void {
   }
   100% {
     transform: rotate(360deg);
+  }
+}
+
+.featured-atlas {
+  display: grid;
+  gap: 12px;
+}
+
+.feature-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-line);
+  border-top: 2px solid var(--feature-color);
+  background: var(--color-paper);
+  padding: 20px;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease;
+}
+
+.feature-card:hover {
+  border-color: var(--color-line-strong);
+  background: color-mix(in srgb, var(--feature-color) 5%, var(--color-paper));
+}
+
+.feature-visual {
+  flex: 1;
+  min-height: 132px;
+  margin-top: 14px;
+  border: 1px solid var(--color-line);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--feature-color) 6%, var(--color-paper)),
+      var(--color-paper)
+    );
+  padding: 8px;
+}
+
+.feature-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--color-brand);
+}
+
+.feature-ledger {
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+}
+
+.feature-ledger li + li {
+  border-top: 1px solid var(--color-line);
+}
+
+.ledger-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1.05fr) minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  transition: background-color 160ms ease;
+}
+
+.ledger-row:hover {
+  background: var(--color-paper-2);
+}
+
+.ledger-index {
+  font-size: 10px;
+  color: var(--color-ink-subtle);
+}
+
+.ledger-tagline {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--color-ink-muted);
+}
+
+.ledger-arrow {
+  justify-self: end;
+  color: var(--color-brand);
+  transition: transform 150ms ease;
+}
+
+.ledger-row:hover .ledger-arrow {
+  transform: translateX(2px);
+}
+
+@media (min-width: 1024px) {
+  .featured-atlas {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 18px;
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 639px) {
+  .ledger-row {
+    grid-template-columns: 26px minmax(0, 1fr) 18px;
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .ledger-tagline {
+    display: none;
   }
 }
 
