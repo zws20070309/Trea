@@ -190,7 +190,7 @@ function draw(_alpha: number): void {
   }
   ctx.fillStyle = palette.subtle
   ctx.font = '10px system-ui, sans-serif'
-  ctx.fillText('簇内平方和', sparkX + 4, sparkY + 10)
+  ctx.fillText('簇内平方和', sparkX + 4, sparkY - 4)
 }
 </script>
 
@@ -230,10 +230,15 @@ function draw(_alpha: number): void {
     </template>
 
     <template #legend>
-      <span class="flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-full bg-s1" /> 簇 1</span>
-      <span class="flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-full bg-s2" /> 簇 2</span>
-      <span class="flex items-center gap-1.5"><span class="inline-block h-2 w-2 rounded-full bg-s3" /> 簇 3</span>
-      <span class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-full border-2" :style="{ borderColor: 'var(--color-s4)' }" /> 质心</span>
+      <span class="flex items-center gap-1.5">
+        <span class="inline-flex items-center gap-0.5">
+          <span class="inline-block h-2 w-2 rounded-full bg-s1" />
+          <span class="inline-block h-2 w-2 rounded-full bg-s2" />
+          <span class="inline-block h-2 w-2 rounded-full bg-s3" />
+        </span>
+        颜色表示簇归属（共 k 个）
+      </span>
+      <span class="flex items-center gap-1.5"><span class="inline-block h-3 w-3 rounded-full border-2" :style="{ borderColor: 'var(--color-ink-muted)' }" /> 空心圈是质心</span>
     </template>
 
     <template #params>

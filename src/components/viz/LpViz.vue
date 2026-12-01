@@ -38,17 +38,26 @@ const metrics = computed<MetricItem[]>(() => [
 ])
 
 function step(): boolean {
+  const noDirection = Math.abs(c1.value) + Math.abs(c2.value) < 1e-9
   if (stepIndex.value >= 3) {
-    narration.value = `最优解在顶点 (${result.value.best?.x.toFixed(2)}, ${result.value.best?.y.toFixed(2)})，目标值 ${result.value.bestValue.toFixed(2)}。拖动两个目标系数，观察最优点如何在顶点之间跳。`
+    narration.value = noDirection
+      ? '两个目标系数都是 0，目标函数是常数：可行域内任意一点都是最优解，目标值 0.00。拖动系数可以恢复方向。'
+      : `最优解在顶点 (${result.value.best?.x.toFixed(2)}, ${result.value.best?.y.toFixed(2)})，目标值 ${result.value.bestValue.toFixed(2)}。拖动两个目标系数，观察最优点如何在顶点之间跳。`
     return false
   }
   stepIndex.value++
   if (stepIndex.value === 1) {
-    narration.value = `第 1 步：目标函数的梯度方向是 (${c1.value}, ${c2.value})。等值线与梯度垂直，平移时目标值线性增加。`
+    narration.value = noDirection
+      ? '两个目标系数都是 0，目标函数是常数 0：可行域内任意一点的目标值都相同。'
+      : `第 1 步：目标函数的梯度方向是 (${c1.value}, ${c2.value})。等值线与梯度垂直，平移时目标值线性增加。`
   } else if (stepIndex.value === 2) {
-    narration.value = '第 2 步：把等值线沿梯度方向推。只要还穿过可行域，就还能找到更大的目标值。'
+    narration.value = noDirection
+      ? '常函数没有梯度方向，也就没有需要平移的等值线。'
+      : '第 2 步：把等值线沿梯度方向推。只要还穿过可行域，就还能找到更大的目标值。'
   } else {
-    narration.value = `第 3 步：等值线最后一次接触可行域的位置是一个顶点：(${result.value.best?.x.toFixed(2)}, ${result.value.best?.y.toFixed(2)})，目标值 ${result.value.bestValue.toFixed(2)}。`
+    narration.value = noDirection
+      ? '目标函数为常数，整个可行域都是最优解，目标值 0.00。'
+      : `第 3 步：等值线最后一次接触可行域的位置是一个顶点：(${result.value.best?.x.toFixed(2)}, ${result.value.best?.y.toFixed(2)})，目标值 ${result.value.bestValue.toFixed(2)}。`
   }
   return stepIndex.value < 3
 }
@@ -162,7 +171,8 @@ function draw(_alpha: number): void {
   ctx.fillText('x + 2y = 8', px(4.7), py(1.65) - 4)
   ctx.fillText('3x + y = 9', px(2.35), py(1.15) - 4)
 
-  if (stepIndex.value >= 1) {
+  const hasGradient = Math.abs(c1.value) + Math.abs(c2.value) > 1e-9
+  if (stepIndex.value >= 1 && hasGradient) {
     const length = 0.8
     const norm = Math.hypot(c1.value, c2.value) || 1
     const start = { x: 1.2, y: 1.2 }
@@ -180,15 +190,21 @@ function draw(_alpha: number): void {
     ctx.fill()
   }
 
-  if (stepIndex.value >= 2 && result.value.best) {
+  if (stepIndex.value >= 2 && result.value.best && hasGradient) {
     const levels = [result.value.bestValue * 0.45, result.value.bestValue * 0.7, result.value.bestValue]
     levels.forEach((level, index) => {
-      const denominator = c2.value || 1e-9
-      const yAt0 = level / denominator
-      const yAt10 = (level - c1.value * maxValue) / denominator
       ctx.beginPath()
-      ctx.moveTo(px(0), py(yAt0))
-      ctx.lineTo(px(maxValue), py(yAt10))
+      if (Math.abs(c2.value) < 1e-9) {
+        // 目标里没有 y 时等值线是竖线，不能用除一个极小量冒充
+        const xLevel = level / c1.value
+        ctx.moveTo(px(xLevel), py(0))
+        ctx.lineTo(px(xLevel), py(maxValue))
+      } else {
+        const yAt0 = level / c2.value
+        const yAt10 = (level - c1.value * maxValue) / c2.value
+        ctx.moveTo(px(0), py(yAt0))
+        ctx.lineTo(px(maxValue), py(yAt10))
+      }
       ctx.strokeStyle = palette.category.optimization
       ctx.globalAlpha = index === levels.length - 1 ? 0.9 : 0.3
       ctx.lineWidth = index === levels.length - 1 ? 2 : 1

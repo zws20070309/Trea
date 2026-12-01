@@ -294,7 +294,7 @@ function draw(alpha: number): void {
   }
   ctx.fillStyle = palette.subtle
   ctx.font = '10px system-ui, sans-serif'
-  ctx.fillText('历史最优能量', sparkX + 4, sparkY + 10)
+  ctx.fillText('历史最优能量', sparkX + 4, sparkY - 4)
 }
 </script>
 
@@ -337,7 +337,10 @@ function draw(alpha: number): void {
 
     <template #legend>
       <span class="flex items-center gap-1.5">
-        <span class="inline-block h-2.5 w-2.5 rounded-full border-2" :style="{ borderColor: 'var(--color-cat-opt)' }" /> 当前解
+        <span class="inline-block h-2.5 w-2.5 rounded-full border-2" :style="{ borderColor: 'var(--color-cat-opt)' }" /> 当前解（接受）
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="inline-block h-2.5 w-2.5 rounded-full border-2" :style="{ borderColor: 'var(--color-ink-muted)' }" /> 当前解（拒绝）
       </span>
       <span class="flex items-center gap-1.5">
         <span class="inline-block h-2 w-2 rotate-45 bg-win" /> 历史最优

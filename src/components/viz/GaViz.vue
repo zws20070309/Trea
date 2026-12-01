@@ -215,7 +215,7 @@ function draw(alpha: number): void {
   }
   ctx.fillStyle = palette.subtle
   ctx.font = '10px system-ui, sans-serif'
-  ctx.fillText('最优 / 平均长度', sparkX + 4, sparkY + 10)
+  ctx.fillText('最优 / 平均长度', sparkX + 4, sparkY - 4)
 }
 </script>
 

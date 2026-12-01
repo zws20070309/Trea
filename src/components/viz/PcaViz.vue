@@ -11,7 +11,7 @@ const palette = readPalette()
 const correlation = ref(0.85)
 const stepIndex = ref(0)
 const narration = ref(
-  '一团相关的二维点。PCA 先标准化、再找方差最大的方向作为第一主成分；把点投影到这个方向，就用一维尽量保留了原来的变化。',
+  '一团相关的二维点。PCA 以均值为中心，找协方差矩阵方差最大的方向作为第一主成分；把点投影到这个方向，就用一维尽量保留了原来的变化。',
 )
 
 const points = computed(() => makePcaPoints(correlation.value))
@@ -33,7 +33,7 @@ function step(): boolean {
   }
   stepIndex.value++
   if (stepIndex.value === 1) {
-    narration.value = `第 1 步：数据中心化，把均值移到原点。PCA 只关心围绕均值的变化，不关心里程碑的绝对位置。`
+    narration.value = '第 1 步：求两个特征的均值并标出数据中心；PCA 只关心围绕均值的变化，不关心数据的绝对位置。'
   } else if (stepIndex.value === 2) {
     narration.value = `第 2 步：对协方差矩阵做特征分解，得到两个互相垂直的主成分。λ₁=${result.value.eigenvalues[0].toFixed(4)}，λ₂=${result.value.eigenvalues[1].toFixed(4)}。`
   } else {
@@ -47,7 +47,7 @@ function reset(): void {
   stepIndex.value = 0
   done.value = false
   narration.value =
-    '一团相关的二维点。PCA 先标准化、再找方差最大的方向作为第一主成分；把点投影到这个方向，就用一维尽量保留了原来的变化。'
+    '一团相关的二维点。PCA 以均值为中心，找协方差矩阵方差最大的方向作为第一主成分；把点投影到这个方向，就用一维尽量保留了原来的变化。'
   frame.drawNow()
 }
 
@@ -175,7 +175,7 @@ function draw(_alpha: number): void {
       'Z ← XW',
       '返回 Z 与方差解释率',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex === 1 ? 2 : stepIndex === 2 ? 3 : 5"
+    :code-line="stepIndex === 0 ? 0 : stepIndex === 1 ? 1 : stepIndex === 2 ? 2 : 5"
     :metrics="metrics"
     :playing="playing"
     :done="done"

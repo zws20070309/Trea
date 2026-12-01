@@ -109,6 +109,7 @@ function draw(_alpha: number): void {
   ctx.textAlign = 'right'
   ctx.fillText('1.0', left - 8, py(1) + 3)
   ctx.fillText('0', left - 8, py(0) + 3)
+  ctx.fillText('-1.0', left - 8, py(-1) + 3)
   ctx.textAlign = 'center'
   ctx.fillText('-1', px(-1), top + height + 16)
   ctx.fillText('0', px(0), top + height + 16)

@@ -115,8 +115,17 @@ function draw(_alpha: number): void {
   const currentPoint = currentEvent ? points[currentEvent.point]! : null
 
   if (currentPoint) {
+    // eps 是数据空间里的欧氏半径，画布非等比时应映射成椭圆
     ctx.beginPath()
-    ctx.arc(px(currentPoint.x), py(currentPoint.y), eps.value * Math.min(area.width, area.height), 0, Math.PI * 2)
+    ctx.ellipse(
+      px(currentPoint.x),
+      py(currentPoint.y),
+      eps.value * area.width,
+      eps.value * area.height,
+      0,
+      0,
+      Math.PI * 2,
+    )
     ctx.setLineDash([4, 4])
     ctx.strokeStyle = palette.category.clustering
     ctx.lineWidth = 1.4

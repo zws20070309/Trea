@@ -217,7 +217,7 @@ function draw(_alpha: number): void {
   }
   ctx.fillStyle = palette.subtle
   ctx.font = '10px system-ui, sans-serif'
-  ctx.fillText('全局最优变化', sparkX + 4, sparkY + 9)
+  ctx.fillText('全局最优变化', sparkX + 4, sparkY - 4)
 }
 </script>
 
