@@ -86,10 +86,11 @@ function draw(_alpha: number): void {
   ctx.fillStyle = palette.paper
   ctx.fillRect(0, 0, stage.width, stage.height)
 
-  const scatterWidth = stage.width * 0.4
+  const compact = stage.width < 560
   const scatterLeft = 24
-  const scatterTop = 30
-  const scatterHeight = stage.height - 60
+  const scatterTop = compact ? 28 : 30
+  const scatterWidth = compact ? stage.width - 48 : stage.width * 0.4
+  const scatterHeight = compact ? Math.round((stage.height - 92) / 2) : stage.height - 60
   const px = (x: number): number => scatterLeft + x * scatterWidth
   const py = (y: number): number => scatterTop + (1 - y) * scatterHeight
 
@@ -97,7 +98,7 @@ function draw(_alpha: number): void {
   ctx.strokeRect(scatterLeft, scatterTop, scatterWidth, scatterHeight)
   ctx.fillStyle = palette.muted
   ctx.font = '11px system-ui, sans-serif'
-  ctx.fillText('样本空间', scatterLeft, 20)
+  ctx.fillText('样本空间', scatterLeft, compact ? 16 : 20)
 
   const current = stepIndex.value > 0 ? result.value.merges[stepIndex.value - 1] : null
   points.forEach((point, index) => {
@@ -116,10 +117,10 @@ function draw(_alpha: number): void {
     }
   })
 
-  const dendroLeft = scatterLeft + scatterWidth + 50
-  const dendroWidth = stage.width - dendroLeft - 24
-  const dendroBottom = stage.height - 34
-  const dendroTop = 30
+  const dendroLeft = compact ? scatterLeft : scatterLeft + scatterWidth + 50
+  const dendroWidth = compact ? stage.width - 48 : stage.width - dendroLeft - 24
+  const dendroBottom = compact ? stage.height - 22 : stage.height - 34
+  const dendroTop = compact ? scatterTop + scatterHeight + 36 : 30
   const maxHeight = Math.max(...result.value.merges.map((merge) => merge.height), 1e-9)
   const nodeX = new Map<number, number>()
   const nodeY = new Map<number, number>()
@@ -130,7 +131,7 @@ function draw(_alpha: number): void {
 
   ctx.fillStyle = palette.muted
   ctx.font = '11px system-ui, sans-serif'
-  ctx.fillText('树状图（凝聚过程）', dendroLeft, 20)
+  ctx.fillText('树状图（凝聚过程）', dendroLeft, compact ? dendroTop - 8 : 20)
   ctx.strokeStyle = palette.line
   ctx.strokeRect(dendroLeft, dendroTop, dendroWidth, dendroBottom - dendroTop)
 
@@ -163,7 +164,7 @@ function draw(_alpha: number): void {
 <template>
   <VizFrame
     title="层次聚类 · 合并成一棵树"
-    subtitle="左侧颜色表示当前簇；右侧每合并一次，树就长高一节"
+    subtitle="颜色表示当前簇；树状图每合并一次就长高一节"
     stage-label="层次聚类树状图动画"
     :narration="narration"
     :pseudocode="[
@@ -191,7 +192,7 @@ function draw(_alpha: number): void {
         :ref="bindCanvas"
         class="h-[330px] w-full sm:h-[420px] lg:h-[460px]"
         role="img"
-        aria-label="层次聚类动画：左侧样本按当前簇着色，右侧树状图随合并逐节生长。"
+        aria-label="层次聚类动画：样本点按当前簇着色，树状图随合并逐节生长。"
       />
     </template>
 

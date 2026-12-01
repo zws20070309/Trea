@@ -208,7 +208,7 @@ function draw(_alpha: number): void {
         <input v-model.number="correlation" type="range" min="-0.9" max="0.9" step="0.05" class="mt-1 w-full accent-brand" />
       </label>
       <p class="text-[11px] leading-relaxed text-ink-subtle">
-        相关性越强，PC1 的解释率越高；接近 0 时两个方向差不多，降维会损失更多信息。实际使用前必须标准化，否则量纲大的列会主导方差。
+        相关性越强，PC1 的解释率越高；接近 0 时两个方向差不多，降维会损失更多信息。这个示例两列同量纲，画布直接在中心化数据上做 PCA；真实数据要先标准化，否则量纲大的列会主导方差。
       </p>
     </template>
   </VizFrame>
