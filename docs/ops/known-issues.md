@@ -80,7 +80,8 @@ pnpm build:single
 - 控制台与网络：上述流程 console 无 error / warning，network 无 4xx/5xx 失败。
 - 移动端全流程（Chrome 375×812 仿真）：租金示例 → 结论页风险汇总 → 分歧图下一行从第 8 行切到第 9 行 → 导出页指纹 `2bcba7…e709`；页面 `scrollWidth = 375`。
 - 本轮浏览器验收未发现新的阻塞问题；旧功能（示例、上传、判定、灵敏度、导出、深链）均保持可用。
-- 部署：Site `37mxh1655a5c844nl1s`，最新成功 Deployment `dep_6b0da8c2592e4ccdf7a83f2e`，静态资源 253,630 B。
+- 一键内置导入：线上数据页导入框点击「直接导入内置数据」后载入 48 行租金示例，目标列、预览与下一步均正常；控制台 0 error。
+- 部署：Site `37mxh1655a5c844nl1s`，最新成功 Deployment `dep_6b0e4438b82a0277e397f93d`，静态资源 254,126 B。
 
 ## 与旧提示词的取舍
 
