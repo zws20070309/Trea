@@ -15,6 +15,7 @@ interface TiltState {
   raf: number
   glowEl: SVGSVGElement
   hadPosition: boolean
+  options: { max: number; spread: number }
 }
 
 const states = new WeakMap<HTMLElement, TiltState>()
@@ -32,9 +33,11 @@ export const tilt: Directive<HTMLElement, TiltOptions | undefined> = {
   mounted(el, binding) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     if (window.matchMedia('(hover: none)').matches) return
-    const max = binding.value?.max ?? 4
+    const options = {
+      max: binding.value?.max ?? 4,
+      spread: binding.value?.spread ?? 90,
+    }
     const color = binding.value?.color ?? 'var(--color-brand)'
-    const spread = binding.value?.spread ?? 90
     const hadPosition = getComputedStyle(el).position !== 'static'
     const radius = Number.parseFloat(getComputedStyle(el).borderRadius) || 0
     if (!hadPosition) el.style.position = 'relative'
@@ -63,7 +66,7 @@ export const tilt: Directive<HTMLElement, TiltOptions | undefined> = {
 
     const apply = () => {
       raf = 0
-      el.style.transform = `perspective(760px) rotateX(${(py * max).toFixed(2)}deg) rotateY(${(-px * max).toFixed(2)}deg)`
+      el.style.transform = `perspective(760px) rotateX(${(py * options.max).toFixed(2)}deg) rotateY(${(-px * options.max).toFixed(2)}deg)`
     }
 
     const onMove = (event: PointerEvent) => {
@@ -103,7 +106,7 @@ export const tilt: Directive<HTMLElement, TiltOptions | undefined> = {
       const fraction = along / (2 * (width + height))
 
       const perimeter = 2 * (width + height)
-      const arcPx = Math.max(24, Math.min(240, spread))
+      const arcPx = Math.max(24, Math.min(240, options.spread))
       const arc = Math.min(180, (arcPx / perimeter) * 360)
       const softArc = Math.min(240, ((arcPx * 1.7) / perimeter) * 360)
       core.setAttribute('stroke-dasharray', `${arc} ${Math.max(0.1, 360 - arc)}`)
@@ -128,9 +131,16 @@ export const tilt: Directive<HTMLElement, TiltOptions | undefined> = {
       el.style.transform = ''
     }
 
-    states.set(el, { onMove, onLeave, raf, glowEl, hadPosition })
+    states.set(el, { onMove, onLeave, raf, glowEl, hadPosition, options })
     el.addEventListener('pointermove', onMove)
     el.addEventListener('pointerleave', onLeave)
+  },
+  updated(el, binding) {
+    const state = states.get(el)
+    if (!state) return
+    state.options.max = binding.value?.max ?? 4
+    state.options.spread = binding.value?.spread ?? 90
+    el.style.setProperty('--tilt-color', binding.value?.color ?? 'var(--color-brand)')
   },
   unmounted(el) {
     const state = states.get(el)

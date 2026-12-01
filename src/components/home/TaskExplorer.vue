@@ -338,7 +338,7 @@ onBeforeUnmount(() => {
 }
 
 .task-tab:focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--tab-color);
   outline-offset: 2px;
 }
 

@@ -257,6 +257,7 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 }
 
 .showcase-item:focus-visible {
+  outline-color: var(--row-color);
   outline-offset: -2px;
   border-radius: 0;
 }
