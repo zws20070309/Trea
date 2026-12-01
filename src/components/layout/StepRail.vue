@@ -23,10 +23,10 @@ const datasetLine = computed(() => {
 <template>
   <nav
     aria-label="步骤"
-    class="border-b border-line bg-paper-2 lg:sticky lg:top-[69px] lg:w-60 lg:shrink-0 lg:self-start lg:border-b-0 lg:border-r"
+    class="border-b border-line bg-paper-2 lg:sticky lg:top-[69px] lg:w-full lg:border-b-0"
   >
     <ol
-      class="flex gap-1 overflow-x-auto px-4 py-2.5 lg:w-full lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-4 lg:py-6"
+      class="flex flex-wrap gap-1 px-4 py-2.5 lg:w-full lg:flex-col lg:flex-nowrap lg:gap-0.5 lg:px-4 lg:py-6"
     >
       <li v-for="step in steps" :key="step.path">
         <RouterLink

@@ -16,7 +16,9 @@ const isLab = computed(() => route.meta.lab === true)
     <SiteHeader />
 
     <div v-if="isLab" class="flex w-full flex-1 flex-col lg:flex-row">
-      <StepRail />
+      <div class="lg:w-60 lg:shrink-0 lg:border-r lg:border-line">
+        <StepRail />
+      </div>
       <main
         id="main"
         tabindex="-1"
