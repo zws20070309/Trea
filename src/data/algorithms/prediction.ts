@@ -11,7 +11,7 @@ export const prediction: AlgorithmMeta[] = [
       '用一条（或一个超平面）去拟合数据，使所有样本残差的平方和最小。它有闭式解，是回归问题最常用的基线，也最容易被误读成因果。',
     difficulty: '入门',
     tags: ['回归基线', '闭式解', '残差诊断'],
-    formula: 'β̂ = (XᵀX)⁻¹Xᵀy',
+    formula: String.raw`\hat{\boldsymbol{\beta}}=\left(\mathbf{X}^{\top}\mathbf{X}\right)^{-1}\mathbf{X}^{\top}\mathbf{y}`,
     steps: [
       { title: '写模型', text: 'y = Xβ + ε，明确自变量、因变量与截距。' },
       { title: '求解', text: '最小化 ||Xβ−y||²，得到正规方程与闭式解。' },
@@ -48,10 +48,10 @@ export const prediction: AlgorithmMeta[] = [
       '先做一次累加生成，把波动序列变成单调序列，再用一阶微分方程拟合。它适合小样本、近似指数趋势的短期预测。',
     difficulty: '进阶',
     tags: ['小样本', '累加生成', '指数趋势'],
-    formula: 'x̂⁽¹⁾(k+1) = (x⁽⁰⁾(1) − b/a)e^(−ak) + b/a',
+    formula: String.raw`\hat{x}^{(1)}(k+1)=\left(x^{(0)}(1)-\frac{b}{a}\right)e^{-ak}+\frac{b}{a}`,
     steps: [
       { title: '级比检验', text: '检查原始序列是否落在可建模区间，否则先做平移变换。' },
-      { title: '累加生成', text: 'x⁽¹⁾(k) = Σx⁽⁰⁾，把波动压成单调趋势。' },
+      { title: '累加生成', text: '$x^{(1)}(k)=\\sum x^{(0)}$，把波动压成单调趋势。' },
       { title: '估参数', text: '用最小二乘估计发展系数 a 与灰作用量 b。' },
       { title: '还原预测', text: '对预测值做一次累减，回到原始量纲。' },
     ],
@@ -85,7 +85,7 @@ export const prediction: AlgorithmMeta[] = [
       'Holt 方法把序列拆成水平与趋势两层，分别用 α、β 控制更新速度。它比移动平均更灵敏，适合带趋势但没有强季节性的短期预测。',
     difficulty: '入门',
     tags: ['时间序列', '水平趋势', '短期预测'],
-    formula: 'ℓₜ = αyₜ + (1−α)(ℓₜ₋₁ + bₜ₋₁)',
+    formula: String.raw`\begin{aligned}\ell_t&=\alpha y_t+(1-\alpha)\left(\ell_{t-1}+b_{t-1}\right)\\ b_t&=\beta\left(\ell_t-\ell_{t-1}\right)+(1-\beta)b_{t-1}\end{aligned}`,
     steps: [
       { title: '初始化', text: '用前两个观测值给出初始水平与趋势。' },
       { title: '更新水平', text: '用当前观测与「上一期水平+趋势」的加权平均。' },
@@ -121,7 +121,7 @@ export const prediction: AlgorithmMeta[] = [
       '多层感知机通过前向传播得到预测，再用链式法则把误差逐层回传，更新权重。它能拟合复杂非线性，但需要足够数据与正则化。',
     difficulty: '挑战',
     tags: ['非线性拟合', '反向传播', '梯度下降'],
-    formula: 'w ← w − η ∂L/∂w',
+    formula: String.raw`\mathbf{w}\leftarrow\mathbf{w}-\eta\,\nabla_{\mathbf{w}}L`,
     steps: [
       { title: '前向传播', text: '输入经过加权求和与激活函数，逐层得到输出。' },
       { title: '计算损失', text: '用均方误差或交叉熵衡量预测与真实值的差。' },

@@ -11,7 +11,7 @@ export const clustering: AlgorithmMeta[] = [
       '随机或 K-means++ 选 k 个中心，把每个点分给最近的中心，再把中心移到簇均值。两步交替，直到中心不再移动。',
     difficulty: '入门',
     tags: ['划分聚类', '无监督', '迭代优化'],
-    formula: 'argmin Σₖ Σ_{x∈Cₖ} ‖x − μₖ‖²',
+    formula: String.raw`\operatorname*{arg\,min}_{C_1,\dots,C_k}\ \sum_{k=1}^{K}\sum_{x\in C_k}\left\lVert x-\mu_k\right\rVert^2`,
     steps: [
       { title: '选 k 个中心', text: '随机选或 K-means++ 按距离概率选，减少初始化敏感。' },
       { title: '分配', text: '每个点归给欧氏距离最近的中心，得到 k 个簇。' },
@@ -49,9 +49,9 @@ export const clustering: AlgorithmMeta[] = [
       '以 eps 为半径、MinPts 为阈值定义核心点。从核心点出发不断扩展邻域，能发现任意形状的簇，并把稀疏点标为噪声。',
     difficulty: '进阶',
     tags: ['密度聚类', '任意形状', '噪声识别'],
-    formula: 'N_eps(p) ≥ MinPts',
+    formula: String.raw`\left|N_{\varepsilon}(p)\right|\ge\mathrm{MinPts}`,
     steps: [
-      { title: '选参数', text: 'eps 控制邻域半径，MinPts 控制成为核心点所需的邻居数。' },
+      { title: '选参数', text: '$\\varepsilon$ 控制邻域半径，$\\mathrm{MinPts}$ 控制成为核心点所需的邻居数。' },
       { title: '找核心点', text: '统计每个点的 eps 邻域，邻居足够多就是核心点。' },
       { title: '扩展簇', text: '从核心点出发，把密度可达的点不断加入同一个簇。' },
       { title: '标噪声', text: '既不是核心点也不在任何核心点邻域内的点标为噪声。' },
@@ -88,7 +88,7 @@ export const clustering: AlgorithmMeta[] = [
       '自底向上地把每个点当成一个簇，反复合并距离最近的两个簇，直到只剩一个。合并过程形成树状图，切在不同高度就得到不同簇数。',
     difficulty: '进阶',
     tags: ['树状图', '凝聚聚类', '无需预设 k'],
-    formula: 'd(A,B) = min / avg / max ‖a−b‖',
+    formula: String.raw`d(A,B)=\min_{a\in A,\ b\in B}\left\lVert a-b\right\rVert`,
     steps: [
       { title: '初始化', text: '每个样本自成一簇，计算两两距离。' },
       { title: '找最近', text: '在当前簇之间找距离最近的一对。' },
@@ -126,9 +126,9 @@ export const clustering: AlgorithmMeta[] = [
       '不训练显式模型，预测时直接找距离最近的 k 个样本，用投票或平均给出答案。简单、无假设，但对量纲、k 和高维很敏感。',
     difficulty: '入门',
     tags: ['惰性学习', '分类基线', '距离度量'],
-    formula: 'ŷ = mode{ yᵢ : i ∈ Nₖ(x) }',
+    formula: String.raw`\hat{y}=\operatorname{mode}\left\{y_i:\ i\in N_k(x)\right\}`,
     steps: [
-      { title: '选 k 与距离', text: 'k 取奇数可减少平票，距离要先标准化。' },
+      { title: '选 k 与距离', text: '$k$ 取奇数可减少平票，距离要先标准化。' },
       { title: '找邻居', text: '计算查询点到所有训练样本的距离，取最近的 k 个。' },
       { title: '投票或平均', text: '分类用多数票，回归用均值或距离加权均值。' },
       { title: '调参', text: '用交叉验证选择 k，观察偏差与方差的平衡。' },

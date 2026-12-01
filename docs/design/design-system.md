@@ -65,6 +65,14 @@ Crimson Pro / Atkinson Hyperlegible 这类方案没有中文字形，会让中�
 - Canvas 颜色运行时从设计令牌解析，不在脚本里写死色值
 - 首页蚁群动画在 `prefers-reduced-motion` 下直接展示静态结果
 
+## 公式
+
+- 用 KaTeX 排版，字体自托管；单文件构建内联字体
+- 核心式子放在 `paper-2` 卡片中：左侧 2px 分类色条，右上角 `LaTeX` 标记，公式居中
+- 原理步骤里的公式写在 `$...$` 中，由 `MathText` 拆分为行内 KaTeX
+- 多行公式优先用 `aligned` / `cases` 换行，避免手机端横向滚动；极端长公式才启用横滑并显示提示
+- 25 条核心式子都有 KaTeX 解析测试，改坏 LaTeX 会直接失败
+
 ## 图表
 
 - SVG 优先：文本可选中、可被读屏读取

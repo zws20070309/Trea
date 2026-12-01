@@ -11,7 +11,7 @@ export const simulation: AlgorithmMeta[] = [
       '当解析解很难求时，按已知分布大量采样，用样本均值估计期望或积分。误差随样本数按 1/√N 收敛，简单但对随机数质量敏感。',
     difficulty: '入门',
     tags: ['随机采样', '数值积分', '误差估计'],
-    formula: '∫ f dx ≈ (1/N) Σ f(xᵢ)',
+    formula: String.raw`\int f(x)\,dx\approx\frac{1}{N}\sum_{i=1}^{N}f(x_i)`,
     steps: [
       { title: '定义域与分布', text: '明确采样范围和概率分布，保证样本落在有效区域。' },
       { title: '采样', text: '用可复现的伪随机数生成大量样本。' },
@@ -48,11 +48,11 @@ export const simulation: AlgorithmMeta[] = [
       '易感者被感染者按接触率转化为感染者，感染者按恢复率转为移出者。两条微分方程就能解释峰值、达峰时间与最终规模。',
     difficulty: '进阶',
     tags: ['微分方程', '传播动力学', '仓室模型'],
-    formula: 'dS/dt = −βSI,  dI/dt = βSI − γI',
+    formula: String.raw`\begin{aligned}\frac{dS}{dt}&=-\beta SI\\ \frac{dI}{dt}&=\beta SI-\gamma I\\ \frac{dR}{dt}&=\gamma I\end{aligned}`,
     steps: [
       { title: '分仓', text: '把人群分为易感 S、感染 I、移出 R，先假设均匀混合。' },
       { title: '写方程', text: '新感染与 S·I 成正比，移出与 I 成正比。' },
-      { title: '数值积分', text: '用欧拉或 RK4 按小步长推进，保证 S+I+R 守恒。' },
+      { title: '数值积分', text: '用欧拉或 RK4 按小步长推进，保证 $S+I+R$ 守恒。' },
       { title: '读结果', text: '关注峰值、达峰时间与 R₀ = β/γ 对传播的影响。' },
     ],
     pseudocode: [

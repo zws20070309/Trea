@@ -33,6 +33,7 @@ import { lagrange, linearInterpolate, rungePoints } from '@/algorithms/interpola
 import { makePcaPoints, pca2d } from '@/algorithms/pca'
 import { algorithms, categories } from '@/data/algorithms'
 import { vizRegistry } from '@/components/viz/registry'
+import katex from 'katex'
 
 describe('优化与搜索', () => {
   it('蚁群每次构造合法路径，并且不劣于初始解', () => {
@@ -322,6 +323,18 @@ describe('算法图鉴完整性', () => {
   it('每个分类都至少有两个算法', () => {
     for (const category of categories) {
       expect(algorithms.filter((algorithm) => algorithm.category === category.id).length).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('25 个核心式子都能被 KaTeX 解析', () => {
+    for (const algorithm of algorithms) {
+      expect(() =>
+        katex.renderToString(algorithm.formula, {
+          displayMode: true,
+          throwOnError: true,
+          strict: false,
+        }),
+      ).not.toThrow()
     }
   })
 })

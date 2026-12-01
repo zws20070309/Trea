@@ -43,7 +43,7 @@
 ```bash
 pnpm install
 pnpm dev          # 开发服务器
-pnpm test         # 102 条单元测试（算法正确性 + 旧实验室 + 令牌扫描）
+pnpm test         # 103 条单元测试（算法正确性 + 公式解析 + 旧实验室 + 令牌扫描）
 pnpm typecheck    # vue-tsc
 pnpm build        # 生产构建
 pnpm build:single # 单文件产物 dist-single/index.html，可断网双击打开
@@ -59,7 +59,8 @@ src/components/layout/ 全站头部、页脚、实验室步骤栏
 src/views/             首页、算法库、详情、学习路径、实验室五步页
 src/core/              旧实验室的统计与模型内核（零 DOM）
 src/stores/            Pinia 状态（数据、设置、运行）
-tests/                 102 条测试：算法、统计、令牌、硬编码色值扫描
+src/components/math/   KaTeX 公式块与 $...$ 行内公式渲染
+tests/                 103 条测试：算法、公式解析、统计、令牌、硬编码色值扫描
 docs/                  调研、方法、设计系统、已知问题、参赛材料
 ```
 
@@ -67,6 +68,8 @@ docs/                  调研、方法、设计系统、已知问题、参赛材
 
 - 颜色只来自 `src/styles/main.css` 的设计令牌；`tests/tokens.hardcoded.spec.ts` 会扫描硬编码色值。
 - 文本对比度 ≥4.5:1，数据线 ≥3:1；`tests/tokens.contrast.spec.ts` 自动断言。
+- 公式用 KaTeX 排版：核心式子放在带分类色条的公式卡里，原理步骤用 `$...$` 行内公式；25 条 LaTeX 全部有解析测试。
+- 公式字体自托管；单文件构建会把 KaTeX 字体一起内联，断网打开也不掉字体。
 - 动画尊重 `prefers-reduced-motion`：首页动画在减少动态偏好下直接展示静态结果。
 - 所有图表有文字说明与 `aria-live` 旁白；播放、单步、重置均可键盘操作。
 - 桌面与手机同一套信息架构；375px 下无页面级横向滚动，宽表格在自身容器内滚动。
@@ -83,4 +86,4 @@ docs/                  调研、方法、设计系统、已知问题、参赛材
 
 ## 依赖许可
 
-Vue、Vite、Pinia、Tailwind CSS、Vitest、vite-plugin-singlefile 为 MIT；Lucide 图标为 ISC。均为宽松许可。
+Vue、Vite、Pinia、Tailwind CSS、Vitest、vite-plugin-singlefile、KaTeX 为 MIT；Lucide 图标为 ISC。均为宽松许可。

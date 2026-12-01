@@ -11,7 +11,7 @@ export const data: AlgorithmMeta[] = [
       '插值要求曲线严格穿过所有已知点。线性插值最稳，三次样条最平滑，高次多项式则可能出现剧烈振荡——这不是 bug，而是 Runge 现象。',
     difficulty: '入门',
     tags: ['缺失补齐', '样条', 'Runge 现象'],
-    formula: 'L(x) = Σ yᵢ ℓᵢ(x)',
+    formula: String.raw`\begin{aligned}L(x)&=\sum_{i=0}^{n}y_i\,\ell_i(x),\\ \ell_i(x)&=\prod_{j\ne i}\frac{x-x_j}{x_i-x_j}\end{aligned}`,
     steps: [
       { title: '选方法', text: '线性、最近邻、三次样条或多项式，先看数据形态。' },
       { title: '构造基函数', text: '每种方法都有自己的基函数与边界条件。' },
@@ -47,7 +47,7 @@ export const data: AlgorithmMeta[] = [
       '对标准化后的数据做协方差矩阵特征分解，取最大特征值对应的方向作为第一主成分。它去相关、可压缩，但主成分本身不一定有业务含义。',
     difficulty: '进阶',
     tags: ['降维', '特征分解', '去相关'],
-    formula: 'max wᵀΣw   s.t. ‖w‖ = 1',
+    formula: String.raw`\max_{\mathbf{w}}\ \mathbf{w}^{\top}\Sigma\mathbf{w}\quad\text{s.t.}\quad\left\lVert\mathbf{w}\right\rVert=1`,
     steps: [
       { title: '标准化', text: '每个特征减均值、除标准差，避免量纲主导方差。' },
       { title: '协方差', text: '计算特征之间的协方差矩阵。' },

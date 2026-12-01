@@ -11,11 +11,11 @@ export const graph: AlgorithmMeta[] = [
       '每次从未确定的点里取距离最小的那个，用它去松弛邻居。只要边权非负，这个贪心选择就是安全的。',
     difficulty: '入门',
     tags: ['最短路', '贪心', '优先队列'],
-    formula: 'dist[v] = min(dist[v], dist[u] + w(u,v))',
+    formula: String.raw`\operatorname{dist}[v]=\min\left(\operatorname{dist}[v],\ \operatorname{dist}[u]+w(u,v)\right)`,
     steps: [
       { title: '初始化', text: '起点距离为 0，其余为无穷；所有点未确定。' },
       { title: '取最小', text: '从未确定点中取当前距离最小者 u，标记为已确定。' },
-      { title: '松弛', text: '若 dist[u]+w < dist[v]，更新 v 的距离与前驱。' },
+      { title: '松弛', text: '若 $\\operatorname{dist}[u]+w<\\operatorname{dist}[v]$，更新 $v$ 的距离与前驱。' },
       { title: '回溯', text: '重复直到终点确定或队列为空，沿前驱回溯路径。' },
     ],
     pseudocode: [
@@ -50,12 +50,12 @@ export const graph: AlgorithmMeta[] = [
       '把所有边按权重排序，依次尝试加入；若两个端点已在同一连通块就跳过。选够 V−1 条边时，得到的树总权重最小。',
     difficulty: '入门',
     tags: ['生成树', '并查集', '网络设计'],
-    formula: 'T = argmin Σ_{e∈T} w(e)',
+    formula: String.raw`T=\operatorname*{arg\,min}_{T}\sum_{e\in T}w(e)`,
     steps: [
       { title: '排序', text: '把所有边按权重升序排列。' },
       { title: '并查集', text: '每个点先自成一个集合，支持快速查根与合并。' },
       { title: '选边', text: '依次取边，若两端不在同一集合就加入并合并。' },
-      { title: '停止', text: '选够 V−1 条边即得最小生成树；不足说明图不连通。' },
+      { title: '停止', text: '选够 $V-1$ 条边即得最小生成树；不足说明图不连通。' },
     ],
     pseudocode: [
       'E ← 按权重升序排序',
@@ -88,7 +88,7 @@ export const graph: AlgorithmMeta[] = [
       '在残量网络里不断寻找从源点到汇点的增广路径，沿路径推送流量并更新反向边。找不到增广路时，当前流量就是最大流。',
     difficulty: '挑战',
     tags: ['网络流', '残量网络', '最小割'],
-    formula: 'max |f|  s.t. 容量约束 + 流量守恒',
+    formula: String.raw`\begin{aligned}\max\ &|f|\\ \text{s.t.}\ &0\le f_e\le c_e,\\ &\sum_{e\in\delta^{+}(v)}f_e=\sum_{e\in\delta^{-}(v)}f_e\end{aligned}`,
     steps: [
       { title: '建残量网络', text: '正向边容量减流量，反向边记录可退回的流量。' },
       { title: '找增广路', text: '用 BFS 在残量网络里找一条源到汇的路径。' },

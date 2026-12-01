@@ -39,6 +39,7 @@
 | 31 | 蚁群初始信息素全相等，首帧是一团密网 | 打开蚁群详情页或首页，所有边都被画出来，看不出起点与最优路径 | 第 0 代不绘制信息素，只显示最近邻路径与城市；播放后信息素再逐代显形 |
 | 32 | KNN 画布只占左半边，投票条拥挤 | 1440px 下散点图是正方形，右侧大片空白 | 改为矩形绘图区，投票条固定在右侧；375px 下仍单列 |
 | 33 | 学习站没有来源与取舍说明 | 读者无法判断动画是否为真实计算 | README 增加参考与调研；动画状态全部来自 TypeScript 算法，暂停/单步作用在真实状态上 |
+| 34 | 公式用下划线、尖号与普通字号硬拼，核心式子与步骤公式都不像数学排版 | 熵权法页面的 `e_j = −k Σ p_ij ln p_ij, k = 1/ln n` 直接以下划线显示；长公式在 375px 下被裁切 | 接入 KaTeX：25 条核心式子改为 LaTeX，公式卡重做（分类色条 + LaTeX 标记）；原理步骤支持 `$...$` 行内公式；长公式改为 `aligned` / `cases` 多行；新增 25 条公式解析测试，移动端全部核心式子 `scrollWidth === clientWidth` |
 
 ## 未修，以及为什么
 
@@ -58,7 +59,7 @@
 
 ```bash
 pnpm install
-pnpm test        # 102 条
+pnpm test        # 103 条
 pnpm typecheck
 pnpm build
 pnpm build:single
@@ -81,7 +82,8 @@ pnpm build:single
 - 手机端：375px 下首页 / ACO 详情 / 实验室 `scrollWidth === innerWidth`；导航按钮 `aria-expanded=true`，菜单含三项，跳转后自动收起。
 - 线上动画：ACO 播放 4 代后历史最优 3.093（初始 3.787），旁白显示「第 4 代 … 挥发 25% 后沉积」；SA 第 15 步 T=6.880；控制台 0 error，网络 0 失败。
 - 实验室迁移：`/lab/data` 左轨 240px；「直接导入内置数据」→ 目标 → 模型 → 结论 → 导出全流程可用。
-- 自动化：`pnpm test` 102 条通过（含 27 条算法正确性 + 目录完整性）；`typecheck`、`build`、`build:single`（523.19 kB）全部通过。
+- 公式：25 个详情页均渲染 KaTeX，字体 `KaTeX_Main` 已加载；375px 下 25 条核心式子全部 `scrollWidth === clientWidth`，控制台 0 error、网络 0 失败。
+- 自动化：`pnpm test` 103 条通过（含 27 条算法正确性 + 1 条公式解析 + 目录完整性）；`typecheck`、`build`、`build:single`（2.25 MB，KaTeX 字体已内联）全部通过。
 - 部署：Site `37mxh1655a5c844nl1s`，Deployment `dep_6b0e5b5d4f5de1d28889e48f`，静态资源 527,043 B。
 
 ### 旧五步链路（保留）

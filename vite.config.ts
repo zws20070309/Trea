@@ -20,5 +20,7 @@ export default defineConfig(({ mode }) => ({
     target: 'es2022',
     outDir: mode === 'single' ? 'dist-single' : 'dist',
     emptyOutDir: true,
+    // 单文件产物需要把 KaTeX 字体一起内联，断网双击打开时公式才不会掉字体
+    assetsInlineLimit: mode === 'single' ? 1024 * 1024 : 4096,
   },
 }))

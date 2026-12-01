@@ -11,12 +11,12 @@ export const evaluation: AlgorithmMeta[] = [
       '把复杂决策拆成目标、准则与方案三层，用两两比较构造判断矩阵，求特征向量得到权重。一致性比率提醒你：这套比较是否自相矛盾。',
     difficulty: '入门',
     tags: ['主观赋权', '判断矩阵', '一致性检验'],
-    formula: 'Aw = λmax w,  CR = CI / RI < 0.1',
+    formula: String.raw`A\mathbf{w}=\lambda_{\max}\mathbf{w},\qquad CR=\frac{CI}{RI}<0.1`,
     steps: [
       { title: '建层次', text: '目标层、准则层、方案层，准则之间尽量相互独立。' },
       { title: '两两比较', text: '用 1–9 标度回答「A 比 B 重要多少」，填满上三角。' },
       { title: '求权重', text: '归一化判断矩阵，按行求和，得到近似特征向量。' },
-      { title: '查一致性', text: '计算 λmax、CI 与 CR；CR 超过 0.1 就要回去改比较。' },
+      { title: '查一致性', text: '计算 $\\lambda_{\\max}$、$CI$ 与 $CR$；$CR$ 超过 0.1 就要回去改比较。' },
     ],
     pseudocode: [
       '构造判断矩阵 A（正互反）',
@@ -49,12 +49,12 @@ export const evaluation: AlgorithmMeta[] = [
       '信息熵衡量指标的不确定性：某个指标在各样本间差异越大，熵越小，说明它携带的区分信息越多，权重就越高。',
     difficulty: '入门',
     tags: ['客观赋权', '信息熵', '指标筛选'],
-    formula: 'wⱼ = (1 − eⱼ) / Σ(1 − eₖ)',
+    formula: String.raw`\begin{aligned}e_j&=-k\sum_{i=1}^{n}p_{ij}\ln p_{ij},\quad k=\frac{1}{\ln n}\\ w_j&=\frac{1-e_j}{\sum_{k}(1-e_k)}\end{aligned}`,
     steps: [
       { title: '统一方向', text: '正向指标与负向指标先转成同一方向，再做归一化。' },
       { title: '算比重', text: '每个样本在该指标下的占比 pᵢⱼ。' },
-      { title: '算熵值', text: 'eⱼ = −k Σ pᵢⱼ ln pᵢⱼ，k = 1/ln n。' },
-      { title: '得权重', text: '差异系数 1−eⱼ 越大，权重越高；最后归一化。' },
+      { title: '算熵值', text: '$e_j=-k\\sum_{i=1}^{n}p_{ij}\\ln p_{ij}$，$k=1/\\ln n$。' },
+      { title: '得权重', text: '差异系数 $1-e_j$ 越大，权重越高；最后归一化。' },
     ],
     pseudocode: [
       '极差归一化 X′',
@@ -86,12 +86,12 @@ export const evaluation: AlgorithmMeta[] = [
       '先在加权归一化空间里构造正理想解与负理想解，再比较每个方案到两者的距离。它不要求指标独立，结果直观、可解释。',
     difficulty: '入门',
     tags: ['多指标排序', '理想解', '相对贴近度'],
-    formula: 'Cᵢ = dᵢ⁻ / (dᵢ⁺ + dᵢ⁻)',
+    formula: String.raw`C_i=\frac{d_i^{-}}{d_i^{+}+d_i^{-}}`,
     steps: [
       { title: '归一化', text: '消除量纲，常用向量归一化或极差归一化。' },
       { title: '加权', text: '把权重乘到归一化矩阵上，权重来源必须写清楚。' },
       { title: '找两端', text: '每个指标取最优值组成正理想解，最差值组成负理想解。' },
-      { title: '算距离排序', text: '计算欧氏距离与相对贴近度，按 Cᵢ 从大到小排序。' },
+      { title: '算距离排序', text: '计算欧氏距离与相对贴近度，按 $C_i$ 从大到小排序。' },
     ],
     pseudocode: [
       '归一化并加权得到 Z',
@@ -124,11 +124,11 @@ export const evaluation: AlgorithmMeta[] = [
       '评价对象在多个因素上对各个评语等级有不同程度的隶属。用权重把隶属度矩阵合成为综合隶属向量，再按最大隶属度或加权得分给出结论。',
     difficulty: '进阶',
     tags: ['隶属度', '评语等级', '模糊合成'],
-    formula: 'B = A ∘ R',
+    formula: String.raw`B=A\circ R`,
     steps: [
       { title: '定集合', text: '确定因素集 U、评语集 V，以及每个因素的权重 A。' },
       { title: '建隶属矩阵', text: '对每个因素给出对各评语等级的隶属度，得到 R。' },
-      { title: '合成', text: '选择合成算子（加权平均或最大最小），计算 B = A∘R。' },
+      { title: '合成', text: '选择合成算子（加权平均或最大最小），计算 $B=A\\circ R$。' },
       { title: '读结论', text: '最大隶属度告诉你最像哪一级，加权得分给出连续刻度。' },
     ],
     pseudocode: [

@@ -11,7 +11,7 @@ export const optimization: AlgorithmMeta[] = [
       '当目标与约束都是线性时，最优解一定落在可行域的顶点上。图解法把一个代数问题变成一眼能看懂的几何问题，单纯形则沿着顶点一路走过去。',
     difficulty: '入门',
     tags: ['约束优化', '图解法', '单纯形'],
-    formula: 'max cᵀx   s.t. Ax ≤ b, x ≥ 0',
+    formula: String.raw`\max_{\mathbf{x}}\ \mathbf{c}^{\top}\mathbf{x}\quad\text{s.t.}\quad A\mathbf{x}\le\mathbf{b},\ \mathbf{x}\ge\mathbf{0}`,
     steps: [
       { title: '画约束', text: '每条线性约束都是一条直线，取满足不等号的半平面。' },
       { title: '求交集', text: '所有半平面相交得到可行域，通常是凸多边形。' },
@@ -47,11 +47,11 @@ export const optimization: AlgorithmMeta[] = [
       '用一个随温度下降的接受概率，允许算法暂时接受更差的解，从而跳出局部最优。温度高时四处探索，温度趋零时退化为贪心。',
     difficulty: '进阶',
     tags: ['元启发式', '跳出局部最优', '温度调度'],
-    formula: 'P(accept) = exp(−ΔE / T)',
+    formula: String.raw`P(\text{accept})=\begin{cases}1, & \Delta E\le 0\\ e^{-\Delta E/T}, & \Delta E>0\end{cases}`,
     steps: [
       { title: '高温起步', text: '从任意可行解出发，给一个足够高的初始温度。' },
       { title: '邻域扰动', text: '对当前解做一次小改动，得到候选解。' },
-      { title: '依概率接受', text: '更好就接受；更差则以 exp(−ΔE/T) 的概率接受。' },
+      { title: '依概率接受', text: '更好就接受；更差则以 $\\exp(-\\Delta E/T)$ 的概率接受。' },
       { title: '降温', text: '按调度逐步降低温度，重复直到温度接近零。' },
     ],
     pseudocode: [
@@ -87,7 +87,7 @@ export const optimization: AlgorithmMeta[] = [
       '用种群表示一组候选解，通过选择、交叉和变异不断产生新一代。它不依赖梯度，适合组合优化和黑箱目标。',
     difficulty: '进阶',
     tags: ['种群搜索', '交叉变异', '组合优化'],
-    formula: 'fit(x) ∝ 1 / (1 + loss(x))',
+    formula: String.raw`\operatorname{fit}(x)\propto\frac{1}{1+\operatorname{loss}(x)}`,
     steps: [
       { title: '初始化种群', text: '随机生成 N 个可行解，保证编码可交叉、可变异。' },
       { title: '选择', text: '按适应度让更好的个体有更大概率成为父母。' },
@@ -125,9 +125,9 @@ export const optimization: AlgorithmMeta[] = [
       '蚂蚁按信息素浓度与启发式距离概率选边，短路径会留下更多信息素。挥发避免停滞，沉积形成正反馈，好路径逐渐显形。',
     difficulty: '进阶',
     tags: ['群体智能', '信息素', 'TSP'],
-    formula: 'p_ij ∝ τ_ij^α · η_ij^β',
+    formula: String.raw`p_{ij}\propto\tau_{ij}^{\alpha}\,\eta_{ij}^{\beta}`,
     steps: [
-      { title: '初始化', text: '所有边给相同信息素，设置蚂蚁数量与 α、β。' },
+      { title: '初始化', text: '所有边给相同信息素，设置蚂蚁数量与 $\\alpha$、$\\beta$。' },
       { title: '构造路径', text: '每只蚂蚁从起点出发，按概率选择下一条未访问的边。' },
       { title: '挥发', text: '旧信息素按比例蒸发，避免早期偶然选择锁死搜索。' },
       { title: '沉积', text: '按路径长度释放信息素，短路径获得更强的正反馈。' },
@@ -164,7 +164,7 @@ export const optimization: AlgorithmMeta[] = [
       '粒子在搜索空间里飞行，速度由惯性、个体最优和群体最优共同决定。它实现简单、参数少，适合连续函数优化。',
     difficulty: '进阶',
     tags: ['群体智能', '连续优化', '速度更新'],
-    formula: 'v ← ωv + c₁r₁(pbest−x) + c₂r₂(gbest−x)',
+    formula: String.raw`\begin{aligned}\mathbf{v}\leftarrow{}&\omega\mathbf{v}+c_1 r_1\left(\mathbf{p}_{\text{best}}-\mathbf{x}\right)\\&+c_2 r_2\left(\mathbf{g}_{\text{best}}-\mathbf{x}\right)\end{aligned}`,
     steps: [
       { title: '撒粒子', text: '在定义域内随机初始化位置与速度，计算适应度。' },
       { title: '记最优', text: '每个粒子保存自己的历史最优，群体保存全局最优。' },
@@ -202,9 +202,9 @@ export const optimization: AlgorithmMeta[] = [
       '当问题具有最优子结构且子问题重叠时，用表格保存子问题答案，避免重复计算。0-1 背包是理解状态与转移最直观的例子。',
     difficulty: '进阶',
     tags: ['最优子结构', '状态转移', '0-1 背包'],
-    formula: 'dp[i][w] = max(dp[i−1][w], dp[i−1][w−wᵢ] + vᵢ)',
+    formula: String.raw`\begin{aligned}dp[i][w]={}&\max\bigl(dp[i-1][w],\\&dp[i-1][w-w_i]+v_i\bigr)\end{aligned}`,
     steps: [
-      { title: '定义状态', text: 'dp[i][w] 表示前 i 件物品、容量 w 时的最大价值。' },
+      { title: '定义状态', text: '$dp[i][w]$ 表示前 $i$ 件物品、容量 $w$ 时的最大价值。' },
       { title: '写转移', text: '每件物品只有拿或不拿两种选择，取两者较大值。' },
       { title: '填表', text: '按物品与容量从小到大填，保证依赖的格子已经算好。' },
       { title: '回溯', text: '从右下角倒推，判断每件物品是否被选中。' },

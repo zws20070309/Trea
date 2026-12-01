@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import FormulaBlock from '@/components/math/FormulaBlock.vue'
+import MathText from '@/components/math/MathText.vue'
 import VizPending from '@/components/viz/VizPending.vue'
 import { vizFor } from '@/components/viz/registry'
 import {
@@ -107,14 +109,26 @@ function scrollTo(id: string): void {
               </span>
               <div>
                 <h3 class="text-sm font-medium text-ink">{{ step.title }}</h3>
-                <p class="mt-1 text-[13px] leading-relaxed text-ink-muted">{{ step.text }}</p>
+                <p class="mt-1 text-[13px] leading-relaxed text-ink-muted">
+                  <MathText :text="step.text" />
+                </p>
               </div>
             </li>
           </ol>
 
-          <div class="mt-5 rounded border border-line bg-paper-3 px-4 py-3">
-            <p class="text-xs text-ink-subtle">核心式子</p>
-            <code class="num mt-1 block overflow-x-auto text-sm text-ink">{{ algorithm.formula }}</code>
+          <div class="relative mt-6 overflow-hidden rounded border border-line bg-paper-2 px-5 py-6">
+            <span
+              class="absolute inset-y-0 left-0 w-0.5"
+              :style="{ background: `var(${category.colorVar})` }"
+              aria-hidden="true"
+            />
+            <div class="flex items-center justify-between gap-3">
+              <p class="text-xs font-medium tracking-wide text-ink-subtle">核心式子</p>
+              <span class="rounded border border-line px-1.5 py-0.5 text-[10px] text-ink-subtle">
+                LaTeX
+              </span>
+            </div>
+            <FormulaBlock :latex="algorithm.formula" class="mt-4" />
           </div>
         </section>
 
