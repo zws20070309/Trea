@@ -349,30 +349,37 @@
   }
 }
 
-/* v-tilt 注入的边缘高光：只在指针所在一小段边框出现 */
+/* v-tilt 注入的边缘高光：SVG 矩形描边只画指针最近的一小段弧，
+   不再用径向渐变铺满整条边或整圈，避免小卡片出现整圈亮边。 */
 .tilt-glow {
   position: absolute;
   inset: 0;
   z-index: 4;
-  border-radius: inherit;
-  padding: 2px;
-  background: radial-gradient(
-    circle var(--tilt-glow-size, 120px) at var(--tilt-x, 50%) var(--tilt-y, 50%),
-    var(--tilt-color, var(--color-brand)) 0%,
-    color-mix(in srgb, var(--tilt-color, var(--color-brand)) 55%, transparent) 38%,
-    transparent 72%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   opacity: 0;
   transition: opacity 160ms ease;
   pointer-events: none;
+}
+
+.tilt-glow rect {
+  fill: none;
+  stroke: var(--tilt-color, var(--color-brand));
+  stroke-linecap: round;
+}
+
+.tilt-glow-soft {
+  stroke-width: 5px;
+  opacity: 0.24;
+}
+
+.tilt-glow-core {
+  stroke-width: 1.6px;
+}
+
+.tilt-is-active > .tilt-glow {
+  opacity: 1;
 }
 
 .tilt-is-active > .tilt-glow {

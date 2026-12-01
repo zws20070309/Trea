@@ -39,7 +39,7 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 <template>
   <div class="featured-showcase">
     <div
-      v-tilt="{ max: 1.2, color: `var(${activeCategory.colorVar})`, glow: 200 }"
+      v-tilt="{ max: 1.2, color: `var(${activeCategory.colorVar})`, spread: 96 }"
       id="featured-panel"
       class="showcase-preview"
       role="tabpanel"
@@ -57,14 +57,18 @@ function onKeydown(event: KeyboardEvent, index: number): void {
       </div>
 
       <div class="preview-stage mt-3">
-        <MiniAlgorithmCanvas :algorithm-id="activeId" :category="active.category" />
+        <Transition name="mini-swap" mode="out-in">
+          <MiniAlgorithmCanvas :key="activeId" :algorithm-id="activeId" :category="active.category" />
+        </Transition>
         <span class="preview-badge num">{{ active.en }}</span>
       </div>
 
-      <div class="mt-4">
-        <h3 class="text-[22px] font-semibold tracking-tight text-ink">{{ active.name }}</h3>
-        <p class="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-ink-muted">{{ active.tagline }}</p>
-      </div>
+      <Transition name="copy-swap" mode="out-in">
+        <div :key="activeId" class="mt-4 min-h-[88px]">
+          <h3 class="text-[22px] font-semibold tracking-tight text-ink">{{ active.name }}</h3>
+          <p class="mt-2 max-w-[52ch] text-[13px] leading-relaxed text-ink-muted">{{ active.tagline }}</p>
+        </div>
+      </Transition>
 
       <div class="preview-foot">
         <RouterLink
@@ -83,7 +87,7 @@ function onKeydown(event: KeyboardEvent, index: number): void {
         v-for="(algorithm, index) in entries"
         :id="`featured-tab-${algorithm.id}`"
         :key="algorithm.id"
-        v-tilt="{ max: 2, color: `var(${categoryOf(algorithm.category).colorVar})`, glow: 80 }"
+        v-tilt="{ max: 2, color: `var(${categoryOf(algorithm.category).colorVar})`, spread: 110 }"
         type="button"
         role="tab"
         class="showcase-item"
@@ -117,11 +121,11 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 }
 
 .showcase-preview {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 430px;
   border: 1px solid var(--color-line);
-  border-top: 2px solid var(--row-color);
   background: var(--color-paper);
   padding: 18px;
   transition:
@@ -129,9 +133,24 @@ function onKeydown(event: KeyboardEvent, index: number): void {
     background-color 160ms ease;
 }
 
+/* 只保留左上一小段分类色，而不是一条贯穿整张卡顶部的长亮线 */
+.showcase-preview::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 64px;
+  height: 2px;
+  background: var(--row-color);
+  transition: width 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.showcase-preview:hover::before {
+  width: 96px;
+}
+
 .showcase-preview:hover {
   border-color: var(--color-line-strong);
-  border-top-color: var(--row-color);
   background: color-mix(in srgb, var(--row-color) 3%, var(--color-paper));
 }
 
@@ -152,6 +171,50 @@ function onKeydown(event: KeyboardEvent, index: number): void {
   letter-spacing: 0.08em;
   color: var(--color-ink-subtle);
   background: color-mix(in srgb, var(--color-paper) 88%, transparent);
+}
+
+.mini-swap-enter-active {
+  transition:
+    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mini-swap-leave-active {
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease;
+}
+
+.mini-swap-enter-from {
+  opacity: 0;
+  transform: translateY(8px) scale(0.985);
+}
+
+.mini-swap-leave-to {
+  opacity: 0;
+  transform: scale(1.015);
+}
+
+.copy-swap-enter-active {
+  transition:
+    opacity 300ms ease 60ms,
+    transform 300ms cubic-bezier(0.16, 1, 0.3, 1) 60ms;
+}
+
+.copy-swap-leave-active {
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
+}
+
+.copy-swap-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.copy-swap-leave-to {
+  opacity: 0;
+  transform: translateY(-3px);
 }
 
 .preview-foot {
@@ -191,6 +254,11 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 
 .showcase-item:hover {
   background: var(--color-paper-2);
+}
+
+.showcase-item:focus-visible {
+  outline-offset: -2px;
+  border-radius: 0;
 }
 
 .showcase-item.is-active {
