@@ -8,7 +8,7 @@
 
 ## 网站结构
 
-- **首页 `/`**：算法地图、分类入口、精选算法、学习路径，以及一枚实时运行的蚁群动画（Canvas，不是视频）。
+- **首页 `/`**：科学标本拼贴 + 实时蚁群画布（Canvas，不是视频），带选择框、连线、指针视差与滚动展开；右上角可切换日/夜模式，暗色以开关为圆心圆形扩散过渡。
 - **算法图鉴 `/algorithms`**：25 个算法，支持按 7 类筛选、按中英文名 / 标签搜索。
 - **算法详情 `/algorithms/:id`**：可播放动画 + 参数面板 + 实时旁白 + 伪代码高亮 + 原理步骤 + 适用/不适用 + 常见坑 + 复杂度 + 相关算法。
 - **学习路径 `/paths`**：四条按任务组织的路线：从数据到模型、优化与智能搜索、评价预测、网络仿真。
@@ -43,7 +43,7 @@
 ```bash
 pnpm install
 pnpm dev          # 开发服务器
-pnpm test         # 103 条单元测试（算法正确性 + 公式解析 + 旧实验室 + 令牌扫描）
+pnpm test         # 106 条单元测试（算法正确性 + 公式解析 + 旧实验室 + 令牌扫描）
 pnpm typecheck    # vue-tsc
 pnpm build        # 生产构建
 pnpm build:single # 单文件产物 dist-single/index.html，可断网双击打开
@@ -55,19 +55,22 @@ pnpm build:single # 单文件产物 dist-single/index.html，可断网双击打�
 src/data/algorithms/   算法目录：分类、原理、伪代码、复杂度、常见坑
 src/algorithms/        纯 TypeScript 算法内核（ACO/SA/GA/PSO/K-means/Dijkstra…）
 src/components/viz/    25 个 Canvas 动画 + 播放/单步/参数/旁白框架
-src/components/layout/ 全站头部、页脚、实验室步骤栏
+src/components/home/   首屏科学拼贴、标本卡与 ACO 实时画布
+src/components/layout/ 全站头部、页脚、步骤栏、日/夜开关
+src/directives/        滚动揭示等轻量指令
 src/views/             首页、算法库、详情、学习路径、实验室五步页
 src/core/              旧实验室的统计与模型内核（零 DOM）
-src/stores/            Pinia 状态（数据、设置、运行）
+src/stores/            Pinia 状态（数据、设置、运行、主题）
 src/components/math/   KaTeX 公式块与 $...$ 行内公式渲染
-tests/                 103 条测试：算法、公式解析、统计、令牌、硬编码色值扫描
+tests/                 106 条测试：算法、公式解析、统计、令牌、硬编码色值扫描
 docs/                  调研、方法、设计系统、已知问题、参赛材料
 ```
 
 ## 设计约束
 
 - 颜色只来自 `src/styles/main.css` 的设计令牌；`tests/tokens.hardcoded.spec.ts` 会扫描硬编码色值。
-- 文本对比度 ≥4.5:1，数据线 ≥3:1；`tests/tokens.contrast.spec.ts` 自动断言。
+- 文本对比度 ≥4.5:1，数据线 ≥3:1；`tests/tokens.contrast.spec.ts` 同时断言浅色与暗色两套令牌。
+- 暗色不是简单反色：只覆盖同名颜色令牌，画布、KaTeX、表格与图表同步；首帧前恢复已保存主题，避免闪屏。
 - 公式用 KaTeX 排版：核心式子放在带分类色条的公式卡里，原理步骤用 `$...$` 行内公式；25 条 LaTeX 全部有解析测试。
 - 公式字体自托管；单文件构建会把 KaTeX 字体一起内联，断网打开也不掉字体。
 - 动画尊重 `prefers-reduced-motion`：首页动画在减少动态偏好下直接展示静态结果。

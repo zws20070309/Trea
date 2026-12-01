@@ -81,7 +81,7 @@
 
 ```bash
 pnpm install
-pnpm test        # 103 条
+pnpm test        # 106 条
 pnpm typecheck
 pnpm build
 pnpm build:single
@@ -120,7 +120,7 @@ pnpm build:single
 - 主题切换：暗→亮与亮→暗都出现以开关为中心的 640ms 圆形扩散；切换瞬间画布同步变为新主题底色（暗色 rgb(14,17,22) / 亮色 rgb(255,255,255)）；减少动态偏好下直接切换、无 View Transition。
 - 响应式：320/375/768/1024/1440 下首页、图鉴、详情、路径、实验室均无页面级横向溢出；开关命中区 44×44 且不出视口；首屏外 `.reveal` 进入视口后全部揭示。
 - 自动化：`pnpm test` 14 个文件 / 106 条通过；`pnpm typecheck`、`pnpm build`、`pnpm build:single` 通过。
-- 部署：待本次构建完成后更新。
+- 部署：Site `37mxh1655a5c844nl1s`，Deployment `dep_redacted`，FunctionWeb，source 1,195,620 B；线上首屏 4 张标本卡、4 条连线、画布 457×300；暗→亮与亮→暗的 640ms 圆形扩散、25 张图鉴卡、实验室 5 步均复验，浏览器控制台 0 error。
 
 ### 2026-12-01 前端交互与可视化审计
 
