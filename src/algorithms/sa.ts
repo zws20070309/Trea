@@ -1,7 +1,13 @@
 import { mulberry32 } from '@/core/math/prng'
 import type { Point } from './tsp'
 
-export type LandscapeId = 'rastrigin' | 'ackley'
+export type LandscapeId =
+  | 'rastrigin'
+  | 'ackley'
+  | 'sphere'
+  | 'rosenbrock'
+  | 'himmelblau'
+  | 'griewank'
 
 export interface Landscape {
   id: LandscapeId
@@ -30,6 +36,35 @@ export const landscapes: Landscape[] = [
       const b = -Math.exp(0.5 * (Math.cos(2 * Math.PI * x) + Math.cos(2 * Math.PI * y)))
       return a + b + Math.E + 20
     },
+  },
+  {
+    id: 'sphere',
+    label: 'Sphere 光滑碗形',
+    description: '只有一个全局最优的光滑凸函数；用来对照“没有局部陷阱时”粒子收敛有多快。',
+    domain: 5,
+    evaluate: (x, y) => x * x + y * y,
+  },
+  {
+    id: 'rosenbrock',
+    label: 'Rosenbrock 香蕉谷',
+    description: '最优点藏在一条弯曲的窄谷里；梯度方向并不直指谷底，适合观察粒子沿谷底爬行。',
+    domain: 2.5,
+    evaluate: (x, y) => (1 - x) ** 2 + 100 * (y - x * x) ** 2,
+  },
+  {
+    id: 'himmelblau',
+    label: 'Himmelblau 四谷',
+    description: '四个等值局部最优，分别落在四个象限；用来观察群体是否只挤进其中一个谷。',
+    domain: 5,
+    evaluate: (x, y) => (x * x + y - 11) ** 2 + (x + y * y - 7) ** 2,
+  },
+  {
+    id: 'griewank',
+    label: 'Griewank 涟漪',
+    description: '宽阔盆地叠着许多小幅涟漪，局部最优密集但彼此很浅；用来观察惯性权重的影响。',
+    domain: 8,
+    evaluate: (x, y) =>
+      1 + (x * x + y * y) / 4000 - Math.cos(x) * Math.cos(y / Math.SQRT2),
   },
 ]
 

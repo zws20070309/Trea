@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import VizFrame from './VizFrame.vue'
 import { readPalette } from './palette'
-import { buildLandscapeImage } from './landscape'
+import { buildLandscapeContours, buildLandscapeImage } from './landscape'
 import { useCanvasStage } from './useCanvasStage'
 import { useSimLoop } from './useSimLoop'
 import { PsoSolver } from '@/algorithms/pso'
@@ -101,8 +101,13 @@ function setSpeed(value: number): void {
   speed.value = value
 }
 
-let heat: { width: number; height: number; image: HTMLCanvasElement; landscape: LandscapeId } | null =
-  null
+let heat: {
+  width: number
+  height: number
+  image: HTMLCanvasElement
+  contours: HTMLCanvasElement
+  landscape: LandscapeId
+} | null = null
 
 const { bindCanvas, context, size } = useCanvasStage(draw)
 
@@ -141,10 +146,18 @@ function draw(_alpha: number): void {
         palette.category.optimization,
         palette.paper,
       ),
+      contours: buildLandscapeContours(
+        landscape.value.evaluate,
+        domain,
+        width,
+        height,
+        palette.ink,
+      ),
     }
   }
   ctx.imageSmoothingEnabled = true
   ctx.drawImage(heat.image, pad.left, pad.top, width, height)
+  ctx.drawImage(heat.contours, pad.left, pad.top, width, height)
 
   const area = {
     px: (x: number) => pad.left + ((x + domain) / (2 * domain)) * width,
@@ -232,7 +245,7 @@ function draw(_alpha: number): void {
 <template>
   <VizFrame
     title="粒子群 · 个体记忆与群体信息"
-    subtitle="小点是粒子，短线是速度方向，绿色菱形是群体当前最优"
+    subtitle="底色与等高线表示能量高低；小点是粒子，短线是速度方向，绿色菱形是群体当前最优"
     stage-label="粒子群二维地形动画"
     :narration="narration"
     :pseudocode="[
@@ -276,6 +289,7 @@ function draw(_alpha: number): void {
         <select v-model="landscapeId" class="mt-1 min-h-11 w-full rounded border border-line-strong bg-paper px-2 text-xs">
           <option v-for="item in landscapes" :key="item.id" :value="item.id">{{ item.label }}</option>
         </select>
+        <span class="mt-1 block text-[11px] leading-relaxed text-ink-subtle">{{ landscape.description }}</span>
       </label>
       <label class="block text-xs">
         <span class="flex justify-between text-ink-muted">
