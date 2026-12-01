@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { RouterView, useRoute } from 'vue-router'
+import { RouterView } from 'vue-router'
 import SkipLink from './SkipLink.vue'
 import TopBar from './TopBar.vue'
 import StepRail from './StepRail.vue'
-
-const route = useRoute()
 </script>
 
 <template>
@@ -12,7 +10,7 @@ const route = useRoute()
   <div class="flex min-h-dvh flex-col bg-paper">
     <TopBar />
     <div class="mx-auto flex w-full max-w-[1440px] flex-1 flex-col lg:flex-row">
-      <StepRail v-if="route.path !== '/'" />
+      <StepRail />
       <main
         id="main"
         tabindex="-1"
