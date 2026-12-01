@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import CategoryGlyph from '@/components/viz/CategoryGlyph.vue'
 import { algorithms, categories, countOf } from '@/data/algorithms'
 
 type CategoryId = (typeof categories)[number]['id']
 
-const activeId = ref<CategoryId>(categories[0]!.id)
+const pinnedId = ref<CategoryId>(categories[0]!.id)
+const hoverId = ref<CategoryId | null>(null)
+const activeId = computed(() => hoverId.value ?? pinnedId.value)
 
 const activeIndex = computed(() => Math.max(0, categories.findIndex((item) => item.id === activeId.value)))
 const active = computed(() => categories[activeIndex.value] ?? categories[0]!)
@@ -13,8 +15,180 @@ const representatives = computed(() =>
   algorithms.filter((item) => item.category === active.value.id).slice(0, 4),
 )
 
-function select(id: CategoryId): void {
-  activeId.value = id
+const previewEl = ref<HTMLElement | null>(null)
+const rootEl = ref<HTMLElement | null>(null)
+const exit = ref<{ x: number; y: number } | null>(null)
+const safeTarget = ref<'preview' | 'tab' | null>(null)
+let revertTimer = 0
+let pointer = { x: 0, y: 0 }
+let lastInsidePreview = { x: 0, y: 0 }
+let lastInsideTab = { x: 0, y: 0 }
+
+function commit(id: CategoryId): void {
+  pinnedId.value = id
+  hoverId.value = null
+  keepOpen()
+}
+
+function preview(id: CategoryId): void {
+  hoverId.value = id
+  keepOpen()
+}
+
+function keepOpen(): void {
+  window.clearTimeout(revertTimer)
+  revertTimer = 0
+  exit.value = null
+  safeTarget.value = null
+}
+
+function scheduleRevert(): void {
+  window.clearTimeout(revertTimer)
+  revertTimer = window.setTimeout(() => {
+    revertTimer = 0
+    // 指针仍在安全三角区或二级区域内时保持展开，否则回到已选中的任务。
+    if (isSafe(pointer)) return
+    collapse()
+  }, 280)
+}
+
+function scheduleHardRevert(): void {
+  window.clearTimeout(revertTimer)
+  revertTimer = window.setTimeout(() => {
+    revertTimer = 0
+    collapse()
+  }, 140)
+}
+
+function collapse(): void {
+  hoverId.value = null
+  exit.value = null
+  safeTarget.value = null
+}
+
+function inRect(point: { x: number; y: number }, rect: DOMRect): boolean {
+  return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom
+}
+
+function clampY(value: number, rect: DOMRect): number {
+  return Math.min(rect.bottom - 1, Math.max(rect.top + 1, value))
+}
+
+function onTabEnter(id: CategoryId): void {
+  preview(id)
+}
+
+function onTabLeave(event: MouseEvent, id: CategoryId): void {
+  if ((hoverId.value ?? pinnedId.value) !== id) return
+  const tab = document.getElementById(`task-tab-${id}`)
+  const rect = tab?.getBoundingClientRect()
+  exit.value = rect
+    ? { x: rect.right - 1, y: clampY(lastInsideTab.y || event.clientY, rect) }
+    : { x: event.clientX, y: event.clientY }
+  safeTarget.value = 'preview'
+  scheduleRevert()
+}
+
+function onPreviewEnter(): void {
+  if (hoverId.value) keepOpen()
+}
+
+function onPreviewLeave(event: MouseEvent): void {
+  if (!hoverId.value) return
+  const rect = previewEl.value?.getBoundingClientRect()
+  exit.value = rect
+    ? { x: rect.left + 1, y: clampY(lastInsidePreview.y || event.clientY, rect) }
+    : { x: event.clientX, y: event.clientY }
+  safeTarget.value = 'tab'
+  scheduleRevert()
+}
+
+function isSafe(point: { x: number; y: number }): boolean {
+  const apex = exit.value
+  if (!apex || !safeTarget.value) return false
+  if (safeTarget.value === 'preview') {
+    const rect = previewEl.value?.getBoundingClientRect()
+    if (!rect) return false
+    if (point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom) return true
+    return inTriangle(point, apex, { x: rect.left, y: rect.top }, { x: rect.left, y: rect.bottom })
+  }
+  const tab = document.getElementById(`task-tab-${hoverId.value}`)
+  if (!tab) return false
+  const rect = tab.getBoundingClientRect()
+  if (point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom) return true
+  return inTriangle(point, apex, { x: rect.right, y: rect.top }, { x: rect.right, y: rect.bottom })
+}
+
+function inTriangle(
+  point: { x: number; y: number },
+  a: { x: number; y: number },
+  b: { x: number; y: number },
+  c: { x: number; y: number },
+): boolean {
+  const sign = (p1: { x: number; y: number }, p2: { x: number; y: number }, p3: { x: number; y: number }) =>
+    (p1.x - p3.x) * (p2.y - p3.y) - (p2.x - p3.x) * (p1.y - p3.y)
+  const d1 = sign(point, a, b)
+  const d2 = sign(point, b, c)
+  const d3 = sign(point, c, a)
+  const hasNegative = d1 < 0 || d2 < 0 || d3 < 0
+  const hasPositive = d1 > 0 || d2 > 0 || d3 > 0
+  return !(hasNegative && hasPositive)
+}
+
+function insideTarget(point: { x: number; y: number }): boolean {
+  if (safeTarget.value === 'preview') {
+    const rect = previewEl.value?.getBoundingClientRect()
+    return Boolean(rect && point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom)
+  }
+  if (safeTarget.value === 'tab' && hoverId.value) {
+    const tab = document.getElementById(`task-tab-${hoverId.value}`)
+    if (!tab) return false
+    const rect = tab.getBoundingClientRect()
+    return point.x >= rect.left && point.x <= rect.right && point.y >= rect.top && point.y <= rect.bottom
+  }
+  return false
+}
+
+function onPointerMove(event: PointerEvent): void {
+  pointer = { x: event.clientX, y: event.clientY }
+  if (!hoverId.value) return
+  const previewRect = previewEl.value?.getBoundingClientRect()
+  if (previewRect && inRect(pointer, previewRect)) {
+    lastInsidePreview = { x: pointer.x, y: pointer.y }
+  }
+  const activeTab = document.getElementById(`task-tab-${hoverId.value}`)
+  if (activeTab) {
+    const rect = activeTab.getBoundingClientRect()
+    if (inRect(pointer, rect)) lastInsideTab = { x: pointer.x, y: pointer.y }
+  }
+  const root = rootEl.value
+  if (root) {
+    const rect = root.getBoundingClientRect()
+    const inside =
+      pointer.x >= rect.left - 8 &&
+      pointer.x <= rect.right + 8 &&
+      pointer.y >= rect.top - 8 &&
+      pointer.y <= rect.bottom + 8
+    if (!inside) {
+      scheduleHardRevert()
+      return
+    }
+  }
+  if (!exit.value) return
+  if (!isSafe(pointer)) {
+    if (!revertTimer) scheduleRevert()
+    return
+  }
+  window.clearTimeout(revertTimer)
+  revertTimer = 0
+  if (insideTarget(pointer)) {
+    exit.value = null
+    safeTarget.value = null
+  }
+}
+
+function onRootLeave(): void {
+  if (hoverId.value) scheduleHardRevert()
 }
 
 function onKeydown(event: KeyboardEvent, index: number): void {
@@ -27,30 +201,38 @@ function onKeydown(event: KeyboardEvent, index: number): void {
   else return
   event.preventDefault()
   const target = categories[next]!
-  activeId.value = target.id
+  commit(target.id)
   document.getElementById(`task-tab-${target.id}`)?.focus()
 }
+
+onMounted(() => window.addEventListener('pointermove', onPointerMove, { passive: true }))
+
+onBeforeUnmount(() => {
+  window.removeEventListener('pointermove', onPointerMove)
+  window.clearTimeout(revertTimer)
+})
 </script>
 
 <template>
-  <div class="task-explorer">
+  <div ref="rootEl" class="task-explorer" @mouseleave="onRootLeave">
     <div class="task-tabs" role="tablist" aria-label="按任务选择算法">
       <button
         v-for="(category, index) in categories"
         :id="`task-tab-${category.id}`"
         :key="category.id"
-        v-tilt="{ max: 2 }"
+        v-tilt="{ max: 2, color: 'var(--tab-color)', glow: 90 }"
         type="button"
         role="tab"
         class="task-tab"
         :class="{ 'is-active': activeId === category.id }"
         :style="{ '--tab-color': `var(${category.colorVar})` }"
         :aria-selected="activeId === category.id"
-        :aria-controls="`task-panel-${category.id}`"
-        :tabindex="activeId === category.id ? 0 : -1"
-        @mouseenter="select(category.id)"
-        @focus="select(category.id)"
-        @click="select(category.id)"
+        aria-controls="task-panel"
+        :tabindex="pinnedId === category.id ? 0 : -1"
+        @mouseenter="onTabEnter(category.id)"
+        @mouseleave="onTabLeave($event, category.id)"
+        @focus="commit(category.id)"
+        @click="commit(category.id)"
         @keydown="onKeydown($event, index)"
       >
         <span class="num task-index">0{{ index + 1 }}</span>
@@ -66,12 +248,15 @@ function onKeydown(event: KeyboardEvent, index: number): void {
     </div>
 
     <div
-      v-tilt="{ max: 2 }"
-      :id="`task-panel-${active.id}`"
+      ref="previewEl"
+      v-tilt="{ max: 2, color: 'var(--tab-color)', glow: 180 }"
+      id="task-panel"
       class="task-preview"
       role="tabpanel"
       :aria-labelledby="`task-tab-${active.id}`"
       :style="{ '--tab-color': `var(${active.colorVar})` }"
+      @mouseenter="onPreviewEnter"
+      @mouseleave="onPreviewLeave"
     >
       <span class="preview-ghost num" aria-hidden="true">0{{ activeIndex + 1 }}</span>
       <div class="relative z-10">
