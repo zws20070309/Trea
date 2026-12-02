@@ -4,6 +4,7 @@ import { readPalette } from '@/components/viz/palette'
 import { buildLandscapeContours, buildLandscapeImage } from '@/components/viz/landscape'
 import { useCanvasStage } from '@/components/viz/useCanvasStage'
 import { landscapes } from '@/algorithms/sa'
+import { AcoSolver } from '@/algorithms/aco'
 import type { CategoryId } from '@/data/algorithms/types'
 
 type MiniId = 'aco' | 'sa' | 'pso' | 'kmeans' | 'dijkstra' | 'topsis'
@@ -193,68 +194,25 @@ const ACO_CITIES: Point2[] = [
   [0.93, 0.62],
 ]
 
-function nearestTour(cities: Point2[]): number[] {
-  const visited = new Set<number>([0])
-  const tour = [0]
-  let current = 0
-  while (tour.length < cities.length) {
-    let next = -1
-    let best = Infinity
-    for (let index = 0; index < cities.length; index++) {
-      if (visited.has(index)) continue
-      const from = cities[current]!
-      const to = cities[index]!
-      const distance = Math.hypot(to[0] - from[0], to[1] - from[1])
-      if (distance < best) {
-        best = distance
-        next = index
-      }
-    }
-    if (next < 0) break
-    visited.add(next)
-    tour.push(next)
-    current = next
-  }
-  return tour
-}
+const ACO_SOLVER = new AcoSolver(
+  ACO_CITIES.map(([x, y]) => ({ x, y })),
+  {
+    ants: 12,
+    alpha: 1,
+    beta: 3,
+    rho: 0.25,
+    q: 120,
+    seed: 20261201,
+  },
+)
+// 首页预览只跑固定代数，拿到真实的 ACO 最优回路；动画本身仍沿这条回路巡游。
+for (let iteration = 0; iteration < 40; iteration++) ACO_SOLVER.step()
 
-function improveTour(cities: Point2[], tour: number[]): number[] {
-  const next = [...tour]
-  const distance = (a: number, b: number) => {
-    const from = cities[a]!
-    const to = cities[b]!
-    return Math.hypot(to[0] - from[0], to[1] - from[1])
-  }
-  for (let pass = 0; pass < 32; pass++) {
-    let improved = false
-    for (let i = 1; i < next.length - 1; i++) {
-      for (let j = i + 1; j < next.length; j++) {
-        const a = next[i - 1]!
-        const b = next[i]!
-        const c = next[j]!
-        const d = next[(j + 1) % next.length]!
-        if (a === d) continue
-        const delta = distance(a, c) + distance(b, d) - distance(a, b) - distance(c, d)
-        if (delta < -1e-9) {
-          let left = i
-          let right = j
-          while (left < right) {
-            const swap = next[left]!
-            next[left] = next[right]!
-            next[right] = swap
-            left++
-            right--
-          }
-          improved = true
-        }
-      }
-    }
-    if (!improved) break
-  }
-  return next
-}
-
-const ACO_TOUR = improveTour(ACO_CITIES, nearestTour(ACO_CITIES))
+const ACO_TOUR = (() => {
+  const raw = ACO_SOLVER.bestTour
+  const start = raw.indexOf(0)
+  return start > 0 ? [...raw.slice(start), ...raw.slice(0, start)] : [...raw]
+})()
 
 interface TourSegment {
   ax: number
@@ -337,10 +295,7 @@ function drawAco(ctx: CanvasRenderingContext2D, plot: Plot, time: number, accent
   }
   ctx.globalAlpha = 1
 
-  // 当前最优回路
-  ctx.strokeStyle = palette.ink
-  ctx.lineWidth = 1.1
-  ctx.globalAlpha = 0.5
+  // 当前最优回路：先铺一层纸色描边，再用分类色压实，避免被信息素晕染淹没。
   ctx.beginPath()
   ACO_TOUR.forEach((cityIndex, order) => {
     const city = point(cityIndex)
@@ -348,6 +303,13 @@ function drawAco(ctx: CanvasRenderingContext2D, plot: Plot, time: number, accent
     else ctx.lineTo(city.x, city.y)
   })
   ctx.closePath()
+  ctx.strokeStyle = palette.paper
+  ctx.lineWidth = 3.4
+  ctx.globalAlpha = 0.82
+  ctx.stroke()
+  ctx.strokeStyle = accent
+  ctx.lineWidth = 1.6
+  ctx.globalAlpha = 0.92
   ctx.stroke()
   ctx.globalAlpha = 1
 
@@ -408,7 +370,7 @@ function drawAco(ctx: CanvasRenderingContext2D, plot: Plot, time: number, accent
 
   return {
     tag: 'ACO · PHEROMONE',
-    metric: `TOUR ${(3.06 + 0.02 * Math.sin(time * 0.8)).toFixed(3)}`,
+    metric: `TOUR ${ACO_TOTAL.toFixed(3)}`,
     progress,
     phase: 'SWARM',
   }
