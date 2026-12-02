@@ -58,7 +58,7 @@ export const graph: AlgorithmMeta[] = [
       '把所有边按权重排序，依次尝试加入；若两个端点已在同一连通块就跳过。选够 V−1 条边时，得到的树总权重最小。',
     difficulty: '入门',
     tags: ['生成树', '并查集', '网络设计'],
-    formula: String.raw`T=\operatorname*{arg\,min}_{T}\sum_{e\in T}w(e)`,
+    formula: String.raw`T^{\star}=\operatorname*{arg\,min}_{T\subseteq E}\sum_{e\in T}w(e)`,
     steps: [
       { title: '排序', text: '把所有边按权重升序排列。' },
       { title: '并查集', text: '每个点先自成一个集合，支持快速查根与合并。' },

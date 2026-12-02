@@ -416,4 +416,34 @@ describe('算法图鉴完整性', () => {
       ).not.toThrow()
     }
   })
+
+  it('多行核心式子都放在 aligned / gathered / cases 环境中', () => {
+    for (const algorithm of algorithms) {
+      if (algorithm.formula.includes('\\\\')) {
+        expect(algorithm.formula, algorithm.id).toMatch(
+          /\\begin\{(aligned|gathered|cases|array)\}/,
+        )
+      }
+    }
+  })
+
+  it('原理步骤中的行内公式都能被 KaTeX 解析', () => {
+    for (const algorithm of algorithms) {
+      for (const step of algorithm.steps) {
+        const pattern = /\$([^$]+)\$/g
+        let match: RegExpExecArray | null
+        while ((match = pattern.exec(step.text)) !== null) {
+          expect(
+            () =>
+              katex.renderToString(match![1]!, {
+                displayMode: false,
+                throwOnError: true,
+                strict: false,
+              }),
+            `${algorithm.id}: ${match![1]}`,
+          ).not.toThrow()
+        }
+      }
+    }
+  })
 })

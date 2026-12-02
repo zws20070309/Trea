@@ -196,7 +196,7 @@ export const optimization: AlgorithmMeta[] = [
       '粒子在搜索空间里飞行，速度由惯性、个体最优和群体最优共同决定。它实现简单、参数少，适合连续函数优化。',
     difficulty: '进阶',
     tags: ['群体智能', '连续优化', '速度更新'],
-    formula: String.raw`\begin{aligned}\mathbf{v}\leftarrow{}&\omega\mathbf{v}+c_1r_1\left(\mathbf{p}_{\text{best}}-\mathbf{x}\right)\\&+c_2r_2\left(\mathbf{g}_{\text{best}}-\mathbf{x}\right)\\ \mathbf{x}\leftarrow{}&\mathbf{x}+\mathbf{v}\end{aligned}`,
+    formula: String.raw`\begin{aligned}\mathbf{v}&\leftarrow\omega\mathbf{v}+c_1r_1\left(\mathbf{p}_{\text{best}}-\mathbf{x}\right)\\&\quad+c_2r_2\left(\mathbf{g}_{\text{best}}-\mathbf{x}\right)\\\mathbf{x}&\leftarrow\mathbf{x}+\mathbf{v}\end{aligned}`,
     steps: [
       { title: '撒粒子', text: '在定义域内随机初始化位置与速度，计算适应度。' },
       { title: '记最优', text: '每个粒子保存自己的历史最优，群体保存全局最优。' },
@@ -242,7 +242,7 @@ export const optimization: AlgorithmMeta[] = [
       '当问题具有最优子结构且子问题重叠时，用表格保存子问题答案，避免重复计算。0-1 背包是理解状态与转移最直观的例子。',
     difficulty: '进阶',
     tags: ['最优子结构', '状态转移', '0-1 背包'],
-    formula: String.raw`\begin{aligned}dp[i][w]={}&\max\bigl(dp[i-1][w],\\&dp[i-1][w-w_i]+v_i\bigr)\end{aligned}`,
+    formula: String.raw`\begin{aligned}dp[i][w]={}&\max\bigl\{dp[i-1][w],\\&\qquad dp[i-1][w-w_i]+v_i\bigr\}\end{aligned}`,
     steps: [
       { title: '定义状态', text: '$dp[i][w]$ 表示前 $i$ 件物品、容量 $w$ 时的最大价值。' },
       { title: '写转移', text: '每件物品只有拿或不拿两种选择，取两者较大值。' },

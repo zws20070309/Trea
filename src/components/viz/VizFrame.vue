@@ -70,7 +70,7 @@ const speeds = [0.5, 1, 2, 4]
       </div>
     </header>
 
-    <div class="grid lg:grid-cols-[minmax(0,1fr)_310px]">
+    <div class="grid lg:grid-cols-[minmax(0,1fr)_340px]">
       <div class="min-w-0 p-4">
         <slot name="canvas" />
 
@@ -107,14 +107,15 @@ const speeds = [0.5, 1, 2, 4]
             <li
               v-for="(line, index) in pseudocode"
               :key="index"
-              class="rounded px-2 py-0.5 whitespace-pre-wrap"
+              class="flex gap-2 rounded px-2 py-0.5"
               :class="
                 index === codeLine
                   ? 'bg-brand-soft font-medium text-brand'
                   : 'text-ink-muted'
               "
             >
-              <span class="mr-2 inline-block w-3 text-right text-ink-subtle">{{ index + 1 }}</span><MathText :text="line" />
+              <span class="w-3 shrink-0 text-right text-ink-subtle">{{ index + 1 }}</span>
+              <span class="min-w-0 flex-1 whitespace-pre-wrap"><MathText :text="line" /></span>
             </li>
           </ol>
         </div>
