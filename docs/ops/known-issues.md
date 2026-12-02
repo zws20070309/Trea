@@ -268,6 +268,7 @@ pnpm build:single
 - 状态持久化：实验室数据、列选择、目标参数与已完成结果写入 IndexedDB，刷新恢复；「换一份数据」立即删除草稿。
 - 前端：25 个算法伪代码改为 KaTeX 行内公式，高亮行跟随真实阶段；K-means 首帧固定种子让四个初始中心各落在一个团上，平方和曲线不再留空框；`/paths` 重做为路线索引 + 路线卡，删除未使用的 `PathTimeline`。
 - 公式排版：PCA 改用 gathered 让第二行居中，PSO 续行按箭头对齐并缩进，DP 跨行括号改花括号，MST 改为 `T*` 与 `T⊆E`；伪代码把编号与内容分栏，长公式换行不再压到编号下方，桌面侧栏加宽到 340px；新增多行公式环境与步骤行内公式解析测试。
+- 首页蚁群预览：不再用最近邻 + 2-opt 的静态回路冒充 ACO，改为启动时跑 40 代真实 `AcoSolver` 并绘制其最优回路；`TOUR` 显示真实路径长度，去掉随时间抖动的假数值；最优回路加纸色描边与分类色实线。
 - 安全配置：CSP meta、Referrer-Policy、跨源 iframe 防护；新增 `public/_headers` 部署模板（HSTS、X-Frame-Options、Permissions-Policy、哈希资源长缓存）。
 - 仓库：`web-audit/`、`.trae/`、`docs/submission/` 移出版本库并加入 `.gitignore`；测试 125 条全部通过。
 
