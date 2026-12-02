@@ -1,11 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
 import { RouterLink } from 'vue-router'
 import { algorithmMap, categoryOf, learningPaths } from '@/data/algorithms'
-
-const totalStops = learningPaths.reduce((sum, route) => sum + route.steps.length, 0)
-const reduced =
-  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const accents = [
   'var(--color-cat-data)',
@@ -15,11 +11,9 @@ const accents = [
 ]
 
 const activeIndex = ref(0)
+const reduced =
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 let observer: IntersectionObserver | null = null
-
-const progress = computed(() =>
-  learningPaths.length <= 1 ? 0 : activeIndex.value / (learningPaths.length - 1),
-)
 
 function scrollTo(id: string): void {
   const target = document.getElementById(id)
@@ -71,55 +65,39 @@ function startOf(index: number): string {
 
 <template>
   <div class="atlas">
-    <div class="atlas-grid">
-      <aside class="atlas-index" aria-label="路线索引">
+    <nav class="atlas-bar" aria-label="路线索引">
+      <div class="atlas-bar-head">
         <p class="atlas-kicker">
           <span class="atlas-kicker-rule" aria-hidden="true" />
           Route index
         </p>
-
-        <div class="atlas-index-body">
-          <span class="atlas-rail" aria-hidden="true">
-            <span class="atlas-rail-fill" :style="{ transform: `scaleY(${progress})` }" />
-          </span>
-          <ol class="atlas-list">
-            <li v-for="(route, index) in learningPaths" :key="route.id">
-              <button
-                type="button"
-                class="atlas-item"
-                :class="{ 'is-active': activeIndex === index }"
-                :aria-current="activeIndex === index ? 'true' : undefined"
-                @click="scrollTo(route.id)"
-              >
-                <span class="atlas-item-num num">{{ String(index + 1).padStart(2, '0') }}</span>
-                <span class="atlas-item-main">
-                  <span class="atlas-item-title">{{ route.title }}</span>
-                  <span class="atlas-item-meta">{{ route.audience }} · {{ route.steps.length }} 站</span>
-                </span>
-                <span class="atlas-item-dot" aria-hidden="true" />
-              </button>
-            </li>
-          </ol>
-        </div>
-
-        <dl class="atlas-stats">
-          <div>
-            <dt>路线</dt>
-            <dd class="num">{{ String(learningPaths.length).padStart(2, '0') }}</dd>
-          </div>
-          <div>
-            <dt>节点</dt>
-            <dd class="num">{{ totalStops }}</dd>
-          </div>
-        </dl>
-
-        <p class="atlas-note">
-          顺序按「前置概念」排列，不按难度。TOPSIS 依赖权重，所以排在 AHP 与熵权法之后；
-          蚁群与遗传都依赖「如何表示一个解」，所以排在动态规划之后。比赛里可以按题目跳读。
+        <p class="atlas-bar-note">
+          顺序按前置概念排列，不按难度；比赛里可以按题目直接跳到任意一站。
         </p>
-      </aside>
+      </div>
 
-      <div class="atlas-routes">
+      <div class="atlas-bar-grid">
+        <button
+          v-for="(route, index) in learningPaths"
+          :key="route.id"
+          type="button"
+          class="atlas-chip"
+          :class="{ 'is-active': activeIndex === index }"
+          :style="{ '--accent': accents[index % accents.length] }"
+          :aria-current="activeIndex === index ? 'true' : undefined"
+          @click="scrollTo(route.id)"
+        >
+          <span class="atlas-chip-num num">{{ String(index + 1).padStart(2, '0') }}</span>
+          <span class="atlas-chip-main">
+            <span class="atlas-chip-title">{{ route.title }}</span>
+            <span class="atlas-chip-meta">{{ route.audience }} · {{ route.steps.length }} 站</span>
+          </span>
+          <span class="atlas-chip-dot" aria-hidden="true" />
+        </button>
+      </div>
+    </nav>
+
+    <div class="atlas-routes">
         <article
           v-for="(route, index) in learningPaths"
           :id="route.id"
@@ -240,7 +218,6 @@ function startOf(index: number): string {
           </footer>
         </article>
       </div>
-    </div>
   </div>
 </template>
 
@@ -268,18 +245,128 @@ function startOf(index: number): string {
   pointer-events: none;
 }
 
-.atlas-grid {
+.atlas-bar {
   position: relative;
-  display: grid;
-  grid-template-columns: 232px minmax(0, 1fr);
-  gap: 56px;
-  align-items: start;
+  margin-bottom: 28px;
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  padding: 14px 16px 16px;
 }
 
-.atlas-index {
-  position: sticky;
-  top: 96px;
-  padding-top: 4px;
+.atlas-bar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+}
+
+.atlas-bar-note {
+  max-width: 64ch;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--color-ink-subtle);
+  text-wrap: pretty;
+}
+
+.atlas-bar-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.atlas-chip {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) 8px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--color-line);
+  background: var(--color-paper);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.atlas-chip:hover {
+  background: var(--color-paper-2);
+}
+
+.atlas-chip.is-active {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--color-line));
+  background: color-mix(in srgb, var(--accent) 7%, var(--color-paper));
+  box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.atlas-chip-num {
+  font-family: var(--font-serif);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--color-ink-subtle);
+  transition: color 180ms ease;
+}
+
+.atlas-chip.is-active .atlas-chip-num {
+  color: var(--accent);
+}
+
+.atlas-chip-main {
+  min-width: 0;
+}
+
+.atlas-chip-title {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-ink-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 180ms ease;
+}
+
+.atlas-chip:hover .atlas-chip-title,
+.atlas-chip.is-active .atlas-chip-title {
+  color: var(--color-ink);
+}
+
+.atlas-chip-meta {
+  display: block;
+  overflow: hidden;
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--color-ink-subtle);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.atlas-chip-dot {
+  width: 6px;
+  height: 6px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 50%;
+  background: var(--color-paper);
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.atlas-chip.is-active .atlas-chip-dot {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.atlas-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .atlas-kicker {
@@ -298,143 +385,6 @@ function startOf(index: number): string {
   height: 1px;
   background: var(--color-brand);
   opacity: 0.6;
-}
-
-.atlas-index-body {
-  position: relative;
-  margin-top: 18px;
-  padding-left: 14px;
-}
-
-.atlas-rail {
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 0;
-  width: 1px;
-  background: var(--color-line);
-  overflow: hidden;
-}
-
-.atlas-rail-fill {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform-origin: top center;
-  background: var(--color-brand);
-  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.atlas-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.atlas-item {
-  display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) 8px;
-  gap: 10px;
-  align-items: center;
-  width: 100%;
-  padding: 9px 4px 9px 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.atlas-item-num {
-  font-family: var(--font-serif);
-  font-size: 17px;
-  line-height: 1;
-  color: var(--color-ink-subtle);
-  transition: color 240ms ease;
-}
-
-.atlas-item-main {
-  min-width: 0;
-}
-
-.atlas-item-title {
-  display: block;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-  color: var(--color-ink-muted);
-  transition: color 240ms ease;
-}
-
-.atlas-item-meta {
-  display: block;
-  margin-top: 2px;
-  font-size: 10px;
-  line-height: 1.4;
-  color: var(--color-ink-subtle);
-}
-
-.atlas-item-dot {
-  width: 6px;
-  height: 6px;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 50%;
-  background: var(--color-paper);
-  transition:
-    background-color 240ms ease,
-    border-color 240ms ease,
-    box-shadow 240ms ease;
-}
-
-.atlas-item:hover .atlas-item-title,
-.atlas-item.is-active .atlas-item-title {
-  color: var(--color-ink);
-}
-
-.atlas-item.is-active .atlas-item-num {
-  color: var(--color-brand);
-}
-
-.atlas-item.is-active .atlas-item-dot {
-  border-color: var(--color-brand);
-  background: var(--color-brand);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-brand) 12%, transparent);
-}
-
-.atlas-item:focus-visible {
-  outline: 2px solid var(--color-brand);
-  outline-offset: 2px;
-  border-radius: 2px;
-}
-
-.atlas-stats {
-  display: flex;
-  gap: 26px;
-  margin-top: 22px;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-line);
-}
-
-.atlas-stats dt {
-  font-size: 9px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--color-ink-subtle);
-}
-
-.atlas-stats dd {
-  margin-top: 4px;
-  font-family: var(--font-serif);
-  font-size: 24px;
-  line-height: 1;
-  color: var(--color-ink);
-}
-
-.atlas-note {
-  margin-top: 18px;
-  font-size: 11px;
-  line-height: 1.75;
-  color: var(--color-ink-subtle);
-  text-wrap: pretty;
 }
 
 .atlas-routes {
@@ -701,33 +651,26 @@ function startOf(index: number): string {
 }
 
 @media (max-width: 1023px) {
-  .atlas-grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
+  .atlas-bar-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .atlas-index {
-    position: static;
-    padding: 0;
-  }
-
-  .atlas-index-body {
-    display: none;
-  }
-
-  .atlas-stats {
-    display: none;
-  }
-
-  .atlas-note {
-    max-width: 74ch;
-    margin-top: 10px;
+  .atlas-bar-note {
+    max-width: none;
   }
 }
 
 @media (max-width: 640px) {
   .atlas::before {
     inset: -12px -12px auto;
+  }
+
+  .atlas-bar {
+    padding: 12px 12px 14px;
+  }
+
+  .atlas-bar-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .route-sheet {
@@ -781,10 +724,6 @@ function startOf(index: number): string {
     opacity: 1;
     transform: none;
     animation: none;
-  }
-
-  .atlas-rail-fill {
-    transition: none;
   }
 }
 </style>

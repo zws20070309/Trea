@@ -6,7 +6,7 @@ const totalStops = learningPaths.reduce((sum, route) => sum + route.steps.length
 </script>
 
 <template>
-  <div class="mx-auto max-w-[1200px] px-5 py-10 sm:px-8 lg:py-14">
+  <div class="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 lg:py-14">
     <header class="path-hero">
       <div class="path-hero-top">
         <div class="min-w-0">
