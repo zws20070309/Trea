@@ -57,6 +57,10 @@
   --color-cat-sim: #4b5563;
   --color-cat-data: #1f7fb8;
 
+  /* 关于页截图占位的色块强度：浅色更实，夜间更收 */
+  --about-shot-tint: 30%;
+  --about-figure-filter: none;
+
   --font-sans:
     system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
     'Noto Sans SC', sans-serif;
@@ -64,46 +68,48 @@
   --font-mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
 }
 
-/* 夜间令牌：只覆盖颜色，排版与尺寸完全复用。正文对比度 ≥4.5:1。 */
+/* 夜间令牌：暖炭底 + 象牙墨色。降低纯黑/纯白的眩光，正文对比度仍 ≥7:1。 */
 .dark {
   color-scheme: dark;
-  --color-paper: #0e1116;
-  --color-paper-2: #141821;
-  --color-paper-3: #1b202b;
-  --color-line: #2a3140;
-  --color-line-strong: #3b4557;
-  --color-ink: #f2f4f8;
-  --color-ink-muted: #b7c0cd;
-  --color-ink-subtle: #8f99a8;
-  --color-brand: #8ab4ff;
-  --color-brand-hover: #a6c8ff;
-  --color-brand-solid: #2f5fd0;
-  --color-brand-solid-hover: #3b6be8;
-  --color-brand-soft: #1b2a47;
-  --color-accent: #38bdf8;
-  --color-accent-soft: #0b2a3a;
-  --color-sun: #d06a50;
-  --color-beam-from: #d9b45a;
-  --color-beam-to: #d06a50;
-  --color-win: #4ade80;
-  --color-equiv: #fbbf24;
-  --color-equiv-soft: #2a2314;
-  --color-unknown: #a8b0bd;
-  --color-danger: #f87171;
-  --color-danger-soft: #2c1717;
-  --color-s1: #56b4e9;
-  --color-s2: #f0a04b;
-  --color-s3: #3ddc97;
-  --color-s4: #f28cc4;
-  --color-s5: #e6b95c;
-  --color-s6: #7cc7f0;
-  --color-cat-opt: #56b4e9;
-  --color-cat-eval: #f0a04b;
-  --color-cat-pred: #3ddc97;
-  --color-cat-cluster: #f28cc4;
-  --color-cat-graph: #e6b95c;
-  --color-cat-sim: #a8b0bd;
-  --color-cat-data: #7cc7f0;
+  --color-paper: #211e1a;
+  --color-paper-2: #282420;
+  --color-paper-3: #302b25;
+  --color-line: #3d372e;
+  --color-line-strong: #524a3e;
+  --color-ink: #d9d0c0;
+  --color-ink-muted: #b0a594;
+  --color-ink-subtle: #948a7a;
+  --color-brand: #a8c2e8;
+  --color-brand-hover: #c2d6f1;
+  --color-brand-solid: #3d5f9e;
+  --color-brand-solid-hover: #4a6fae;
+  --color-brand-soft: #222a37;
+  --color-accent: #8fb9c9;
+  --color-accent-soft: #1d2a30;
+  --color-sun: #d98a6a;
+  --color-beam-from: #cba765;
+  --color-beam-to: #c17d66;
+  --color-win: #82c494;
+  --color-equiv: #d6b266;
+  --color-equiv-soft: #2a2418;
+  --color-unknown: #9c9a92;
+  --color-danger: #e08a86;
+  --color-danger-soft: #2c1c1b;
+  --color-s1: #7fb4d9;
+  --color-s2: #e0a074;
+  --color-s3: #74c2a4;
+  --color-s4: #d9a4c0;
+  --color-s5: #c9a66f;
+  --color-s6: #9fa8b6;
+  --color-cat-opt: #7fb4d9;
+  --color-cat-eval: #e0a074;
+  --color-cat-pred: #74c2a4;
+  --color-cat-cluster: #d9a4c0;
+  --color-cat-graph: #c9a66f;
+  --color-cat-sim: #9c9a92;
+  --color-cat-data: #9fa8b6;
+  --about-shot-tint: 15%;
+  --about-figure-filter: brightness(0.88) contrast(0.96);
 }
 
 @layer base {

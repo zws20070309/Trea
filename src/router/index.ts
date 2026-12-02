@@ -21,6 +21,12 @@ const router = createRouter({
     // 对比实验室：保留原有的五步判定链路，作为算法图鉴的拓展
     { path: '/lab', redirect: '/lab/data' },
     {
+      path: '/latex',
+      name: 'latex',
+      component: () => import('@/views/LatexView.vue'),
+      meta: { title: 'LaTeX 排版课' },
+    },
+    {
       path: '/lab/compare',
       name: 'lab-compare',
       component: () => import('@/views/CompareView.vue'),

@@ -20,6 +20,7 @@ const isLab = computed(() => route.path.startsWith('/lab'))
         <RouterLink to="/algorithms" class="hover:text-ink">算法图鉴</RouterLink>
         <RouterLink to="/paths" class="hover:text-ink">学习路径</RouterLink>
         <RouterLink to="/lab/data" class="hover:text-ink">对比实验室</RouterLink>
+        <RouterLink to="/latex" class="hover:text-ink">LaTeX 排版课</RouterLink>
         <span>全部计算在浏览器本地完成</span>
       </div>
     </div>
