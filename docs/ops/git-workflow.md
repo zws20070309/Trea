@@ -7,9 +7,8 @@
 
 ## 分支与回滚
 
-- 单人私有仓库，线性提交在 `main`，不设 develop。
-- 里程碑打 tag：`m0-scaffold`、`m1-data`、`m2-core`、`m3-validation`、`m4-verdict`、`m5-ui`、`m6-export`、`m7-submission`。
-- 回滚：`git reset --hard <tag>`。
+- 单人仓库，线性提交在 `main`，不设 develop。
+- 里程碑可打 tag；回滚使用 `git reset --hard <tag>`。
 
 ## 提交规范
 
@@ -44,13 +43,14 @@ git config core.hooksPath .githooks
 
 ## 忽略规则
 
-`.gitignore` 追加：
+`.gitignore` 明确排除：
 
 ```
 dist-single/
 coverage/
-.trae/*
-!.trae/documents/
+web-audit/
+.trae/
+docs/submission/
 ```
 
-即计划文档入库，其余 `.trae` 内容不入库。
+`web-audit/` 是本机安全审计与复现证据，`.trae/` 与 `docs/submission/` 是内部计划与参赛材料，均不进入公开仓库；历史中也已通过 `git filter-repo` 移除这些路径。
