@@ -100,5 +100,20 @@ const dataset = computed(() => store.dataset)
         </p>
       </div>
     </div>
+
+    <div class="mt-8 rounded border border-line bg-paper-2 p-5">
+      <p class="text-sm font-medium">想直接比较同族算法？</p>
+      <p class="mt-1 max-w-[72ch] text-xs leading-relaxed text-ink-muted">
+        优化、评价、聚类、预测四类各内置了一份可复现数据集：选两个以上同族算法，就能在同一份输入上
+        直接对比指标、排序与曲线，不用自己准备 CSV。
+      </p>
+      <RouterLink
+        to="/lab/compare"
+        class="mt-3 inline-flex min-h-9 items-center gap-1 text-sm text-brand hover:underline"
+      >
+        去算法对比
+        <span aria-hidden="true">→</span>
+      </RouterLink>
+    </div>
   </section>
 </template>

@@ -21,6 +21,12 @@ const router = createRouter({
     // 对比实验室：保留原有的五步判定链路，作为算法图鉴的拓展
     { path: '/lab', redirect: '/lab/data' },
     {
+      path: '/lab/compare',
+      name: 'lab-compare',
+      component: () => import('@/views/CompareView.vue'),
+      meta: { lab: true },
+    },
+    {
       path: '/lab/data',
       name: 'lab-data',
       component: () => import('@/views/DataView.vue'),

@@ -67,6 +67,30 @@ const datasetLine = computed(() => {
       </li>
     </ol>
 
+    <RouterLink
+      to="/lab/compare"
+      class="mx-3 mt-2 flex min-h-11 items-center justify-center gap-2 rounded border px-3 text-[13px] transition-colors duration-150 lg:mx-4 lg:mt-2 lg:justify-start lg:gap-2.5 lg:px-2.5 lg:py-2 lg:text-sm"
+      :class="
+        route.path === '/lab/compare'
+          ? 'border-brand bg-brand-soft font-medium text-brand'
+          : 'border-line bg-paper text-ink-muted hover:border-line-strong hover:text-ink'
+      "
+      :aria-current="route.path === '/lab/compare' ? 'page' : undefined"
+    >
+      <span
+        class="num flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[10px]"
+        :class="
+          route.path === '/lab/compare'
+            ? 'border-brand text-brand'
+            : 'border-line-strong text-ink-subtle'
+        "
+      >
+        ↔
+      </span>
+      <span>算法对比</span>
+      <span class="hidden text-xs font-normal text-ink-subtle lg:inline">同一数据 · 多算法</span>
+    </RouterLink>
+
     <div class="hidden border-t border-line px-4 py-4 lg:block">
       <p class="text-xs font-medium text-ink-muted">当前数据</p>
       <p class="mt-1 text-xs leading-relaxed break-words text-ink-subtle">{{ datasetLine }}</p>
