@@ -81,6 +81,32 @@ watch(
       </nav>
 
       <div class="flex items-center gap-1">
+        <RouterLink
+          to="/about"
+          class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded px-2 text-sm transition-colors duration-150"
+          :class="
+            route.path === '/about'
+              ? 'font-medium text-brand'
+              : 'text-ink-muted hover:bg-paper-2 hover:text-ink'
+          "
+          aria-label="关于作品"
+          title="关于作品"
+        >
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z" />
+            <path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20" />
+          </svg>
+          <span class="hidden sm:inline">关于作品</span>
+        </RouterLink>
         <ThemeToggle />
         <button
           type="button"
@@ -112,6 +138,13 @@ watch(
         :class="route.path.startsWith(link.match) ? 'font-medium text-brand' : 'text-ink-muted'"
       >
         {{ link.label }}
+      </RouterLink>
+      <RouterLink
+        to="/about"
+        class="flex min-h-11 items-center border-b border-line text-sm"
+        :class="route.path === '/about' ? 'font-medium text-brand' : 'text-ink-muted'"
+      >
+        关于作品
       </RouterLink>
       <p class="num pt-3 text-xs text-ink-subtle">{{ algorithms.length }} 个算法 · 全部可视化</p>
     </nav>

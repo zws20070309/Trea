@@ -16,6 +16,7 @@ const router = createRouter({
       component: () => import('@/views/AlgorithmDetailView.vue'),
     },
     { path: '/paths', name: 'paths', component: () => import('@/views/PathsView.vue') },
+    { path: '/about', name: 'about', component: () => import('@/views/AboutView.vue') },
 
     // 对比实验室：保留原有的五步判定链路，作为算法图鉴的拓展
     { path: '/lab', redirect: '/lab/data' },
