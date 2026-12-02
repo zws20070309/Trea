@@ -273,7 +273,7 @@ onBeforeUnmount(() => {
         <h2 class="about-gallery-title">这六张截图，来自我和 AI 的对话。</h2>
         <p class="about-gallery-lede">
           从第一版布局、公式排版，到动画调试和夜间模式，下面六个位置会放创作过程中的真实对话截图。
-          现在先用色块占位——点一下文件夹把它们摊开，再点一下收回。
+          现在先用色块占位——点一下文件夹把它们收回，再点一下重新摊开。
         </p>
         <GalleryFolder title="创作对话 · 组图 01" hint="点一下文件夹" :items="shots" />
       </section>
