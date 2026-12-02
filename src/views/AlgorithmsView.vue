@@ -121,50 +121,55 @@ function clear(): void {
     </div>
 
     <div v-if="filtered.length > 0" v-reveal class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      <RouterLink
-        v-for="algorithm in filtered"
+      <div
+        v-for="(algorithm, index) in filtered"
         :key="algorithm.id"
-        :to="`/algorithms/${algorithm.id}`"
-        class="group flex flex-col rounded border border-line bg-paper p-5 transition duration-150 hover:-translate-y-0.5 hover:border-brand hover:bg-brand-soft/30"
+        class="algo-card-wrap"
+        :style="{ '--enter-delay': `${Math.min(index, 11) * 28}ms` }"
       >
-        <div class="flex items-start justify-between gap-3">
-          <span class="flex items-center gap-2 text-[11px] text-ink-subtle">
+        <RouterLink
+          :to="`/algorithms/${algorithm.id}`"
+          class="algo-card group flex h-full flex-col rounded border border-line bg-paper p-5 transition duration-150 hover:-translate-y-0.5 hover:border-brand hover:bg-brand-soft/30"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <span class="flex items-center gap-2 text-[11px] text-ink-subtle">
+              <span
+                class="inline-block h-1.5 w-1.5 rounded-full"
+                :style="{ background: `var(${categoryMap[algorithm.category].colorVar})` }"
+              />
+              {{ categoryMap[algorithm.category].label }}
+            </span>
             <span
-              class="inline-block h-1.5 w-1.5 rounded-full"
-              :style="{ background: `var(${categoryMap[algorithm.category].colorVar})` }"
-            />
-            {{ categoryMap[algorithm.category].label }}
-          </span>
-          <span
-            class="opacity-50 transition-opacity duration-150 group-hover:opacity-100"
-            :style="{ color: `var(${categoryMap[algorithm.category].colorVar})` }"
-          >
-            <CategoryGlyph :category="algorithm.category" class="h-6 w-6" />
-          </span>
-        </div>
+              class="opacity-50 transition-opacity duration-150 group-hover:opacity-100"
+              :style="{ color: `var(${categoryMap[algorithm.category].colorVar})` }"
+            >
+              <CategoryGlyph :category="algorithm.category" class="h-6 w-6" />
+            </span>
+          </div>
 
-        <h2 class="mt-3 text-[17px] font-medium text-ink">{{ algorithm.name }}</h2>
-        <p class="num mt-0.5 text-[11px] text-ink-subtle">{{ algorithm.en }}</p>
-        <p class="mt-2 flex-1 text-[13px] leading-relaxed text-ink-muted">{{ algorithm.tagline }}</p>
+          <h2 class="mt-3 text-[17px] font-medium text-ink">{{ algorithm.name }}</h2>
+          <p class="num mt-0.5 text-[11px] text-ink-subtle">{{ algorithm.en }}</p>
+          <p class="mt-2 flex-1 text-[13px] leading-relaxed text-ink-muted">{{ algorithm.tagline }}</p>
 
-        <div class="mt-3 flex flex-wrap gap-1.5">
-          <span
-            v-for="tag in algorithm.tags.slice(0, 2)"
-            :key="tag"
-            class="rounded bg-paper-3 px-1.5 py-0.5 text-[10px] text-ink-subtle"
-          >
-            {{ tag }}
-          </span>
-          <span class="rounded border border-line px-1.5 py-0.5 text-[10px] text-ink-subtle">
-            {{ algorithm.difficulty }}
-          </span>
-        </div>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            <span
+              v-for="tag in algorithm.tags.slice(0, 2)"
+              :key="tag"
+              class="rounded bg-paper-3 px-1.5 py-0.5 text-[10px] text-ink-subtle"
+            >
+              {{ tag }}
+            </span>
+            <span class="rounded border border-line px-1.5 py-0.5 text-[10px] text-ink-subtle">
+              {{ algorithm.difficulty }}
+            </span>
+          </div>
 
-        <span class="mt-4 inline-flex items-center gap-1 text-xs text-brand">
-          进入动画
-          <span class="transition-transform duration-150 group-hover:translate-x-0.5">→</span>
-        </span>
-      </RouterLink>
+          <span class="mt-4 inline-flex items-center gap-1 text-xs text-brand">
+            进入动画
+            <span class="transition-transform duration-150 group-hover:translate-x-0.5">→</span>
+          </span>
+        </RouterLink>
+      </div>
     </div>
 
     <div v-else class="mt-10 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-12 text-center">
@@ -175,3 +180,84 @@ function clear(): void {
     </div>
   </div>
 </template>
+
+<style scoped>
+/* 卡片分批淡入：位移放在外层，避免覆盖卡片自身的 hover 位移 */
+.algo-card-wrap {
+  animation: algo-card-in 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: var(--enter-delay, 0ms);
+}
+
+@keyframes algo-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+/* 悬停流光描边：conic 渐变 + mask 挖空，颜色全部取自令牌 */
+.algo-card {
+  position: relative;
+}
+
+.algo-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: 5px;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--algo-shine-angle, 0deg),
+    transparent 0deg,
+    transparent 215deg,
+    var(--color-brand) 268deg,
+    var(--color-accent) 308deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(white 0 0) content-box,
+    linear-gradient(white 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(white 0 0) content-box,
+    linear-gradient(white 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms ease;
+}
+
+.algo-card:hover::before {
+  opacity: 1;
+  animation: algo-shine 2.8s linear infinite;
+}
+
+@property --algo-shine-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes algo-shine {
+  to {
+    --algo-shine-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .algo-card-wrap {
+    animation: none;
+  }
+
+  .algo-card:hover::before {
+    animation: none;
+    opacity: 0.65;
+  }
+}
+</style>

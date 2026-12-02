@@ -239,7 +239,7 @@ onBeforeUnmount(() => {
     >
       <div class="plate-enter" :style="{ animationDelay: `${plate.delay}ms` }">
         <RouterLink
-          v-tilt="{ max: 5, color: plateColor(plate.kind), spread: 120 }"
+          v-tilt="{ max: 5, color: plateColor(plate.kind) }"
           :to="plate.to"
           class="plate-link block h-full"
           :aria-label="plate.ariaLabel"

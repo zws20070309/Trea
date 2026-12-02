@@ -30,6 +30,9 @@
   --color-brand-soft: #eef2fd;
   --color-accent: #0284c7;
   --color-accent-soft: #e6f5fb;
+  --color-sun: #b5402a;
+  --color-beam-from: #c9a227;
+  --color-beam-to: #b5402a;
   --color-win: #15803d;
   --color-equiv: #b45309;
   --color-equiv-soft: #fdf8ef;
@@ -79,6 +82,9 @@
   --color-brand-soft: #1b2a47;
   --color-accent: #38bdf8;
   --color-accent-soft: #0b2a3a;
+  --color-sun: #d06a50;
+  --color-beam-from: #d9b45a;
+  --color-beam-to: #d06a50;
   --color-win: #4ade80;
   --color-equiv: #fbbf24;
   --color-equiv-soft: #2a2314;
@@ -300,6 +306,52 @@
   mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
 }
 
+/* 网格里偶尔亮起的两个格子：克制版呼吸网格，不改变原有点阵 */
+.hero-paper::before,
+.hero-paper::after {
+  content: '';
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  border: 1px solid color-mix(in srgb, var(--color-brand) 9%, transparent);
+  background: color-mix(in srgb, var(--color-brand) 4%, transparent);
+  opacity: 0;
+  animation: hero-cell-pulse 11s ease-in-out infinite;
+}
+
+.hero-paper::before {
+  left: 9%;
+  top: 18%;
+}
+
+.hero-paper::after {
+  right: 14%;
+  top: 62%;
+  width: 40px;
+  height: 40px;
+  animation-delay: 5.5s;
+}
+
+@keyframes hero-cell-pulse {
+  0%,
+  30%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  22% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-paper::before,
+  .hero-paper::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
 .hero-glow {
   background: radial-gradient(
     ellipse 62% 68% at 68% 42%,
@@ -349,39 +401,44 @@
   }
 }
 
-/* v-tilt 注入的边缘高光：SVG 矩形描边只画指针最近的一小段弧，
-   不再用径向渐变铺满整条边或整圈，避免小卡片出现整圈亮边。 */
-.tilt-glow {
+/* v-tilt 注入的边缘高光：高光.txt 的 border-beam 观感——
+   一条两端柔化的光带压在边框上。路径是卡片的圆角矩形，
+   所以光带走到转角会顺着圆角拐过去；位置由指令按“指针最近的边”实时写入。 */
+.tilt-beam {
   position: absolute;
   inset: 0;
   z-index: 4;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+  border-radius: inherit;
+  overflow: hidden;
   opacity: 0;
-  transition: opacity 160ms ease;
+  transition: opacity 240ms ease;
   pointer-events: none;
 }
 
-.tilt-glow rect {
+.tilt-beam > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tilt-beam__core,
+.tilt-beam__glow {
   fill: none;
-  stroke: var(--tilt-color, var(--color-brand));
   stroke-linecap: round;
 }
 
-.tilt-glow-soft {
-  stroke-width: 5px;
-  opacity: 0.24;
+.tilt-beam__glow {
+  opacity: 0.26;
+  filter: blur(2.5px);
 }
 
-.tilt-glow-core {
-  stroke-width: 1.6px;
-}
-
-.tilt-is-active > .tilt-glow {
+.tilt-is-active > .tilt-beam,
+.tilt-beam-always > .tilt-beam {
   opacity: 1;
 }
 
-.tilt-is-active > .tilt-glow {
-  opacity: 1;
+/* 换边时先淡出，换到新边后再淡入，避免高光瞬移显得突兀 */
+.tilt-beam.is-locating {
+  opacity: 0;
+  transition-duration: 120ms;
 }

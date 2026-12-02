@@ -9,7 +9,7 @@ import type { CategoryId } from '@/data/algorithms/types'
 
 type MiniId = 'aco' | 'sa' | 'pso' | 'kmeans' | 'dijkstra' | 'topsis'
 
-const props = defineProps<{ algorithmId: MiniId; category: CategoryId }>()
+const props = defineProps<{ algorithmId: MiniId; category: CategoryId; accentVar?: string }>()
 
 const palette = readPalette()
 const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -411,8 +411,8 @@ interface TerrainCache {
 
 let terrain: TerrainCache | null = null
 
-function terrainFor(kind: 'sa' | 'pso', plot: Plot, dark: boolean): TerrainCache {
-  const key = `${kind}-${Math.round(plot.width)}x${Math.round(plot.height)}-${dark}`
+function terrainFor(kind: 'sa' | 'pso', plot: Plot, dark: boolean, accent: string): TerrainCache {
+  const key = `${kind}-${Math.round(plot.width)}x${Math.round(plot.height)}-${dark}-${accent}`
   if (terrain?.key === key) return terrain
   const config =
     kind === 'sa'
@@ -433,7 +433,7 @@ function terrainFor(kind: 'sa' | 'pso', plot: Plot, dark: boolean): TerrainCache
       config.domain,
       plot.width,
       plot.height,
-      palette.category.optimization,
+      accent,
       palette.paper,
     ),
     contours: buildLandscapeContours(config.evaluate, config.domain, plot.width, plot.height, palette.ink),
@@ -443,7 +443,7 @@ function terrainFor(kind: 'sa' | 'pso', plot: Plot, dark: boolean): TerrainCache
 
 function drawSa(ctx: CanvasRenderingContext2D, plot: Plot, time: number, accent: string, dark: boolean): SceneInfo {
   const progress = (time % 11) / 11
-  const cache = terrainFor('sa', plot, dark)
+  const cache = terrainFor('sa', plot, dark, accent)
   ctx.drawImage(cache.heat, plot.left, plot.top, plot.width, plot.height)
   ctx.globalAlpha = 0.46
   ctx.drawImage(cache.contours, plot.left, plot.top, plot.width, plot.height)
@@ -558,7 +558,7 @@ const PSO_BEST: Point2 = [0.47, 0.5]
 
 function drawPso(ctx: CanvasRenderingContext2D, plot: Plot, time: number, accent: string, dark: boolean): SceneInfo {
   const progress = (time % 9.5) / 9.5
-  const cache = terrainFor('pso', plot, dark)
+  const cache = terrainFor('pso', plot, dark, accent)
   ctx.drawImage(cache.heat, plot.left, plot.top, plot.width, plot.height)
   ctx.globalAlpha = 0.55
   ctx.drawImage(cache.contours, plot.left, plot.top, plot.width, plot.height)
@@ -1190,6 +1190,21 @@ function drawTopsis(ctx: CanvasRenderingContext2D, plot: Plot, time: number, acc
 
 /* --------------------------------- 绘制入口 -------------------------------- */
 
+let accentKey = ''
+let accentValue = ''
+
+/** 精选列表给每个算法单独指定强调色时，按主题把令牌解析成实际颜色 */
+function resolveAccent(dark: boolean): string {
+  const name = props.accentVar
+  if (!name) return palette.category[props.category]
+  const key = `${name}|${dark}`
+  if (accentKey !== key) {
+    accentKey = key
+    accentValue = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+  }
+  return accentValue || palette.category[props.category]
+}
+
 function draw(time: number): void {
   const ctx = context()
   const stage = size()
@@ -1197,7 +1212,7 @@ function draw(time: number): void {
   const width = stage.width
   const height = stage.height
   const dark = document.documentElement.classList.contains('dark')
-  const accent = palette.category[props.category]
+  const accent = resolveAccent(dark)
 
   paintStage(ctx, width, height, accent, dark)
   const plot = makePlot(width, height)

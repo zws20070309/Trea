@@ -7,11 +7,28 @@ import type { CategoryId } from '@/data/algorithms/types'
 const ids = ['aco', 'sa', 'pso', 'kmeans', 'dijkstra', 'topsis'] as const
 type FeaturedId = (typeof ids)[number]
 
+/**
+ * 六个精选各用一种颜色，避免前三个优化类算法全是同一个蓝。
+ * 取站点现有的分类色/序列色令牌，保证日间与夜间都自动跟随。
+ */
+const accents: Record<FeaturedId, string> = {
+  aco: '--color-cat-opt',
+  sa: '--color-cat-eval',
+  pso: '--color-cat-pred',
+  kmeans: '--color-cat-cluster',
+  dijkstra: '--color-cat-graph',
+  topsis: '--color-cat-sim',
+}
+
 const entries = ids.map((id) => ({ ...algorithmMap[id]!, id }))
 const activeId = ref<FeaturedId>('aco')
 const active = computed(() => algorithmMap[activeId.value]!)
 const activeIndex = computed(() => Math.max(0, ids.indexOf(activeId.value)))
 const activeCategory = computed(() => categoryOf(active.value.category))
+
+function accentOf(id: FeaturedId): string {
+  return `var(${accents[id]})`
+}
 
 function categoryOf(id: CategoryId) {
   return categories.find((item) => item.id === id)!
@@ -19,6 +36,14 @@ function categoryOf(id: CategoryId) {
 
 function select(id: FeaturedId): void {
   activeId.value = id
+}
+
+function trackGlow(event: PointerEvent): void {
+  const el = event.currentTarget
+  if (!(el instanceof HTMLElement)) return
+  const rect = el.getBoundingClientRect()
+  el.style.setProperty('--mx', `${event.clientX - rect.left}px`)
+  el.style.setProperty('--my', `${event.clientY - rect.top}px`)
 }
 
 function onKeydown(event: KeyboardEvent, index: number): void {
@@ -39,12 +64,13 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 <template>
   <div class="featured-showcase">
     <div
-      v-tilt="{ max: 1.2, color: `var(${activeCategory.colorVar})`, spread: 96 }"
+      v-tilt="{ max: 1.2, color: accentOf(activeId) }"
       id="featured-panel"
       class="showcase-preview"
       role="tabpanel"
       :aria-labelledby="`featured-tab-${activeId}`"
-      :style="{ '--row-color': `var(${activeCategory.colorVar})` }"
+      :style="{ '--row-color': accentOf(activeId) }"
+      @pointermove="trackGlow"
     >
       <div class="flex items-center justify-between gap-3">
         <span class="num text-[10px] tracking-[0.16em] text-ink-subtle uppercase">
@@ -58,7 +84,12 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 
       <div class="preview-stage mt-3">
         <Transition name="mini-swap" mode="out-in">
-          <MiniAlgorithmCanvas :key="activeId" :algorithm-id="activeId" :category="active.category" />
+          <MiniAlgorithmCanvas
+            :key="activeId"
+            :algorithm-id="activeId"
+            :category="active.category"
+            :accent-var="accents[activeId]"
+          />
         </Transition>
         <span class="preview-badge num">{{ active.en }}</span>
       </div>
@@ -87,12 +118,12 @@ function onKeydown(event: KeyboardEvent, index: number): void {
         v-for="(algorithm, index) in entries"
         :id="`featured-tab-${algorithm.id}`"
         :key="algorithm.id"
-        v-tilt="{ max: 2, color: `var(${categoryOf(algorithm.category).colorVar})`, spread: 110 }"
+        v-tilt="{ max: 2, color: accentOf(algorithm.id) }"
         type="button"
         role="tab"
         class="showcase-item"
         :class="{ 'is-active': activeId === algorithm.id }"
-        :style="{ '--row-color': `var(${categoryOf(algorithm.category).colorVar})` }"
+        :style="{ '--row-color': accentOf(algorithm.id) }"
         :aria-selected="activeId === algorithm.id"
         aria-controls="featured-panel"
         :tabindex="activeId === algorithm.id ? 0 : -1"
@@ -152,6 +183,32 @@ function onKeydown(event: KeyboardEvent, index: number): void {
 .showcase-preview:hover {
   border-color: var(--color-line-strong);
   background: color-mix(in srgb, var(--row-color) 3%, var(--color-paper));
+}
+
+/* 指针光斑：跟随指针的极淡分类色，压在内容上方但不拦截事件 */
+.showcase-preview::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    340px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--row-color) 13%, transparent),
+    transparent 68%
+  );
+  transition: opacity 220ms ease;
+}
+
+.showcase-preview:hover::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .showcase-preview::after {
+    display: none;
+  }
 }
 
 .preview-stage {

@@ -371,7 +371,7 @@ onBeforeUnmount(() => {
         v-for="(category, index) in categories"
         :id="`task-tab-${category.id}`"
         :key="category.id"
-        v-tilt="{ max: 2, color: 'var(--tab-color)', spread: 100 }"
+        v-tilt="{ max: 2, color: 'var(--tab-color)' }"
         type="button"
         role="tab"
         class="task-tab"
@@ -400,7 +400,7 @@ onBeforeUnmount(() => {
 
     <div
       ref="previewEl"
-      v-tilt="{ max: 2, color: 'var(--tab-color)', spread: 90 }"
+      v-tilt="{ max: 2, color: 'var(--tab-color)' }"
       id="task-panel"
       class="task-preview"
       role="tabpanel"

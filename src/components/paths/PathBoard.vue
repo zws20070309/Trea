@@ -82,16 +82,22 @@ onMounted(() => {
   }
   observer = new IntersectionObserver(
     (entries) => {
-      visible.value = entries.some((entry) => entry.isIntersecting)
-      if (!visible.value) {
+      const intersecting = entries.some((entry) => entry.isIntersecting)
+      visible.value = intersecting
+      if (!intersecting) {
+        // 完全离开视口后复位，下次滚回来时整套入场动效重新播放
         stopCycle()
+        revealed.value = false
+        window.clearTimeout(startTimer)
         return
       }
+      const ratio = entries.reduce((max, entry) => Math.max(max, entry.intersectionRatio), 0)
+      if (ratio < 0.16) return
       revealed.value = true
       window.clearTimeout(startTimer)
       startTimer = window.setTimeout(startCycle, 1100)
     },
-    { threshold: 0.16 },
+    { threshold: [0, 0.16] },
   )
   observer.observe(el)
 })
