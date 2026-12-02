@@ -27,6 +27,14 @@ function severityText(severity: 'high' | 'medium' | 'low'): string {
   return '低风险'
 }
 
+/** 文件名来自用户上传，写入 Markdown 前必须转义，避免图片/链接/标题注入 */
+export function escapeMarkdownInline(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/([`*_{}[\]()#+\-.!|<>])/g, '\\$1')
+    .replace(/\r?\n/g, ' ')
+}
+
 export function conclusionSentence(verdict: Verdict, tone: Tone): string {
   const delta = Math.round(verdict.delta * 100)
   if (verdict.state === 'win') {
@@ -73,7 +81,7 @@ export function renderMarkdown(
   const lines: string[] = []
   lines.push('# 白箱 · 模型对比结果')
   lines.push('')
-  lines.push(`- 数据：${meta.datasetName}`)
+  lines.push(`- 数据：${escapeMarkdownInline(meta.datasetName)}`)
   lines.push(`- 模式：${modeLabel}`)
   lines.push(`- 协议：${protocol}`)
   lines.push(`- 样本量：${result.n}`)

@@ -13,6 +13,7 @@ const weights = [0.45, 0.25, 0.18, 0.12]
 
 const pair = ref(1.8)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '四个准则两两比较。拖动滑块改变「价格相对距离」的重要性，观察权重与一致性比率如何变化。',
 )
@@ -45,16 +46,20 @@ function step(): boolean {
       .sort((a, b) => b.value - a.value)
       .map((item) => `${item.label} ${(item.value * 100).toFixed(1)}%`)
       .join('，')}。CR=${result.value.cr.toFixed(4)}，${result.value.cr < 0.1 ? '通过一致性检验' : '超过 0.1，需要回去调整比较'}。`
+    codeLine.value = 7
     return false
   }
   stepIndex.value++
   if (stepIndex.value === 1) {
+    codeLine.value = 1
     narration.value = `第 1 步：每一列除以列和，得到列归一化矩阵；矩阵里的数不再有量纲。`
   } else if (stepIndex.value === 2) {
+    codeLine.value = 2
     narration.value = `第 2 步：对归一化矩阵按行求平均，得到四个准则的权重：${result.value.weights
       .map((value) => `${(value * 100).toFixed(1)}%`)
       .join(' / ')}。`
   } else {
+    codeLine.value = 5
     narration.value = `第 3 步：用 Aw 与 w 的逐项比值估计 λmax=${result.value.lambdaMax.toFixed(4)}，CI=${result.value.ci.toFixed(4)}，CR=${result.value.cr.toFixed(4)}。${result.value.cr < 0.1 ? '一致性可以接受。' : 'CR 超过 0.1，这套比较自相矛盾。'}`
   }
   return stepIndex.value < 3
@@ -63,6 +68,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '四个准则两两比较。拖动滑块改变「价格相对距离」的重要性，观察权重与一致性比率如何变化。'
@@ -197,16 +203,16 @@ function draw(_alpha: number): void {
     stage-label="层次分析法判断矩阵与权重动画"
     :narration="narration"
     :pseudocode="[
-      '构造判断矩阵 A（正互反）',
-      'A 的每一列归一化',
-      '按行求和并归一化 → 权重 w',
-      'λmax ← 平均 (Aw)_i / w_i',
-      'CI ← (λmax − n) / (n − 1)',
-      'CR ← CI / RI',
-      'if CR ≥ 0.1: 调整判断矩阵',
-      '返回 w 与 CR',
+      '构造判断矩阵 $A$（正互反）',
+      '$A$ 的每一列归一化',
+      '按行求和并归一化 $\\rightarrow$ 权重 $w$',
+      '$\\lambda_{\\max} \\leftarrow \\operatorname{mean}\\{(Aw)_i / w_i\\}$',
+      '$CI \\leftarrow (\\lambda_{\\max} - n)/(n-1)$',
+      '$CR \\leftarrow CI / RI$',
+      'if $CR \\ge 0.1$: 调整判断矩阵',
+      '返回 $w$ 与 $CR$',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex === 1 ? 1 : stepIndex === 2 ? 2 : 5"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

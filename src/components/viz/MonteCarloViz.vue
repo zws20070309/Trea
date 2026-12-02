@@ -13,6 +13,7 @@ const batch = ref(100)
 const { points } = monteCarloPi(TOTAL, 20261214)
 const samples = ref(0)
 const history = ref<number[]>([])
+const codeLine = ref(0)
 const narration = ref(
   '在单位正方形里随机撒点，落在四分之一圆内的比例约为 π/4。样本越多，估计越稳，但误差只按 1/√N 变慢。',
 )
@@ -34,9 +35,11 @@ const metrics = computed<MetricItem[]>(() => [
 function step(): boolean {
   if (samples.value >= TOTAL) {
     narration.value = `共 ${TOTAL} 个样本，估计 π=${estimate.value.toFixed(4)}，误差 ${Math.abs(estimate.value - Math.PI).toFixed(4)}。把样本翻四倍，误差大约只会减半。`
+    codeLine.value = 5
     return false
   }
   samples.value = Math.min(TOTAL, samples.value + batch.value)
+  codeLine.value = 2
   history.value = [...history.value.slice(-119), 4 * inside.value / Math.max(1, samples.value)]
   narration.value = `已撒 ${samples.value} 个点，其中 ${inside.value} 个落在圆内；π ≈ 4 × ${inside.value}/${samples.value} = ${estimate.value.toFixed(4)}。`
   return samples.value < TOTAL
@@ -46,6 +49,7 @@ function reset(): void {
   frame.pause()
   samples.value = 0
   history.value = []
+  codeLine.value = 0
   done.value = false
   narration.value =
     '在单位正方形里随机撒点，落在四分之一圆内的比例约为 π/4。样本越多，估计越稳，但误差只按 1/√N 变慢。'
@@ -151,14 +155,14 @@ function draw(_alpha: number): void {
     stage-label="蒙特卡洛估计圆周率动画"
     :narration="narration"
     :pseudocode="[
-      '设定采样次数 N 与随机种子',
-      'for i in 1…N:',
-      '  x_i ← 从目标分布采样',
-      '  y_i ← f(x_i)',
-      '估计 ← mean(y)',
+      '设定采样次数 $N$ 与随机种子',
+      'for $i$ in $1 \\dots N$:',
+      '  $x_i \\leftarrow$ 从目标分布采样',
+      '  $y_i \\leftarrow f(x_i)$',
+      '估计 $\\leftarrow \\operatorname{mean}(y)$',
       '返回估计值',
     ]"
-    :code-line="samples === 0 ? 0 : samples >= TOTAL ? 5 : 2"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

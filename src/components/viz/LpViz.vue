@@ -15,6 +15,7 @@ const constraints: LinearConstraint[] = [
 const c1 = ref(2)
 const c2 = ref(3)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '两条约束围出一个凸多边形。目标函数是一族平行等值线；沿着梯度方向平移，最后离开可行域的位置就是最优顶点。',
 )
@@ -43,18 +44,22 @@ function step(): boolean {
     narration.value = noDirection
       ? '两个目标系数都是 0，目标函数是常数：可行域内任意一点都是最优解，目标值 0.00。拖动系数可以恢复方向。'
       : `最优解在顶点 (${result.value.best?.x.toFixed(2)}, ${result.value.best?.y.toFixed(2)})，目标值 ${result.value.bestValue.toFixed(2)}。拖动两个目标系数，观察最优点如何在顶点之间跳。`
+    codeLine.value = 5
     return false
   }
   stepIndex.value++
   if (stepIndex.value === 1) {
+    codeLine.value = 2
     narration.value = noDirection
       ? '两个目标系数都是 0，目标函数是常数 0：可行域内任意一点的目标值都相同。'
       : `第 1 步：目标函数的梯度方向是 (${c1.value}, ${c2.value})。等值线与梯度垂直，平移时目标值线性增加。`
   } else if (stepIndex.value === 2) {
+    codeLine.value = 4
     narration.value = noDirection
       ? '常函数没有梯度方向，也就没有需要平移的等值线。'
       : '第 2 步：把等值线沿梯度方向推。只要还穿过可行域，就还能找到更大的目标值。'
   } else {
+    codeLine.value = 5
     narration.value = noDirection
       ? '目标函数为常数，整个可行域都是最优解，目标值 0.00。'
       : `第 3 步：等值线最后一次接触可行域的位置是一个顶点：(${result.value.best?.x.toFixed(2)}, ${result.value.best?.y.toFixed(2)})，目标值 ${result.value.bestValue.toFixed(2)}。`
@@ -65,6 +70,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '两条约束围出一个凸多边形。目标函数是一族平行等值线；沿着梯度方向平移，最后离开可行域的位置就是最优顶点。'
@@ -247,14 +253,14 @@ function draw(_alpha: number): void {
     stage-label="线性规划图解法动画"
     :narration="narration"
     :pseudocode="[
-      '写出目标 c 与约束 A, b（含 x ≥ 0）',
+      '写出目标 $c$ 与约束 $A, b$（含 $x \\ge 0$）',
       '求每条约束的边界直线',
-      '取所有半平面的交集 F',
-      '枚举 F 的顶点 v₁ … vₖ',
-      'argmax = 使 cᵀv 最大的顶点',
-      '返回 argmax 与目标值',
+      '取所有半平面的交集 $F$',
+      '枚举 $F$ 的顶点 $v_1 \\dots v_k$',
+      '$\\mathrm{argmax} = \\operatorname{argmax}_{v \\in F}\\, c^{\\top}v$',
+      '返回 $argmax$ 与目标值',
     ]"
-    :code-line="stepIndex === 0 ? 2 : stepIndex === 1 ? 4 : stepIndex === 2 ? 4 : 5"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

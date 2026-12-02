@@ -101,6 +101,7 @@ export function profileDataset(parsed: ParsedCsv, options: ProfileOptions): Data
       rowCount: 0,
       droppedRows: 0,
       duplicateRows: 0,
+      emptyRows: parsed.emptyRows ?? 0,
       delimiter: parsed.delimiter,
       encoding: options.encoding,
     }
@@ -142,6 +143,7 @@ export function profileDataset(parsed: ParsedCsv, options: ProfileOptions): Data
     rowCount: rows.length,
     droppedRows,
     duplicateRows,
+    emptyRows: parsed.emptyRows ?? 0,
     delimiter: parsed.delimiter,
     encoding: options.encoding,
   }

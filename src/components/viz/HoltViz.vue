@@ -14,6 +14,7 @@ const alpha = ref(0.35)
 const beta = ref(0.15)
 
 const cursor = ref(0)
+const codeLine = ref(0)
 const level = ref(series[0]!)
 const trend = ref(series[1]! - series[0]!)
 const fitted = ref<number[]>([series[0]!])
@@ -37,6 +38,7 @@ function step(): boolean {
   if (cursor.value >= series.length - 1) {
     if (forecast.value.length === 0) {
       forecast.value = Array.from({ length: horizon }, (_, index) => level.value + (index + 1) * trend.value)
+      codeLine.value = 5
       narration.value = `预测未来 ${horizon} 期：${forecast.value.map((value) => value.toFixed(2)).join(' / ')}。水平 ${level.value.toFixed(2)}，趋势 ${trend.value.toFixed(3)}；趋势是常数外推，遇到结构变化会失效。`
       return false
     }
@@ -52,6 +54,8 @@ function step(): boolean {
   level.value = alpha.value * actual + (1 - alpha.value) * (level.value + trend.value)
   trend.value = beta.value * (level.value - previousLevel) + (1 - beta.value) * trend.value
   cursor.value++
+  // 每期先算一步预测，再更新水平与趋势；这里高亮最后完成的趋势更新
+  codeLine.value = 3
   narration.value = `第 ${index + 2} 期：用「上一期水平 + 趋势」预测 ${prediction.toFixed(2)}，实际 ${actual.toFixed(2)}，误差 ${(actual - prediction).toFixed(2)}。水平更新为 ${level.value.toFixed(2)}，趋势更新为 ${trend.value.toFixed(3)}。`
   return true
 }
@@ -59,6 +63,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   cursor.value = 0
+  codeLine.value = 0
   level.value = series[0]!
   trend.value = series[1]! - series[0]!
   fitted.value = [series[0]!]
@@ -188,14 +193,14 @@ function draw(_alpha: number): void {
     stage-label="Holt 指数平滑动画"
     :narration="narration"
     :pseudocode="[
-      'ℓ₀ ← y₁；b₀ ← y₂ − y₁',
-      'for t in 2…n:',
-      '  ℓ_t ← αy_t + (1−α)(ℓ_{t−1} + b_{t−1})',
-      '  b_t ← β(ℓ_t − ℓ_{t−1}) + (1−β)b_{t−1}',
-      '  ŷ_t ← ℓ_{t−1} + b_{t−1}',
-      '预测 ŷ_{n+h} ← ℓ_n + h·b_n',
+      '$\\ell_0 \\leftarrow y_1$；$b_0 \\leftarrow y_2 - y_1$',
+      'for $t$ in $2 \\dots n$:',
+      '  $\\ell_t \\leftarrow \\alpha y_t + (1-\\alpha)(\\ell_{t-1} + b_{t-1})$',
+      '  $b_t \\leftarrow \\beta(\\ell_t - \\ell_{t-1}) + (1-\\beta)b_{t-1}$',
+      '  $\\hat{y}_t \\leftarrow \\ell_{t-1} + b_{t-1}$',
+      '预测 $\\hat{y}_{n+h} \\leftarrow \\ell_n + h b_n$',
     ]"
-    :code-line="forecast.length > 0 ? 5 : cursor === 0 ? 1 : 4"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

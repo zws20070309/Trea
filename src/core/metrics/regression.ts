@@ -1,5 +1,14 @@
+function assertSameLength(yTrue: number[], yPred: number[]): void {
+  if (yTrue.length !== yPred.length) {
+    throw new Error(
+      `指标计算失败：预测长度 ${yPred.length} 与真值长度 ${yTrue.length} 不一致`,
+    )
+  }
+}
+
 export function rmse(yTrue: number[], yPred: number[]): number {
-  const n = Math.min(yTrue.length, yPred.length)
+  assertSameLength(yTrue, yPred)
+  const n = yTrue.length
   if (n === 0) return Number.NaN
   let sum = 0
   for (let i = 0; i < n; i++) sum += (yTrue[i]! - yPred[i]!) ** 2
@@ -7,7 +16,8 @@ export function rmse(yTrue: number[], yPred: number[]): number {
 }
 
 export function mae(yTrue: number[], yPred: number[]): number {
-  const n = Math.min(yTrue.length, yPred.length)
+  assertSameLength(yTrue, yPred)
+  const n = yTrue.length
   if (n === 0) return Number.NaN
   let sum = 0
   for (let i = 0; i < n; i++) sum += Math.abs(yTrue[i]! - yPred[i]!)
@@ -15,7 +25,8 @@ export function mae(yTrue: number[], yPred: number[]): number {
 }
 
 export function r2(yTrue: number[], yPred: number[]): number {
-  const n = Math.min(yTrue.length, yPred.length)
+  assertSameLength(yTrue, yPred)
+  const n = yTrue.length
   if (n === 0) return Number.NaN
   let mean = 0
   for (let i = 0; i < n; i++) mean += yTrue[i]!
@@ -28,6 +39,6 @@ export function r2(yTrue: number[], yPred: number[]): number {
     sst += (yTrue[i]! - mean) ** 2
   }
 
-  if (sst < 1e-12) return sse < 1e-12 ? 1 : 0
+  if (sst < 1e-12) return Number.NaN
   return 1 - sse / sst
 }

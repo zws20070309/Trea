@@ -1,25 +1,168 @@
 <script setup lang="ts">
-import PathTimeline from '@/components/paths/PathTimeline.vue'
+import PathAtlas from '@/components/paths/PathAtlas.vue'
+import { learningPaths } from '@/data/algorithms'
+
+const totalStops = learningPaths.reduce((sum, route) => sum + route.steps.length, 0)
 </script>
 
 <template>
-  <div class="mx-auto max-w-[1100px] px-5 py-10 sm:px-8 lg:py-14">
-    <header class="max-w-[72ch]">
-      <p class="text-xs tracking-[0.16em] text-ink-subtle uppercase">Learning Paths</p>
-      <h1 class="mt-2 text-[30px] font-semibold tracking-tight sm:text-[40px]">学习路径</h1>
-      <p class="mt-3 text-[15px] leading-relaxed text-ink-muted">
-        四条按任务组织的路线。每条路线都从「你手上有什么」出发，而不是从算法名字出发。
-        顺序是建议，遇到具体赛题时可以跳读。
+  <div class="mx-auto max-w-[1200px] px-5 py-10 sm:px-8 lg:py-14">
+    <header class="path-hero">
+      <div class="path-hero-top">
+        <div class="min-w-0">
+          <p class="path-kicker">
+            <span class="path-kicker-rule" aria-hidden="true" />
+            Learning paths / 学习路径
+          </p>
+          <h1 class="path-title">
+            四条路线，<em>按任务</em>走，
+            <br class="hidden sm:block" />而不是按算法名字走。
+          </h1>
+        </div>
+
+        <dl class="path-stats" aria-label="路线统计">
+          <div>
+            <dt>路线</dt>
+            <dd class="num">{{ String(learningPaths.length).padStart(2, '0') }}</dd>
+          </div>
+          <div>
+            <dt>节点</dt>
+            <dd class="num">{{ totalStops }}</dd>
+          </div>
+          <div>
+            <dt>建议</dt>
+            <dd class="path-stats-text">按顺序，可跳读</dd>
+          </div>
+        </dl>
+      </div>
+
+      <p class="path-intro">
+        每条路线都从「你手上有什么」出发，而不是从算法名字出发。先补齐前置概念，再往里走；
+        比赛里遇到具体题目，可以按索引直达任意一站。
       </p>
     </header>
 
-    <div v-reveal class="mt-10">
-      <PathTimeline />
-    </div>
-
-    <p class="mt-10 rounded border border-line bg-paper-2 px-4 py-3 text-xs leading-relaxed text-ink-subtle">
-      说明：路径里的顺序按「前置概念」排列，不按难度。例如 TOPSIS 依赖权重，所以放在 AHP 与熵权法之后；
-      蚁群与遗传算法都依赖「如何表示一个解」，所以放在动态规划之后。具体比赛里可以按题目要求跳读。
-    </p>
+    <PathAtlas class="mt-9" />
   </div>
 </template>
+
+<style scoped>
+.path-hero {
+  position: relative;
+  padding-bottom: 26px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.path-hero-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 40px;
+}
+
+.path-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+}
+
+.path-kicker-rule {
+  width: 26px;
+  height: 1px;
+  background: var(--color-brand);
+  opacity: 0.65;
+}
+
+.path-title {
+  margin-top: 14px;
+  max-width: 22ch;
+  font-size: clamp(30px, 3.6vw, 46px);
+  font-weight: 600;
+  line-height: 1.14;
+  letter-spacing: -0.03em;
+  color: var(--color-ink);
+  text-wrap: balance;
+}
+
+.path-title em {
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-weight: 500;
+  color: var(--color-brand);
+  letter-spacing: 0;
+}
+
+.path-stats {
+  display: flex;
+  flex: none;
+  gap: 30px;
+  padding-bottom: 4px;
+}
+
+.path-stats dt {
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
+}
+
+.path-stats dd {
+  margin-top: 5px;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  line-height: 1;
+  color: var(--color-ink);
+}
+
+.path-stats dd.path-stats-text {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--color-ink-muted);
+  white-space: nowrap;
+}
+
+.path-intro {
+  margin-top: 18px;
+  max-width: 72ch;
+  font-size: 14.5px;
+  line-height: 1.8;
+  color: var(--color-ink-muted);
+  text-wrap: pretty;
+}
+
+@media (max-width: 899px) {
+  .path-hero-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .path-stats {
+    gap: 24px;
+  }
+
+  .path-title {
+    max-width: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .path-stats {
+    gap: 20px;
+  }
+
+  .path-stats dd {
+    font-size: 22px;
+  }
+
+  .path-intro {
+    font-size: 13.5px;
+  }
+}
+</style>

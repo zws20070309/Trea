@@ -77,7 +77,7 @@ function step(): boolean {
         .join('；')
     : '没有更短的路径需要更新'
 
-  codeLine.value = changed.length > 0 ? 6 : 2
+  codeLine.value = changed.length > 0 ? 6 : 5
   narration.value = `确定 ${nodeLabel(event.node)}（当前距离 ${format(event.distance)}），标记为已确定；松弛它的邻居：${detail}。`
 
   if (event.reachedTarget) {
@@ -222,15 +222,15 @@ function draw(_alpha: number): void {
     stage-label="Dijkstra 最短路动画"
     :narration="narration"
     :pseudocode="[
-      'dist[s] ← 0，其余 ∞；Q ← 所有点',
-      'while Q 非空:',
-      '  u ← Q 中 dist 最小的点',
-      '  从 Q 移除 u',
-      '  for 每个邻居 v:',
-      '    if dist[u] + w(u,v) < dist[v]:',
-      '      dist[v] ← dist[u] + w(u,v)',
-      '      prev[v] ← u',
-      '回溯 prev 得到路径',
+      '$dist[s] \\leftarrow 0$，其余 $\\infty$；$Q \\leftarrow$ 所有点',
+      'while $Q \\neq \\emptyset$:',
+      '  $u \\leftarrow Q$ 中 $dist$ 最小的点',
+      '  从 $Q$ 移除 $u$',
+      '  for 每个邻居 $v$:',
+      '    if $dist[u] + w(u,v) < dist[v]$:',
+      '      $dist[v] \\leftarrow dist[u] + w(u,v)$',
+      '      $prev[v] \\leftarrow u$',
+      '回溯 $prev$ 得到路径',
     ]"
     :code-line="codeLine"
     :metrics="metrics"

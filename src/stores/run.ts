@@ -78,6 +78,22 @@ export const useRunStore = defineStore('run', () => {
     progress.value = { done: 0, total: 0 }
   }
 
+  /** 从本机草稿恢复已完成的运行结果 */
+  function hydrate(payload: {
+    result: RunResult
+    verdict: Verdict
+    reasons: Reason[]
+    snapshot: RunSnapshot | null
+  } | null): void {
+    reset()
+    if (!payload) return
+    result.value = payload.result
+    verdict.value = payload.verdict
+    reasons.value = payload.reasons
+    snapshot.value = payload.snapshot
+    status.value = 'done'
+  }
+
   async function start(input: RunInput, alpha = ALPHA, delta = DELTA): Promise<void> {
     reset()
     status.value = 'running'
@@ -198,6 +214,7 @@ export const useRunStore = defineStore('run', () => {
     stale,
     invalidate,
     reset,
+    hydrate,
     start,
     analyseSensitivity,
   }

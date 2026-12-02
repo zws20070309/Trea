@@ -33,6 +33,8 @@ export interface Dataset {
   droppedRows: number
   /** 内容完全重复、已去除的行数（保留首次出现） */
   duplicateRows: number
+  /** 表头之后、内容全空白的记录数（已忽略，不计入 rows） */
+  emptyRows: number
   delimiter: string
   encoding: Encoding
 }
@@ -41,6 +43,8 @@ export interface ParsedCsv {
   headers: string[]
   rows: string[][]
   delimiter: string
+  /** 表头之后、内容全空白的记录数 */
+  emptyRows?: number
 }
 
 export interface Predictor {

@@ -37,6 +37,7 @@ const dataset = computed(() => store.dataset)
           <span class="num ml-2 text-xs text-ink-subtle">
             {{ dataset.rowCount }} 行 × {{ dataset.headers.length }} 列
           </span>
+          <span class="ml-2 hidden text-[11px] text-ink-subtle sm:inline">草稿自动保存在本机</span>
         </p>
         <button
           type="button"
@@ -94,6 +95,9 @@ const dataset = computed(() => store.dataset)
 
       <div class="mt-6">
         <CsvDropzone @use-builtin="store.loadSample('regression')" />
+        <p class="mt-3 text-[11px] leading-relaxed text-ink-subtle">
+          数据与运行结果只保存在本机浏览器（IndexedDB），不会上传；点「换一份数据」会清除本地草稿。
+        </p>
       </div>
     </div>
   </section>

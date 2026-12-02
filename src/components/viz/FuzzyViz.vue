@@ -13,6 +13,7 @@ const weights = [0.5, 0.3, 0.2]
 const scores = reactive([82, 68, 74])
 const factor = ref(0)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '三个因素、五个评语等级。每个分数对「很差」到「很好」都有不同程度的隶属，而不是硬切到某一档。',
 )
@@ -33,16 +34,20 @@ const metrics = computed<MetricItem[]>(() => [
 function step(): boolean {
   if (stepIndex.value >= 5) {
     narration.value = `综合隶属度 B 已归一化。加权得分 ${result.value.score.toFixed(1)}，最像「${fuzzyLevels[result.value.level]}」。最大隶属度 ${Math.max(...result.value.aggregated).toFixed(3)}；如果最大值不突出，说明结论本身是模糊的。`
+    codeLine.value = 6
     return false
   }
   stepIndex.value++
   if (stepIndex.value <= 3) {
+    codeLine.value = 2
     const index = stepIndex.value - 1
     factor.value = index
     narration.value = `第 ${stepIndex.value} 步：因素「${factors[index]}」得分 ${scores[index]}，对五个等级的隶属度分别为 ${result.value.memberships[index]!.map((value) => value.toFixed(2)).join(' / ')}。`
   } else if (stepIndex.value === 4) {
+    codeLine.value = 3
     narration.value = '第 4 步：用权重把三个因素的隶属度加权合成，得到综合隶属向量 B，再归一化。'
   } else {
+    codeLine.value = 5
     narration.value = `第 5 步：用等级中心 10/30/50/70/90 对 B 加权，得到综合得分 ${result.value.score.toFixed(1)}，最大隶属等级为「${fuzzyLevels[result.value.level]}」。`
   }
   return stepIndex.value < 5
@@ -52,6 +57,7 @@ function reset(): void {
   frame.pause()
   stepIndex.value = 0
   factor.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '三个因素、五个评语等级。每个分数对「很差」到「很好」都有不同程度的隶属，而不是硬切到某一档。'
@@ -193,15 +199,15 @@ function draw(_alpha: number): void {
     stage-label="模糊综合评价动画"
     :narration="narration"
     :pseudocode="[
-      '输入 U, V, 权重 A',
-      'for 每个因素 u_i:',
-      '  计算对每个评语 v_j 的隶属度 r_ij',
-      'B ← A ∘ R',
-      'level ← argmax B',
-      'score ← (Σ b_j · v_j) / (Σ b_j)',
-      '返回 B, level, score',
+      '输入 $U, V$，权重 $A$',
+      'for 每个因素 $u_i$:',
+      '  计算对每个评语 $v_j$ 的隶属度 $r_{ij}$',
+      '$B \\leftarrow A \\circ R$',
+      '$level \\leftarrow \\operatorname{argmax} B$',
+      '$score \\leftarrow (\\sum_j b_j v_j) / (\\sum_j b_j)$',
+      '返回 $B, level, score$',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex <= 3 ? 2 : stepIndex === 4 ? 3 : 5"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

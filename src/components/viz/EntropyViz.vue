@@ -22,6 +22,7 @@ const base: number[][] = [
 
 const constant = ref(false)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '六个城市、四个指标。熵权法只看数据本身的差异：某个指标在各城市之间越分散，它提供的区分信息越多，权重越高。',
 )
@@ -56,16 +57,21 @@ function step(): boolean {
     narration.value = `权重计算完成：${indicators
       .map((label, index) => `${label} ${(result.value.weights[index]! * 100).toFixed(1)}%`)
       .join('，')}。权重是相对差异的度量，不是重要性判断。`
+    codeLine.value = 6
     return false
   }
   stepIndex.value++
   if (stepIndex.value === 1) {
+    codeLine.value = 0
     narration.value = '第 1 步：负向指标（通勤时间、房价）先取反，再对所有指标做极差归一化，把所有列压到 0–1。'
   } else if (stepIndex.value === 2) {
+    codeLine.value = 2
     narration.value = '第 2 步：每个样本在每个指标下的占比 pᵢⱼ = xᵢⱼ / Σxᵢⱼ，得到一列「分布」。'
   } else if (stepIndex.value === 3) {
+    codeLine.value = 3
     narration.value = `第 3 步：按 eⱼ = −k Σ p ln p 计算信息熵。熵越低，说明该列分布越不均匀、区分度越高。${constant.value ? '第 4 列被改成常数，熵为 1，权重接近 0。' : ''}`
   } else {
+    codeLine.value = 5
     narration.value = '第 4 步：用差异系数 1−eⱼ 归一化得到权重。某个指标越分散，权重越高；这与「它是否重要」是两件事。'
   }
   return stepIndex.value < 4
@@ -74,6 +80,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '六个城市、四个指标。熵权法只看数据本身的差异：某个指标在各城市之间越分散，它提供的区分信息越多，权重越高。'
@@ -239,15 +246,15 @@ function draw(_alpha: number): void {
     stage-label="熵权法矩阵与权重动画"
     :narration="narration"
     :pseudocode="[
-      '按指标方向正向化后做极差归一化 X′',
-      'for 每个指标 j:',
-      '  p_ij ← x′_ij / Σ_i x′_ij',
-      '  e_j ← −k Σ_i p_ij ln p_ij',
-      '  d_j ← 1 − e_j',
-      'w_j ← d_j / Σ d',
-      '返回 w',
+      '按指标方向正向化后做极差归一化 $X^{\\prime}$',
+      'for 每个指标 $j$:',
+      '  $p_{ij} \\leftarrow x^{\\prime}_{ij} / \\sum_i x^{\\prime}_{ij}$',
+      '  $e_j \\leftarrow -k \\sum_i p_{ij} \\ln p_{ij}$',
+      '  $d_j \\leftarrow 1 - e_j$',
+      '$w_j \\leftarrow d_j / \\sum d_j$',
+      '返回 $w$',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex === 1 ? 0 : stepIndex === 2 ? 2 : stepIndex === 3 ? 3 : 5"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"
@@ -278,6 +285,9 @@ function draw(_alpha: number): void {
       </label>
       <p class="text-[11px] leading-relaxed text-ink-subtle">
         常数指标没有区分度：它的熵为 1，差异系数为 0，权重会变成 0。这是熵权法最容易被忽视的边界。
+      </p>
+      <p v-if="result.degenerate" class="text-[11px] leading-relaxed text-equiv">
+        输入无差异，已回退等权：所有指标的差异系数之和为 0，权重按指标数平均分配。
       </p>
     </template>
   </VizFrame>

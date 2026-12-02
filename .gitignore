@@ -35,6 +35,12 @@ coverage/
 .trae-html-share-packages/
 .screenshots/
 
-# 计划与过程文档：仅白名单 documents 入库
-.trae/*
-!.trae/documents/
+# 本地安全审计、复现脚本与证据：绝不入库
+web-audit/
+
+# 内部计划与参赛提交材料：不进入公开仓库
+.trae/
+docs/submission/
+
+# 本地环境与临时文件
+*.local

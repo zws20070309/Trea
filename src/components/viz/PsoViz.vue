@@ -249,14 +249,14 @@ function draw(_alpha: number): void {
     stage-label="粒子群二维地形动画"
     :narration="narration"
     :pseudocode="[
-      '初始化 x_i, v_i, pbest_i, gbest',
-      'for iteration in 1…I:',
-      '  for 每个粒子 i:',
-      '    v_i ← ωv_i + c₁r₁(pbest_i−x_i) + c₂r₂(gbest−x_i)',
-      '    x_i ← x_i + v_i',
-      '    更新 pbest_i',
-      '  更新 gbest',
-      '返回 gbest',
+      '初始化 $x_i, v_i, pbest_i, gbest$',
+      'for iteration in $1 \\dots I$:',
+      '  for 每个粒子 $i$:',
+      '    $v_i \\leftarrow \\omega v_i + c_1 r_1 (pbest_i - x_i) + c_2 r_2 (gbest - x_i)$',
+      '    $x_i \\leftarrow x_i + v_i$',
+      '    更新 $pbest_i$',
+      '  更新 $gbest$',
+      '返回 $gbest$',
     ]"
     :code-line="codeLine"
     :metrics="metrics"

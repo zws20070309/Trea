@@ -33,15 +33,7 @@ const result = computed(() => dbscan(points, eps.value, minPts.value))
 const frame = useSimLoop({ step, draw, interval: 130 })
 const { playing, speed, done } = frame
 
-const codeLine = computed(() => {
-  if (eventIndex.value === 0) return 0
-  if (eventIndex.value >= result.value.events.length) return 8
-  const event = result.value.events[eventIndex.value - 1]
-  if (!event) return 0
-  if (event.type === 'noise') return 2
-  if (event.type === 'core') return 4
-  return 7
-})
+const codeLine = ref(0)
 
 const revealed = computed(() => {
   const labels = new Array<number>(points.length).fill(-2)
@@ -71,10 +63,13 @@ const metrics = computed<MetricItem[]>(() => {
 function step(): boolean {
   if (eventIndex.value >= result.value.events.length) {
     narration.value = `扫描结束：找到 ${result.value.clusters} 个簇。eps 与 MinPts 对结果非常敏感；改一个参数，噪声与簇数就会变化。`
+    codeLine.value = 8
     return false
   }
   const event = result.value.events[eventIndex.value]!
   eventIndex.value++
+  codeLine.value =
+    event.type === 'noise' ? 2 : event.type === 'core' ? 4 : 7
   const label = event.label >= 0 ? `簇 ${event.label + 1}` : '噪声'
   if (event.type === 'core') {
     narration.value = `点 #${event.point + 1} 的 eps 邻域至少有 ${minPts.value} 个点，是核心点；它以 ${label} 为起点扩展。`
@@ -91,6 +86,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   eventIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '三个密度团，外加 12 个散点。DBSCAN 以 eps 为半径、MinPts 为阈值定义核心点；从核心点出发把密度相连的点连成簇，稀疏点标为噪声。'
@@ -195,13 +191,13 @@ function draw(_alpha: number): void {
     :narration="narration"
     :pseudocode="[
       '标记所有点为未访问',
-      'for 每个未访问点 p:',
-      '  if |N_eps(p)| < MinPts: 标记 p 为噪声',
+      'for 每个未访问点 $p$:',
+      '  if $|N_{\\varepsilon}(p)| < \\mathrm{MinPts}$: 标记 $p$ 为噪声',
       '  else:',
-      '    新建簇 C，加入 p',
-      '    for q in N_eps(p):',
-      '      若 q 未访问，扩展其邻域',
-      '      若 q 不属于任何簇，加入 C',
+      '    新建簇 $C$，加入 $p$',
+      '    for $q \\in N_{\\varepsilon}(p)$:',
+      '      若 $q$ 未访问，扩展其邻域',
+      '      若 $q$ 不属于任何簇，加入 $C$',
       '返回簇与噪声',
     ]"
     :code-line="codeLine"

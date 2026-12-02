@@ -19,6 +19,35 @@ describe('CSV 解析', () => {
     expect(detectDelimiter('a,b,c\n1,2,3')).toBe(',')
   })
 
+  it('多行引号内出现候选分隔符时仍能识别真实分隔符', () => {
+    const text = 'a;b\n1;"hello\nworld,yes"\n2;z'
+    expect(detectDelimiter(text)).toBe(';')
+    const parsed = parseCsv(text)
+    expect(parsed.headers).toEqual(['a', 'b'])
+    expect(parsed.rows).toEqual([
+      ['1', 'hello\nworld,yes'],
+      ['2', 'z'],
+    ])
+  })
+
+  it('字段开头允许空格后再跟引号', () => {
+    const parsed = parseCsv('a,b\n1, "x,y"\n2,z')
+    expect(parsed.rows).toEqual([
+      ['1', 'x,y'],
+      ['2', 'z'],
+    ])
+  })
+
+  it('未闭合引号抛出包含行号的错误', () => {
+    expect(() => parseCsv('a,b\n1,"oops\n2,z')).toThrow(/未闭合引号/)
+    expect(() => parseCsv('a,b\n1,"oops\n2,z')).toThrow(/第 3 行/)
+  })
+
+  it('统计表头之后的空白记录数', () => {
+    expect(parseCsv('a,b\n1,2\n\n\n3,4').emptyRows).toBe(2)
+    expect(parseCsv('\uFEFFa,b\n1,2\n\n').emptyRows).toBe(0)
+  })
+
   it('表头去重并补空列名', () => {
     const parsed = parseCsv('a,a,a\n1,2,3')
     expect(parsed.headers).toEqual(['a', 'a_2', 'a_3'])

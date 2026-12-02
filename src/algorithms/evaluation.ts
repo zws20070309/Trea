@@ -43,6 +43,8 @@ export interface EntropyResult {
   normalized: number[][]
   entropies: number[]
   weights: number[]
+  /** 所有差异系数之和为 0，权重已回退为等权 */
+  degenerate: boolean
 }
 
 /**
@@ -90,8 +92,11 @@ export function entropyWeights(
 
   const differences = entropies.map((value) => 1 - value)
   const total = differences.reduce((sum, value) => sum + value, 0)
-  const weights = total > 0 ? differences.map((value) => value / total) : differences
-  return { normalized, entropies, weights }
+  const degenerate = total <= 0
+  const weights = degenerate
+    ? new Array<number>(columns).fill(columns > 0 ? 1 / columns : 0)
+    : differences.map((value) => value / total)
+  return { normalized, entropies, weights, degenerate }
 }
 
 export interface TopsisResult {
@@ -103,6 +108,10 @@ export interface TopsisResult {
   dWorst: number[]
   closeness: number[]
   ranking: number[]
+  /** 范数为 0 的列下标 */
+  degenerateColumns: number[]
+  /** 存在退化列或所有候选都无法区分，贴近度已统一为 0.5 */
+  degenerate: boolean
 }
 
 export function topsis(
@@ -117,6 +126,9 @@ export function topsis(
       matrix.reduce((sum, row) => sum + row[column]! ** 2, 0),
     )
   }
+  const degenerateColumns = norms
+    .map((norm, index) => (norm <= 1e-12 ? index : -1))
+    .filter((index) => index >= 0)
   const normalized = matrix.map((row) =>
     row.map((value, column) => value / Math.max(1e-12, norms[column]!)),
   )
@@ -145,15 +157,33 @@ export function topsis(
       Math.sqrt(row.reduce((sum, value, column) => sum + (value - idealWorst[column]!) ** 2, 0)),
     )
   }
-  const closeness = dBest.map(
-    (value, index) => dWorst[index]! / Math.max(1e-12, value + dWorst[index]!),
+  const allZeroDistance = dBest.every(
+    (value, index) => value + dWorst[index]! <= 1e-12,
   )
-  const ranking = closeness
-    .map((value, index) => ({ value, index }))
-    .sort((a, b) => b.value - a.value)
-    .map((item) => item.index)
+  const allColumnsDegenerate = columns > 0 && degenerateColumns.length === columns
+  const degenerate = allColumnsDegenerate || allZeroDistance
+  const closeness = degenerate
+    ? new Array<number>(dBest.length).fill(0.5)
+    : dBest.map((value, index) => dWorst[index]! / Math.max(1e-12, value + dWorst[index]!))
+  const ranking = degenerate
+    ? closeness.map((_, index) => index)
+    : closeness
+        .map((value, index) => ({ value, index }))
+        .sort((a, b) => b.value - a.value)
+        .map((item) => item.index)
 
-  return { normalized, weighted, idealBest, idealWorst, dBest, dWorst, closeness, ranking }
+  return {
+    normalized,
+    weighted,
+    idealBest,
+    idealWorst,
+    dBest,
+    dWorst,
+    closeness,
+    ranking,
+    degenerateColumns,
+    degenerate,
+  }
 }
 
 export const fuzzyLevels = ['很差', '较差', '一般', '较好', '很好']

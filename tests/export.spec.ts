@@ -106,6 +106,21 @@ describe('复现包', () => {
     expect(Array.isArray(manifest.reasons)).toBe(true)
   })
 
+  it('恶意文件名不会注入 Markdown 结构', () => {
+    const { result, verdict } = fixture()
+    const files = buildBundle(result, verdict, [], {
+      datasetName: '![p](https://audit.invalid/x.png) # report.csv',
+      createdAt: '2026-11-30T00:00:00.000Z',
+      software: '白箱 test',
+    })
+    const markdown = files.find((file) => file.name === 'metrics.md')!.content
+    const manifest = files.find((file) => file.name === 'manifest.json')!.content
+    expect(markdown).not.toContain('![p](https://audit.invalid')
+    expect(markdown).toContain('\\!\\[p\\]\\(https://audit\\.invalid/x\\.png\\)')
+    // manifest 保留原始文件名，供机器核对；展示层才做转义
+    expect(JSON.parse(manifest).dataset).toBe('![p](https://audit.invalid/x.png) # report.csv')
+  })
+
   it('时序结果表包含 MASE 与 MAPE 列', () => {
     const files = forecastFixture()
     const markdown = files.find((file) => file.name === 'metrics.md')!.content

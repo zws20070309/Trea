@@ -11,6 +11,7 @@ const palette = readPalette()
 const base = makeScatter(22, 20261207)
 const outlier = ref(false)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '22 个散点。最小二乘要找到一条线，使所有竖直残差的平方和最小；它不要求每个点都贴着线，只要求总体平方误差最小。',
 )
@@ -33,16 +34,21 @@ const metrics = computed<MetricItem[]>(() => [
 function step(): boolean {
   if (stepIndex.value >= 4) {
     narration.value = `完成。斜率 ${result.value.slope.toFixed(3)}，截距 ${result.value.intercept.toFixed(3)}，R²=${result.value.r2.toFixed(4)}，RMSE=${result.value.rmse.toFixed(4)}。${outlier.value ? '加入一个高杠杆点后，斜率和拟合线都被明显拉动了。' : '打开「加入高杠杆点」看看离群点如何改变这条线。'}`
+    codeLine.value = 5
     return false
   }
   stepIndex.value++
   if (stepIndex.value === 1) {
+    codeLine.value = 0
     narration.value = `第 1 步：分别计算 x 与 y 的均值；最小二乘线一定穿过点 (x̄, ȳ)。`
   } else if (stepIndex.value === 2) {
+    codeLine.value = 1
     narration.value = `第 2 步：用协方差除以 x 的方差得到斜率 ${result.value.slope.toFixed(3)}，再代入均值得到截距 ${result.value.intercept.toFixed(3)}。`
   } else if (stepIndex.value === 3) {
+    codeLine.value = 3
     narration.value = '第 3 步：每个点的残差是「实际 y 减去预测 y」。最小二乘最小化的正是这些竖直距离的平方和。'
   } else {
+    codeLine.value = 4
     narration.value = `第 4 步：R²=${result.value.r2.toFixed(4)} 表示模型解释了约 ${(result.value.r2 * 100).toFixed(1)}% 的 y 方差；RMSE=${result.value.rmse.toFixed(4)}。`
   }
   return stepIndex.value < 4
@@ -51,6 +57,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '22 个散点。最小二乘要找到一条线，使所有竖直残差的平方和最小；它不要求每个点都贴着线，只要求总体平方误差最小。'
@@ -177,14 +184,14 @@ function draw(_alpha: number): void {
     stage-label="最小二乘回归动画"
     :narration="narration"
     :pseudocode="[
-      '构建设计矩阵 X（含截距列）',
-      'β ← (XᵀX)⁻¹Xᵀy',
-      'ŷ ← Xβ',
-      'r ← y − ŷ',
-      '计算 R²、RMSE 与残差',
-      '返回 β、R²、RMSE 与残差',
+      '构建设计矩阵 $X$（含截距列）',
+      '$\\beta \\leftarrow (X^{\\top}X)^{-1}X^{\\top}y$',
+      '$\\hat{y} \\leftarrow X\\beta$',
+      '$r \\leftarrow y - \\hat{y}$',
+      '计算 $R^2$、RMSE 与残差',
+      '返回 $\\beta$、$R^2$、RMSE 与残差',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex <= 2 ? 1 : stepIndex === 3 ? 3 : 4"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

@@ -10,6 +10,7 @@ import type { MetricItem } from './types'
 const palette = readPalette()
 const nodes = ref(9)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '这是经典的 Runge 例子：f(x)=1/(1+25x²) 在 [-1,1] 上取等距节点。线性插值稳但折，高次多项式穿过所有点却会在两端剧烈振荡。',
 )
@@ -44,14 +45,18 @@ const metrics = computed<MetricItem[]>(() => [
 function step(): boolean {
   if (stepIndex.value >= 3) {
     narration.value = `节点越多，高次多项式在区间两端振荡越剧烈（最大 |y|=${maxAbs.value.toFixed(2)}）。插值不是「次数越高越准」；三次样条通常更稳。`
+    codeLine.value = 5
     return false
   }
   stepIndex.value++
   if (stepIndex.value === 1) {
+    codeLine.value = 2
     narration.value = '第 1 步：线性插值把相邻点用直线连起来。它连续但不光滑，误差在节点之间最大。'
   } else if (stepIndex.value === 2) {
+    codeLine.value = 4
     narration.value = `第 2 步：Lagrange 多项式严格穿过所有 ${nodes.value} 个节点；在区间内部看起来很好。`
   } else {
+    codeLine.value = 5
     narration.value = `第 3 步：看两端。高次多项式在节点之间出现剧烈振荡，最大绝对值达到 ${maxAbs.value.toFixed(2)}——这就是 Runge 现象。`
   }
   return stepIndex.value < 3
@@ -60,6 +65,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '这是经典的 Runge 例子：f(x)=1/(1+25x²) 在 [-1,1] 上取等距节点。线性插值稳但折，高次多项式穿过所有点却会在两端剧烈振荡。'
@@ -157,14 +163,14 @@ function draw(_alpha: number): void {
     stage-label="插值与 Runge 现象动画"
     :narration="narration"
     :pseudocode="[
-      '输入节点 (x_i, y_i)',
+      '输入节点 $(x_i, y_i)$',
       '选择插值方式',
-      '构造插值函数 P(x)',
-      '保证 P(x_i) = y_i',
-      '在查询点计算 P(x)',
+      '构造插值函数 $P(x)$',
+      '保证 $P(x_i) = y_i$',
+      '在查询点计算 $P(x)$',
       '检查区间内误差与振荡',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex === 1 ? 2 : 4"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

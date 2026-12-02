@@ -62,7 +62,8 @@ function step(): boolean {
   child.value = result.child
   bestHistory.value = [...bestHistory.value.slice(-179), result.bestLength]
   averageHistory.value = [...averageHistory.value.slice(-179), result.averageLength]
-  codeLine.value = 6
+  // 一代内依次完成选择、交叉、变异与替换；未刷新最优时停在交叉产生子代一步，刷新时停在精英替换
+  codeLine.value = result.improved ? 6 : 4
   narration.value = `第 ${result.generation} 代：两位父代长度 ${tourText(result.parentA)}、${tourText(result.parentB)}；顺序交叉并以概率 ${params.mutation.toFixed(2)} 变异得到子代 ${tourText(result.child)}。本代最优 ${result.bestLength.toFixed(3)}${result.improved ? '，刷新历史最优' : ''}；种群标准差 ${result.deviation.toFixed(3)}。`
   return result.generation < MAX_GENERATIONS
 }
@@ -226,13 +227,13 @@ function draw(alpha: number): void {
     stage-label="遗传算法路径动画"
     :narration="narration"
     :pseudocode="[
-      'P ← 随机初始化 N 个个体',
-      'for generation in 1…G:',
-      '  F ← 计算每个个体的适应度',
-      '  parents ← 轮盘赌或锦标赛选择',
-      '  children ← crossover(parents)',
-      '  children ← mutate(children)',
-      '  P ← 精英保留 + children',
+      '$P \\leftarrow$ 随机初始化 $N$ 个个体',
+      'for generation in $1 \\dots G$:',
+      '  $F \\leftarrow$ 计算每个个体的适应度',
+      '  $parents \\leftarrow$ 轮盘赌或锦标赛选择',
+      '  $children \\leftarrow \\operatorname{crossover}(parents)$',
+      '  $children \\leftarrow \\operatorname{mutate}(children)$',
+      '  $P \\leftarrow$ 精英保留 $+$ $children$',
       '返回历史最优个体',
     ]"
     :code-line="codeLine"

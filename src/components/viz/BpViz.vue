@@ -23,6 +23,7 @@ const epoch = ref(0)
 const loss = ref(mlpLoss(model, data))
 const history = ref<number[]>([loss.value])
 const stepCount = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '绿线是当前网络的预测曲线，黑点是观测。每次播放步骤训练 12 个 epoch：前向算误差，反向把误差逐层传回去，再沿负梯度更新权重。',
 )
@@ -40,6 +41,7 @@ const metrics = computed<MetricItem[]>(() => [
 function step(): boolean {
   if (stepCount.value >= MAX_STEPS) {
     narration.value = `训练到 ${MAX_STEPS * EPOCHS_PER_STEP} 个 epoch，MSE=${loss.value.toFixed(5)}。继续训练可能过拟合；真实项目要用验证集早停。`
+    codeLine.value = 7
     return false
   }
   for (let index = 0; index < EPOCHS_PER_STEP; index++) {
@@ -49,6 +51,8 @@ function step(): boolean {
   epoch.value = model.epoch
   loss.value = model.loss
   history.value = [...history.value.slice(-239), model.loss]
+  // 反向传播与参数更新在同一轮 epoch 内完成，收敛后停在“记录损失”一行
+  codeLine.value = model.loss < 0.01 ? 7 : 6
   narration.value = `第 ${epoch.value} 个 epoch：MSE=${model.loss.toFixed(5)}。前向传播得到预测，反向传播计算每层梯度；隐藏层 ${hidden.value} 个 tanh 单元正在逐步贴合这条非线性曲线。`
   return stepCount.value < MAX_STEPS
 }
@@ -60,6 +64,7 @@ function reset(): void {
   loss.value = mlpLoss(model, data)
   history.value = [loss.value]
   stepCount.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '绿线是当前网络的预测曲线，黑点是观测。每次播放步骤训练 12 个 epoch：前向算误差，反向把误差逐层传回去，再沿负梯度更新权重。'
@@ -181,15 +186,15 @@ function draw(_alpha: number): void {
     :narration="narration"
     :pseudocode="[
       '初始化权重与偏置',
-      'for epoch in 1…E:',
+      'for epoch in $1 \\dots E$:',
       '  for 每个 batch:',
-      '    前向传播得到 ŷ',
-      '    L ← loss(ŷ, y)',
+      '    前向传播得到 $\\hat{y}$',
+      '    $L \\leftarrow \\operatorname{loss}(\\hat{y}, y)$',
       '    反向传播计算梯度',
-      '    w, b ← w, b − η∇L',
+      '    $w, b \\leftarrow w, b - \\eta \\nabla L$',
       '  记录本轮训练损失',
     ]"
-    :code-line="stepCount === 0 ? 0 : loss < 0.01 ? 7 : 5"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

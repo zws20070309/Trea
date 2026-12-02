@@ -9,6 +9,7 @@ import {
   kmeansPlusPlus,
   kmeansStep,
   makeBlobs,
+  moveCentroids,
 } from '@/algorithms/kmeans'
 import { dbscan } from '@/algorithms/dbscan'
 import { hierarchicalMerge, labelsAfterMerges } from '@/algorithms/hierarchical'
@@ -146,6 +147,51 @@ describe('评价与预测', () => {
     )
     expect(result.ranking).toEqual([2, 1, 0])
     expect(result.closeness[2]).toBeGreaterThan(result.closeness[1]!)
+    expect(result.degenerate).toBe(false)
+  })
+
+  it('熵权法在全常数输入下回退等权并标记退化', () => {
+    const result = entropyWeights(
+      [
+        [1, 1],
+        [1, 1],
+        [1, 1],
+      ],
+      [1, 1],
+    )
+    expect(result.degenerate).toBe(true)
+    expect(result.weights).toEqual([0.5, 0.5])
+  })
+
+  it('TOPSIS 在全零输入下标记退化并统一贴近度', () => {
+    const result = topsis(
+      [
+        [0, 0],
+        [0, 0],
+        [0, 0],
+      ],
+      [0.5, 0.5],
+      [1, 1],
+    )
+    expect(result.degenerate).toBe(true)
+    expect(result.degenerateColumns).toEqual([0, 1])
+    expect(result.closeness).toEqual([0.5, 0.5, 0.5])
+    expect(result.ranking).toEqual([0, 1, 2])
+  })
+
+  it('TOPSIS 只有部分指标列无差异时仍正常排序', () => {
+    const result = topsis(
+      [
+        [0, 1],
+        [0, 2],
+        [0, 3],
+      ],
+      [0.5, 0.5],
+      [1, 1],
+    )
+    expect(result.degenerate).toBe(false)
+    expect(result.degenerateColumns).toEqual([0])
+    expect(result.ranking).toEqual([2, 1, 0])
   })
 
   it('模糊综合评价的隶属向量归一且峰值在中档', () => {
@@ -207,6 +253,39 @@ describe('聚类与分类', () => {
     const final = assignPoints(points, centroids)
     expect(final.inertia).toBeLessThan(initial)
     expect(final.counts.every((count) => count > 0)).toBe(true)
+  })
+
+  it('K-means 质心更新为簇内均值，而不是旧质心加坐标和', () => {
+    const points = [
+      { x: 0, y: 0 },
+      { x: 0, y: 0 },
+      { x: 10, y: 10 },
+      { x: 10, y: 10 },
+    ]
+    const result = moveCentroids(points, [1, 1, 0, 0], [
+      { x: 10, y: 10 },
+      { x: 0, y: 0 },
+    ])
+    expect(result.centroids).toEqual([
+      { x: 10, y: 10 },
+      { x: 0, y: 0 },
+    ])
+    expect(result.moved).toBeCloseTo(0, 12)
+  })
+
+  it('K-means 空簇保留旧质心且不产生 NaN', () => {
+    const result = moveCentroids([{ x: 3, y: 4 }], [0], [
+      { x: 0, y: 0 },
+      { x: 5, y: 5 },
+    ])
+    expect(result.centroids[0]).toEqual({ x: 3, y: 4 })
+    expect(result.centroids[1]).toEqual({ x: 5, y: 5 })
+    expect(
+      result.centroids.every(
+        (point) => Number.isFinite(point.x) && Number.isFinite(point.y),
+      ),
+    ).toBe(true)
+    expect(result.moved).toBeCloseTo(5, 12)
   })
 
   it('DBSCAN 分出两个簇并识别一个噪声点', () => {

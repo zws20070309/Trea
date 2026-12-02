@@ -10,6 +10,7 @@ import type { MetricItem } from './types'
 const palette = readPalette()
 const correlation = ref(0.85)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '一团相关的二维点。PCA 以均值为中心，找协方差矩阵方差最大的方向作为第一主成分；把点投影到这个方向，就用一维尽量保留了原来的变化。',
 )
@@ -29,14 +30,18 @@ const metrics = computed<MetricItem[]>(() => [
 function step(): boolean {
   if (stepIndex.value >= 3) {
     narration.value = `PC1 解释了 ${(result.value.explained * 100).toFixed(1)}% 的方差。主成分是数据的方差方向，不一定有业务含义；解释载荷比给主成分起名字更重要。`
+    codeLine.value = 6
     return false
   }
   stepIndex.value++
   if (stepIndex.value === 1) {
+    codeLine.value = 0
     narration.value = '第 1 步：求两个特征的均值并标出数据中心；PCA 只关心围绕均值的变化，不关心数据的绝对位置。'
   } else if (stepIndex.value === 2) {
+    codeLine.value = 2
     narration.value = `第 2 步：对协方差矩阵做特征分解，得到两个互相垂直的主成分。λ₁=${result.value.eigenvalues[0].toFixed(4)}，λ₂=${result.value.eigenvalues[1].toFixed(4)}。`
   } else {
+    codeLine.value = 5
     narration.value = `第 3 步：把每个点投影到 PC1，用一维坐标近似原来的二维位置；解释率 ${(result.value.explained * 100).toFixed(1)}%。`
   }
   return stepIndex.value < 3
@@ -45,6 +50,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '一团相关的二维点。PCA 以均值为中心，找协方差矩阵方差最大的方向作为第一主成分；把点投影到这个方向，就用一维尽量保留了原来的变化。'
@@ -167,15 +173,15 @@ function draw(_alpha: number): void {
     stage-label="主成分分析降维动画"
     :narration="narration"
     :pseudocode="[
-      'X ← 中心化后的数据（示例两列同量纲）',
-      'Σ ← cov(X)',
-      '求 Σ 的特征值 λ 与特征向量 w',
-      '按 λ 降序排列',
-      '取前 k 个 w 组成 W',
-      'Z ← XW',
-      '返回 Z 与方差解释率',
+      '$X \\leftarrow$ 中心化后的数据（示例两列同量纲）',
+      '$\\Sigma \\leftarrow \\operatorname{cov}(X)$',
+      '求 $\\Sigma$ 的特征值 $\\lambda$ 与特征向量 $w$',
+      '按 $\\lambda$ 降序排列',
+      '取前 $k$ 个 $w$ 组成 $W$',
+      '$Z \\leftarrow XW$',
+      '返回 $Z$ 与方差解释率',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex === 1 ? 1 : stepIndex === 2 ? 2 : 5"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

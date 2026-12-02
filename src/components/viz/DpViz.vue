@@ -10,6 +10,7 @@ import type { MetricItem } from './types'
 const palette = readPalette()
 const capacity = ref(10)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '五件物品、容量 10。动态规划把「前 i 件物品、容量 w」拆成格子；每格只需要上一行和左上方的格子，不重复计算。',
 )
@@ -47,13 +48,16 @@ const metrics = computed<MetricItem[]>(() => [
 function step(): boolean {
   if (stepIndex.value > sampleItems.length) {
     narration.value = `回溯完成：选择 ${result.value.chosen.map((index) => sampleItems[index]!.name).join('、')}，总价值 ${result.value.best}。回溯时从右下角出发，若该格与上一行不同，说明这件物品被选中。`
+    codeLine.value = 7
     return false
   }
   stepIndex.value++
   if (stepIndex.value <= sampleItems.length) {
+    codeLine.value = 5
     const item = sampleItems[stepIndex.value - 1]!
     narration.value = `第 ${stepIndex.value} 行：考虑「${item.name}」（重量 ${item.weight}，价值 ${item.value}）。对每个容量 w，取「不放」的上一行值，与「放」的 dp[i−1][w−wᵢ]+vᵢ 的较大者。`
   } else {
+    codeLine.value = 6
     narration.value = '所有行已填完。现在从右下角回溯：与上一行不同，说明当前物品被选中；减去它的重量，继续往左上走。'
   }
   return stepIndex.value <= sampleItems.length + 1
@@ -62,6 +66,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '五件物品、容量 10。动态规划把「前 i 件物品、容量 w」拆成格子；每格只需要上一行和左上方的格子，不重复计算。'
@@ -165,16 +170,16 @@ function draw(_alpha: number): void {
     stage-label="动态规划背包表格动画"
     :narration="narration"
     :pseudocode="[
-      'dp[0][w] ← 0',
-      'for i in 1…n:',
-      '  for w in 0…W:',
-      '    dp[i][w] ← dp[i−1][w]',
-      '    if w ≥ w_i:',
-      '      dp[i][w] ← max(dp[i][w], dp[i−1][w−w_i] + v_i)',
+      '$dp[0][w] \\leftarrow 0$',
+      'for $i$ in $1 \\dots n$:',
+      '  for $w$ in $0 \\dots W$:',
+      '    $dp[i][w] \\leftarrow dp[i-1][w]$',
+      '    if $w \\ge w_i$:',
+      '      $dp[i][w] \\leftarrow \\max(dp[i][w],\\, dp[i-1][w-w_i] + v_i)$',
       '回溯得到选择的物品',
-      '返回 dp[n][W]',
+      '返回 $dp[n][W]$',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex <= sampleItems.length ? 4 : 6"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

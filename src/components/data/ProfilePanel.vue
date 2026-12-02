@@ -48,9 +48,13 @@ function range(column: Dataset['columns'][number]): string {
 
     <p class="mt-1 text-[11px] text-ink-subtle sm:hidden">表格可左右滑动查看全部列</p>
 
-    <p v-if="dataset.droppedRows > 0 || dataset.duplicateRows > 0" class="mt-2 text-xs text-equiv">
+    <p
+      v-if="dataset.droppedRows > 0 || dataset.duplicateRows > 0 || dataset.emptyRows > 0"
+      class="mt-2 text-xs text-equiv"
+    >
       <span v-if="dataset.droppedRows > 0">已丢弃 {{ dataset.droppedRows }} 行列数与表头不一致；</span>
-      <span v-if="dataset.duplicateRows > 0">已去除 {{ dataset.duplicateRows }} 行完全重复（保留首次出现）。</span>
+      <span v-if="dataset.duplicateRows > 0">已去除 {{ dataset.duplicateRows }} 行完全重复（保留首次出现）；</span>
+      <span v-if="dataset.emptyRows > 0">已忽略 {{ dataset.emptyRows }} 行空行（表头之后内容全空白）。</span>
     </p>
 
     <div

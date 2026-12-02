@@ -405,16 +405,16 @@ function draw(alpha: number): void {
     stage-label="模拟退火二维地形动画"
     :narration="narration"
     :pseudocode="[
-      'x ← 初始解；best ← x',
-      'T ← T₀',
-      'while T > T_min:',
-      '  x′ ← neighbor(x)',
-      '  ΔE ← f(x′) − f(x)',
-      '  if ΔE ≤ 0 或 rand() < exp(−ΔE/T):',
-      '    x ← x′',
-      '  if f(x) < f(best): best ← x',
-      '  T ← cool(T)',
-      '返回 best',
+      '$x \\leftarrow$ 初始解；$best \\leftarrow x$',
+      '$T \\leftarrow T_0$',
+      'while $T > T_{\\min}$:',
+      '  $x^{\\prime} \\leftarrow \\operatorname{neighbor}(x)$',
+      '  $\\Delta E \\leftarrow f(x^{\\prime}) - f(x)$',
+      '  if $\\Delta E \\le 0$ 或 $rand() < \\exp(-\\Delta E / T)$:',
+      '    $x \\leftarrow x^{\\prime}$',
+      '  if $f(x) < f(best)$: $best \\leftarrow x$',
+      '  $T \\leftarrow \\operatorname{cool}(T)$',
+      '返回 $best$',
     ]"
     :code-line="codeLine"
     :metrics="metrics"

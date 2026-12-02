@@ -2,41 +2,102 @@ import type { ParsedCsv } from '@/core/types'
 
 const CANDIDATES = [',', ';', '\t'] as const
 
-function countOutsideQuotes(line: string, delimiter: string): number {
-  let count = 0
+/**
+ * 按 RFC 4180 的引号状态扫描完整文本，返回每个非空记录的列数（引号外分隔符数 + 1）。
+ * 不能先按换行 split，否则引号内的换行会被误当成记录边界。
+ */
+function scanRecordColumns(text: string, delimiter: string): number[] {
+  const columns: number[] = []
+  let fields = 1
   let inQuotes = false
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]
+  let hasContent = false
+
+  const finishRecord = (): void => {
+    if (hasContent) columns.push(fields)
+    fields = 1
+    hasContent = false
+  }
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]!
+    if (inQuotes) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') i++
+        else inQuotes = false
+      } else if (ch !== '\r' && ch.trim() !== '') {
+        hasContent = true
+      }
+      continue
+    }
+
     if (ch === '"') {
-      inQuotes = !inQuotes
-    } else if (ch === delimiter && !inQuotes) {
-      count++
+      inQuotes = true
+      hasContent = true
+      continue
+    }
+
+    if (ch === delimiter) {
+      fields++
+      continue
+    }
+
+    if (ch === '\n') {
+      finishRecord()
+      continue
+    }
+
+    if (ch !== '\r' && ch.trim() !== '') hasContent = true
+  }
+
+  finishRecord()
+  return columns
+}
+
+function scoreDelimiter(
+  text: string,
+  delimiter: string,
+): { columns: number; rate: number } {
+  const records = scanRecordColumns(text, delimiter)
+  if (records.length === 0) return { columns: 0, rate: 0 }
+
+  const counts = new Map<number, number>()
+  for (const columns of records) counts.set(columns, (counts.get(columns) ?? 0) + 1)
+
+  let mode = 1
+  let modeCount = 0
+  for (const [columns, count] of counts) {
+    if (count > modeCount || (count === modeCount && columns > mode)) {
+      mode = columns
+      modeCount = count
     }
   }
-  return count
+  return { columns: mode, rate: modeCount / records.length }
 }
 
 export function detectDelimiter(text: string): string {
-  const lines = text
-    .split(/\r?\n/)
-    .filter((line) => line.trim() !== '')
-    .slice(0, 5)
-
-  if (lines.length === 0) return ','
-
   let best = ','
-  let bestScore = -1
+  let bestScore = 0
+  let bestColumns = 0
+  let bestRate = 0
 
   for (const candidate of CANDIDATES) {
-    const counts = lines.map((line) => countOutsideQuotes(line, candidate))
-    const score = Math.min(...counts)
-    if (score > bestScore) {
+    const { columns, rate } = scoreDelimiter(text, candidate)
+    const score = columns * rate
+    const better =
+      score > bestScore ||
+      (score === bestScore &&
+        score > 0 &&
+        (columns > bestColumns ||
+          (columns === bestColumns && rate > bestRate)))
+    if (better) {
       best = candidate
       bestScore = score
+      bestColumns = columns
+      bestRate = rate
     }
   }
 
-  return bestScore <= 0 ? ',' : best
+  return bestScore > 0 ? best : ','
 }
 
 function normalizeHeaders(raw: string[]): string[] {
@@ -62,6 +123,7 @@ export function parseCsv(input: string): ParsedCsv {
   let row: string[] = []
   let inQuotes = false
   let fieldStarted = false
+  let line = 1
 
   for (let i = 0; i < text.length; i++) {
     const ch = text[i]
@@ -74,12 +136,14 @@ export function parseCsv(input: string): ParsedCsv {
           inQuotes = false
         }
       } else {
+        if (ch === '\n') line++
         field += ch
       }
       continue
     }
 
-    if (ch === '"' && !fieldStarted) {
+    if (ch === '"' && (!fieldStarted || field.trim() === '')) {
+      field = ''
       inQuotes = true
       fieldStarted = true
       continue
@@ -98,6 +162,7 @@ export function parseCsv(input: string): ParsedCsv {
       row = []
       field = ''
       fieldStarted = false
+      line++
       continue
     }
 
@@ -105,6 +170,10 @@ export function parseCsv(input: string): ParsedCsv {
 
     field += ch
     fieldStarted = true
+  }
+
+  if (inQuotes) {
+    throw new Error(`CSV 解析失败：第 ${line} 行存在未闭合引号`)
   }
 
   if (field !== '' || row.length > 0) {
@@ -117,11 +186,16 @@ export function parseCsv(input: string): ParsedCsv {
   }
 
   if (rows.length === 0) {
-    return { headers: [], rows: [], delimiter }
+    return { headers: [], rows: [], delimiter, emptyRows: 0 }
   }
 
   const headers = normalizeHeaders(rows[0]!)
-  const body = rows.slice(1).filter((cells) => cells.some((cell) => cell.trim() !== ''))
+  const body: string[][] = []
+  let emptyRows = 0
+  for (const cells of rows.slice(1)) {
+    if (cells.every((cell) => cell.trim() === '')) emptyRows++
+    else body.push(cells)
+  }
 
-  return { headers, rows: body, delimiter }
+  return { headers, rows: body, delimiter, emptyRows }
 }

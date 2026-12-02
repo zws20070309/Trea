@@ -21,6 +21,7 @@ const raw: number[][] = [
 
 const priceWeight = ref(0.4)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '五个方案、三个指标。价格与距离越小越好，评分越大越好。播放后先归一化加权，再比较每个方案到正/负理想解的距离。',
 )
@@ -60,15 +61,19 @@ function step(): boolean {
     narration.value = `最终排序：${result.value.ranking
       .map((index, rank) => `${rank + 1}. ${alternatives[index]}（C=${result.value.closeness[index]!.toFixed(3)}）`)
       .join('，')}。贴近度越高，越接近正理想解。`
+    codeLine.value = 7
     return false
   }
   stepIndex.value++
   if (stepIndex.value === 1) {
+    codeLine.value = 0
     narration.value = '第 1 步：向量归一化后乘权重，得到加权矩阵。接下来为每个方案计算到正、负理想解的欧氏距离。'
   } else if (stepIndex.value >= 2 && stepIndex.value <= 6) {
+    codeLine.value = 6
     const index = stepIndex.value - 2
     narration.value = `方案 ${alternatives[index]}：到正理想解 d⁺=${result.value.dBest[index]!.toFixed(3)}，到负理想解 d⁻=${result.value.dWorst[index]!.toFixed(3)}，贴近度 C=${result.value.closeness[index]!.toFixed(3)}。C 越接近 1 越靠近正理想解。`
   } else {
+    codeLine.value = 7
     narration.value = `第 7 步：按贴近度排序，得到 ${result.value.ranking.map((index) => alternatives[index]).join(' > ')}。注意：排序依赖你给的权重与指标方向。`
   }
   return stepIndex.value < 7
@@ -77,6 +82,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '五个方案、三个指标。价格与距离越小越好，评分越大越好。播放后先归一化加权，再比较每个方案到正/负理想解的距离。'
@@ -255,16 +261,16 @@ function draw(_alpha: number): void {
     stage-label="TOPSIS 多指标排序动画"
     :narration="narration"
     :pseudocode="[
-      '归一化并加权得到 Z',
-      'z⁺ ← 每个指标的最优值',
-      'z⁻ ← 每个指标的最差值',
-      'for 每个方案 i:',
-      '  d⁺ ← ||z_i − z⁺||₂',
-      '  d⁻ ← ||z_i − z⁻||₂',
-      '  C_i ← d⁻ / (d⁺ + d⁻)',
-      '按 C_i 降序排列',
+      '归一化并加权得到 $Z$',
+      '$z^{+} \\leftarrow$ 每个指标的最优值',
+      '$z^{-} \\leftarrow$ 每个指标的最差值',
+      'for 每个方案 $i$:',
+      '  $d^{+} \\leftarrow \\lVert z_i - z^{+} \\rVert_2$',
+      '  $d^{-} \\leftarrow \\lVert z_i - z^{-} \\rVert_2$',
+      '  $C_i \\leftarrow d^{-} / (d^{+} + d^{-})$',
+      '按 $C_i$ 降序排列',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex === 1 ? 2 : stepIndex >= 2 && stepIndex <= 6 ? 4 : 7"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"
@@ -298,6 +304,9 @@ function draw(_alpha: number): void {
       </label>
       <p class="text-[11px] leading-relaxed text-ink-subtle">
         距离与评分分摊剩余权重。改变权重会改变归一化后的位置与排序——这正是需要在论文里声明权重来源的原因。
+      </p>
+      <p v-if="result.degenerate" class="text-[11px] leading-relaxed text-equiv">
+        输入无法区分（所有指标列全零，或正负理想解距离同时为 0），贴近度已统一回退为 0.5，排序不再有实际含义。
       </p>
     </template>
   </VizFrame>

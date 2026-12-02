@@ -31,7 +31,7 @@ def r2(truth, predicted):
     sse = sum((t - p) ** 2 for t, p in zip(truth, predicted))
     sst = sum((t - mean) ** 2 for t in truth)
     if sst < 1e-12:
-        return 1.0 if sse < 1e-12 else 0.0
+        return float("nan")
     return 1 - sse / sst
 
 
@@ -73,6 +73,13 @@ def main():
         }
         for key, value in computed.items():
             want = float(record[key])
+            if math.isnan(value) or math.isnan(want):
+                if math.isnan(value) and math.isnan(want):
+                    print("OK   %-10s %-4s 复算 nan / 记录 nan / 差 NaN" % (model, key))
+                else:
+                    failed = True
+                    print("FAIL %-10s %-4s 复算 %s / 记录 %s / 差 NaN" % (model, key, value, want))
+                continue
             delta = abs(value - want)
             status = "OK  " if delta <= TOLERANCE else "FAIL"
             if delta > TOLERANCE:

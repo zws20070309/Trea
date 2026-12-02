@@ -1,9 +1,10 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import type { Dataset } from '@/core/types'
+import type { Dataset, ParsedCsv } from '@/core/types'
 import { parseCsv } from '@/core/io/csv'
 import { decodeCsvBytes } from '@/core/io/encoding'
 import { profileDataset } from '@/core/io/profile'
+import { clearLabSnapshot } from '@/core/persist/lab'
 import { samples } from '@/data/samples'
 import { useRunStore } from './run'
 
@@ -48,7 +49,13 @@ export const useDataStore = defineStore('data', () => {
 
   function apply(text: string, name: string, encoding: Dataset['encoding']): void {
     error.value = null
-    const parsed = parseCsv(text)
+    let parsed: ParsedCsv
+    try {
+      parsed = parseCsv(text)
+    } catch (caught) {
+      error.value = caught instanceof Error ? caught.message : 'CSV 解析失败，请检查文件格式。'
+      return
+    }
 
     if (parsed.headers.length === 0) {
       error.value = '没有读到表头，请确认文件是逗号、分号或制表符分隔的文本。'
@@ -88,7 +95,50 @@ export const useDataStore = defineStore('data', () => {
     apply(sample.csv, sample.name, 'utf-8')
   }
 
+  /** 从本机草稿恢复；列名失效时回退到默认选择，避免把旧结果套到新数据上 */
+  function hydrate(snapshot: {
+    dataset: Dataset | null
+    target: string | null
+    features: string[]
+    timeColumn: string | null
+  }): void {
+    error.value = null
+    const next = snapshot.dataset
+    if (!next) {
+      dataset.value = null
+      target.value = null
+      features.value = []
+      timeColumn.value = null
+      return
+    }
+
+    dataset.value = next
+    const names = new Set(next.headers)
+    const numeric = new Set(
+      next.columns.filter((column) => column.kind === 'number').map((column) => column.name),
+    )
+    const targetName =
+      snapshot.target && numeric.has(snapshot.target) ? snapshot.target : null
+    if (!targetName) {
+      resetSelection(next)
+      return
+    }
+
+    target.value = targetName
+    features.value = snapshot.features.filter(
+      (name) => numeric.has(name) && name !== targetName,
+    )
+    if (features.value.length === 0 && !snapshot.timeColumn) {
+      resetSelection(next)
+      return
+    }
+    timeColumn.value =
+      snapshot.timeColumn && names.has(snapshot.timeColumn) ? snapshot.timeColumn : null
+  }
+
   function clear(): void {
+    // 立即删除草稿，避免用户点「换一份数据」后马上刷新又恢复旧数据
+    void clearLabSnapshot()
     dataset.value = null
     target.value = null
     features.value = []
@@ -130,6 +180,7 @@ export const useDataStore = defineStore('data', () => {
     loadText,
     loadBytes,
     loadSample,
+    hydrate,
     clear,
     setTarget,
     toggleFeature,

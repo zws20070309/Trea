@@ -11,6 +11,7 @@ const palette = readPalette()
 const series = makeGmSeries()
 const horizon = ref(3)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '8 期小样本、近似指数增长。GM(1,1) 先把序列累加成单调序列，再用一阶微分方程拟合，最后累减还原。',
 )
@@ -32,16 +33,21 @@ const metrics = computed<MetricItem[]>(() => [
 function step(): boolean {
   if (stepIndex.value >= 4) {
     narration.value = `预测 ${horizon.value} 期：${result.value.forecast.map((value) => value.toFixed(2)).join(' / ')}。平均相对误差 ${(result.value.meanRelativeError * 100).toFixed(2)}%；只适合短期、近似指数趋势的外推。`
+    codeLine.value = 6
     return false
   }
   stepIndex.value++
   if (stepIndex.value === 1) {
+    codeLine.value = 2
     narration.value = `第 1 步：一次累加得到单调序列 ${result.value.cumulative.map((value) => value.toFixed(1)).join(' → ')}。累加把波动压平，也让指数趋势更明显。`
   } else if (stepIndex.value === 2) {
+    codeLine.value = 3
     narration.value = `第 2 步：级比检验${result.value.ratioValid ? '通过' : '未完全通过'}；用紧邻均值构造 B 与 Y，最小二乘估得 a=${result.value.a.toFixed(4)}，b=${result.value.b.toFixed(3)}。`
   } else if (stepIndex.value === 3) {
+    codeLine.value = 5
     narration.value = `第 3 步：把微分方程解回累加序列，再累减得到拟合值；平均相对误差 ${(result.value.meanRelativeError * 100).toFixed(2)}%。`
   } else {
+    codeLine.value = 6
     narration.value = `第 4 步：把拟合曲线向前推 ${horizon.value} 期并累减，得到预测值 ${result.value.forecast.map((value) => value.toFixed(2)).join(' / ')}。`
   }
   return stepIndex.value < 4
@@ -50,6 +56,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '8 期小样本、近似指数增长。GM(1,1) 先把序列累加成单调序列，再用一阶微分方程拟合，最后累减还原。'
@@ -198,15 +205,15 @@ function draw(_alpha: number): void {
     stage-label="灰色预测 GM(1,1) 动画"
     :narration="narration"
     :pseudocode="[
-      '输入原始序列 x⁽⁰⁾',
+      '输入原始序列 $x^{(0)}$',
       '做级比检验',
-      'x⁽¹⁾ ← 一次累加',
-      '构造紧邻均值 z⁽¹⁾ 与 B, Y，解 [a,b]ᵀ = (BᵀB)⁻¹BᵀY',
-      '按微分方程解计算 x̂⁽¹⁾',
-      '累减得到 x̂⁽⁰⁾',
+      '$x^{(1)} \\leftarrow$ 一次累加',
+      '构造紧邻均值 $z^{(1)}$ 与 $B, Y$，解 $[a,b]^{\\top} = (B^{\\top}B)^{-1}B^{\\top}Y$',
+      '按微分方程解计算 $\\hat{x}^{(1)}$',
+      '累减得到 $\\hat{x}^{(0)}$',
       '返回预测与残差检验',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex === 1 ? 2 : stepIndex === 2 ? 3 : stepIndex === 3 ? 5 : 6"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

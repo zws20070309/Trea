@@ -12,6 +12,7 @@ const points = makeLabeledPoints(20261212)
 const query = reactive({ x: 0.5, y: 0.5 })
 const k = ref(5)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '两个类别、52 个样本。KNN 不训练参数：预测时直接找离查询点最近的 k 个样本，按它们的标签投票。',
 )
@@ -39,16 +40,21 @@ const metrics = computed<MetricItem[]>(() => [
 function step(): boolean {
   if (stepIndex.value >= 4) {
     narration.value = `最终预测：类别 ${result.value.prediction === 0 ? 'A' : 'B'}。k=${k.value}，投票 ${result.value.votes[0]} : ${result.value.votes[1]}。k 太小会被噪声带偏，太大又会把远处的异类拉进来。`
+    codeLine.value = 3
     return false
   }
   stepIndex.value++
   if (stepIndex.value === 1) {
+    codeLine.value = 1
     narration.value = '第 1 步：计算查询点到所有训练样本的距离；距离要先统一量纲，否则数值大的特征会主导结果。'
   } else if (stepIndex.value === 2) {
+    codeLine.value = 2
     narration.value = `第 2 步：取最近的 ${k.value} 个邻居。虚线圆覆盖到第 ${k.value} 近邻，圆内的样本进入投票。`
   } else if (stepIndex.value === 3) {
+    codeLine.value = 3
     narration.value = `第 3 步：邻居投票，类别 A 得 ${result.value.votes[0]} 票，类别 B 得 ${result.value.votes[1]} 票。`
   } else {
+    codeLine.value = 3
     narration.value = `第 4 步：多数票决定预测为类别 ${result.value.prediction === 0 ? 'A' : 'B'}。`
   }
   return stepIndex.value < 4
@@ -57,6 +63,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '两个类别、52 个样本。KNN 不训练参数：预测时直接找离查询点最近的 k 个样本，按它们的标签投票。'
@@ -197,12 +204,12 @@ function draw(_alpha: number): void {
     :narration="narration"
     :pseudocode="[
       '标准化训练集与查询点',
-      'D ← 查询点到所有训练点的距离',
-      'N ← 距离最小的 k 个样本',
-      '分类：返回 N 中最多类别',
-      '回归：返回 N 的均值',
+      '$D \\leftarrow$ 查询点到所有训练点的距离',
+      '$N \\leftarrow$ 距离最小的 $k$ 个样本',
+      '分类：返回 $N$ 中最多类别',
+      '回归：返回 $N$ 的均值',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex === 1 ? 1 : stepIndex === 2 ? 2 : 3"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

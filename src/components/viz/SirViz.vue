@@ -11,6 +11,7 @@ const palette = readPalette()
 const beta = ref(0.35)
 const gamma = ref(0.12)
 const dayIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '把人群分成易感 S、感染 I、移出 R 三格。β 控制每次接触的传播概率，γ 控制恢复速度；两者共同决定峰值与达峰时间。',
 )
@@ -31,10 +32,13 @@ const metrics = computed<MetricItem[]>(() => [
 function step(): boolean {
   if (dayIndex.value >= result.value.points.length - 1) {
     narration.value = `模拟结束：峰值 ${(result.value.peakInfected * 100).toFixed(1)}% 出现在第 ${result.value.peakDay} 天，最终仍有 ${(result.value.finalSusceptible * 100).toFixed(1)}% 未被感染。R₀=${result.value.r0.toFixed(2)}。`
+    codeLine.value = 7
     return false
   }
   dayIndex.value++
   const point = result.value.points[dayIndex.value]!
+  // 达峰日额外高亮“记录曲线与峰值”，其余时刻停在 R 的更新
+  codeLine.value = point.day === result.value.peakDay ? 7 : 6
   if (dayIndex.value % 8 === 0 || point.day === result.value.peakDay) {
     narration.value = `第 ${point.day} 天：S=${(point.s * 100).toFixed(1)}%，I=${(point.i * 100).toFixed(1)}%，R=${(point.r * 100).toFixed(1)}%。${point.day === result.value.peakDay ? '这是感染峰值。' : ''}`
   }
@@ -44,6 +48,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   dayIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '把人群分成易感 S、感染 I、移出 R 三格。β 控制每次接触的传播概率，γ 控制恢复速度；两者共同决定峰值与达峰时间。'
@@ -144,16 +149,16 @@ function draw(_alpha: number): void {
     stage-label="SIR 传染病模型动画"
     :narration="narration"
     :pseudocode="[
-      '初始化 S, I, R 与 β, γ',
-      'for t in 0…T step dt:',
-      '  new ← β·S·I·dt',
-      '  rec ← γ·I·dt',
-      '  S ← S − new',
-      '  I ← I + new − rec',
-      '  R ← R + rec',
+      '初始化 $S, I, R$ 与 $\\beta, \\gamma$',
+      'for $t$ in $0 \\dots T$ step $dt$:',
+      '  $new \\leftarrow \\beta S I\\, dt$',
+      '  $rec \\leftarrow \\gamma I\\, dt$',
+      '  $S \\leftarrow S - new$',
+      '  $I \\leftarrow I + new - rec$',
+      '  $R \\leftarrow R + rec$',
       '记录曲线与峰值',
     ]"
-    :code-line="dayIndex === 0 ? 0 : 4"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

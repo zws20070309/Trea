@@ -10,6 +10,7 @@ import type { MetricItem } from './types'
 const palette = readPalette()
 const steps = kruskalSteps(mstGraph.nodes.length, mstGraph.edges)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '八座城市、十三条候选边。Kruskal 按权重从小到大试边：只要不成环就收下，选够 7 条边时总权重最小。',
 )
@@ -32,10 +33,13 @@ function label(id: number): string {
 function step(): boolean {
   if (stepIndex.value >= steps.length) {
     narration.value = `最小生成树完成：总权重 ${steps[steps.length - 1]?.total ?? 0}。如果图不连通，选不到 V−1 条边，这一点要在结果里说明。`
+    codeLine.value = 7
     return false
   }
   stepIndex.value++
   const item = steps[stepIndex.value - 1]!
+  // 收下边后并查集完成合并；成环时只走到 find 判断
+  codeLine.value = item.accepted ? 5 : 3
   narration.value = item.accepted
     ? `边 ${label(item.edge.a)}–${label(item.edge.b)}（权重 ${item.edge.weight}）两端不在同一连通块，收下；当前总权重 ${item.total}。`
     : `边 ${label(item.edge.a)}–${label(item.edge.b)}（权重 ${item.edge.weight}）会成环，跳过。`
@@ -45,6 +49,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '八座城市、十三条候选边。Kruskal 按权重从小到大试边：只要不成环就收下，选够 7 条边时总权重最小。'
@@ -145,16 +150,16 @@ function draw(_alpha: number): void {
     stage-label="最小生成树动画"
     :narration="narration"
     :pseudocode="[
-      'E ← 按权重升序排序',
-      'T ← ∅；并查集初始化',
-      'for e = (u,v,w) in E:',
-      '  if find(u) ≠ find(v):',
-      '    T ← T ∪ {e}',
-      '    union(u,v)',
-      '  if |T| = V−1: break',
-      '返回 T',
+      '$E \\leftarrow$ 按权重升序排序',
+      '$T \\leftarrow \\emptyset$；并查集初始化',
+      'for $e = (u,v,w)$ in $E$:',
+      '  if $find(u) \\neq find(v)$:',
+      '    $T \\leftarrow T \\cup \\{e\\}$',
+      '    $union(u,v)$',
+      '  if $|T| = V-1$: break',
+      '返回 $T$',
     ]"
-    :code-line="stepIndex === 0 ? 0 : current?.accepted ? 5 : 3"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

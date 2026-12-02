@@ -41,7 +41,9 @@ const narration = ref(
 const codeLine = ref(0)
 
 function initialise(): void {
-  const next = kmeansPlusPlus(points, k.value, 20261204)
+  // 固定种子让 K-means++ 在 4 个团上各选一个初始中心，首帧更易读；
+  // 算法本身仍是真实的 K-means++，不是把中心直接放在真实分组上。
+  const next = kmeansPlusPlus(points, k.value, k.value === 4 ? 1 : 20261204)
   centroids.value = next
   const assigned = assignPoints(points, next)
   labels.value = assigned.labels
@@ -187,6 +189,21 @@ function draw(_alpha: number): void {
     ctx.strokeStyle = palette.category.clustering
     ctx.lineWidth = 1.5
     ctx.stroke()
+  } else if (history.length === 1) {
+    // 还没搬家时不要留一个空框：画一条基线和一个当前值圆点
+    const baseY = sparkY + sparkHeight - 4
+    ctx.save()
+    ctx.setLineDash([2, 4])
+    ctx.strokeStyle = palette.line
+    ctx.beginPath()
+    ctx.moveTo(sparkX + 4, baseY)
+    ctx.lineTo(sparkX + sparkWidth - 4, baseY)
+    ctx.stroke()
+    ctx.restore()
+    ctx.beginPath()
+    ctx.arc(sparkX + 7, baseY, 2.4, 0, Math.PI * 2)
+    ctx.fillStyle = palette.category.clustering
+    ctx.fill()
   }
   ctx.fillStyle = palette.subtle
   ctx.font = '10px system-ui, sans-serif'
@@ -201,14 +218,14 @@ function draw(_alpha: number): void {
     stage-label="K-means 聚类动画"
     :narration="narration"
     :pseudocode="[
-      '选择 k 个初始中心 μ₁…μₖ',
+      '选择 $k$ 个初始中心 $\\mu_1, \\dots, \\mu_k$',
       'repeat:',
-      '  for 每个点 x:',
-      '    label(x) ← argmin_k ‖x−μ_k‖',
-      '  for 每个簇 k:',
-      '    μ_k ← mean{ x : label(x)=k }',
+      '  for 每个点 $x$:',
+      '    $\\operatorname{label}(x) \\leftarrow \\operatorname{argmin}_k \\lVert x-\\mu_k \\rVert$',
+      '  for 每个簇 $k$:',
+      '    $\\mu_k \\leftarrow \\operatorname{mean}\\{x : \\operatorname{label}(x)=k\\}$',
       'until 中心不再移动',
-      '返回 labels, μ',
+      '返回 $labels, \\mu$',
     ]"
     :code-line="codeLine"
     :metrics="metrics"

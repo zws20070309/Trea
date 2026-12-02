@@ -219,13 +219,13 @@ function draw(alpha: number): void {
     stage-label="蚁群算法路径动画"
     :narration="narration"
     :pseudocode="[
-      'τ ← 常数；best ← 空集',
-      'for iteration in 1…I:',
-      '  for ant in 1…m:',
-      '    tour ← 按 τ^α·η^β 概率逐点构造',
+      '$\\tau \\leftarrow \\mathrm{const}$，$\\mathrm{best} \\leftarrow \\emptyset$',
+      'for iteration in $1 \\dots I$:',
+      '  for ant in $1 \\dots m$:',
+      '    tour $\\leftarrow$ 按 $\\tau^{\\alpha} \\cdot \\eta^{\\beta}$ 的概率逐点构造',
       '    记录 tour 长度',
-      '  τ ← (1−ρ)·τ',
-      '  在每只蚂蚁的边上加 Q/L',
+      '  $\\tau \\leftarrow (1-\\rho)\\tau$',
+      '  在每只蚂蚁的边上加 $Q/L$',
       '  更新 best',
       '返回 best',
     ]"

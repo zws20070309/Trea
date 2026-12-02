@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import MathText from '../math/MathText.vue'
 import type { MetricItem } from './types'
 
 defineProps<{
@@ -113,7 +114,7 @@ const speeds = [0.5, 1, 2, 4]
                   : 'text-ink-muted'
               "
             >
-              <span class="mr-2 inline-block w-3 text-right text-ink-subtle">{{ index + 1 }}</span>{{ line }}
+              <span class="mr-2 inline-block w-3 text-right text-ink-subtle">{{ index + 1 }}</span><MathText :text="line" />
             </li>
           </ol>
         </div>

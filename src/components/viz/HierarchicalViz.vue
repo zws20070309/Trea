@@ -25,6 +25,7 @@ const points = makeBlobs(
 )
 const linkage = ref<Linkage>('single')
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '12 个样本，每个先自成一簇。每一步合并距离最近的两个簇，直到只剩一个；合并过程画成右侧的树状图。',
 )
@@ -48,9 +49,12 @@ const metrics = computed<MetricItem[]>(() => [
 function step(): boolean {
   if (stepIndex.value >= result.value.merges.length) {
     narration.value = `合并完成。在树状图任意高度切一刀，就得到对应数量的簇；切得越高，簇越少、越概括。`
+    codeLine.value = 7
     return false
   }
   stepIndex.value++
+  // 最后一次合并后树状图完整，直接切分；其余每次高亮“合并两个簇”
+  codeLine.value = stepIndex.value >= result.value.merges.length ? 6 : 3
   const merge = result.value.merges[stepIndex.value - 1]!
   narration.value = `第 ${stepIndex.value} 次合并：把两个簇合并，距离 ${merge.height.toFixed(4)}。现在还剩 ${points.length - stepIndex.value} 个簇。`
   return stepIndex.value < result.value.merges.length
@@ -59,6 +63,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '12 个样本，每个先自成一簇。每一步合并距离最近的两个簇，直到只剩一个；合并过程画成右侧的树状图。'
@@ -169,15 +174,15 @@ function draw(_alpha: number): void {
     :narration="narration"
     :pseudocode="[
       '每个点自成一簇',
-      'while 簇数 > 1:',
-      '  找到距离最近的两个簇 A, B',
-      '  合并 A, B',
+      'while 簇数 $> 1$:',
+      '  找到距离最近的两个簇 $A, B$',
+      '  合并 $A, B$',
       '  按 single/average/complete 更新距离',
       '  记录合并高度',
       '在目标高度切分树状图',
       '返回簇标签',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex >= result.merges.length ? 6 : 3"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"

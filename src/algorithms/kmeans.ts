@@ -63,22 +63,23 @@ export function moveCentroids(
   labels: number[],
   centroids: Point[],
 ): { centroids: Point[]; moved: number } {
-  const next = centroids.map((centroid) => ({ ...centroid }))
+  const sums = centroids.map(() => ({ x: 0, y: 0 }))
   const counts = new Array<number>(centroids.length).fill(0)
   points.forEach((point, index) => {
     const label = labels[index] ?? 0
     counts[label]!++
-    next[label]!.x += point.x
-    next[label]!.y += point.y
+    sums[label]!.x += point.x
+    sums[label]!.y += point.y
+  })
+
+  const next = centroids.map((centroid, index) => {
+    const count = counts[index]!
+    if (count === 0) return { ...centroid }
+    return { x: sums[index]!.x / count, y: sums[index]!.y / count }
   })
 
   let moved = 0
   next.forEach((centroid, index) => {
-    const count = counts[index]!
-    if (count > 0) {
-      centroid.x /= count
-      centroid.y /= count
-    }
     moved += Math.hypot(centroid.x - centroids[index]!.x, centroid.y - centroids[index]!.y)
   })
   return { centroids: next, moved }

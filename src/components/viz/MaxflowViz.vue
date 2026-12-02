@@ -10,6 +10,7 @@ import type { MetricItem } from './types'
 const palette = readPalette()
 const result = edmondsKarp(flowGraph.nodes.length, flowGraph.edges, 0, 5)
 const stepIndex = ref(0)
+const codeLine = ref(0)
 const narration = ref(
   '从源点 S 到汇点 T。每次在残量网络里找一条还能推流量的路径，推过去的最小残量就是本次增广量；找不到增广路时流量最大。',
 )
@@ -32,10 +33,13 @@ function label(id: number): string {
 function step(): boolean {
   if (stepIndex.value >= result.steps.length) {
     narration.value = `没有增广路了。最大流为 ${result.maxFlow}；此时从 S 出发在残量网络里能到达的节点构成最小割的一侧。`
+    codeLine.value = 7
     return false
   }
   stepIndex.value++
   const item = result.steps[stepIndex.value - 1]!
+  // 一次增广完成：残量更新后累计流量
+  codeLine.value = 6
   narration.value = `第 ${stepIndex.value} 次增广：路径 ${item.path.map((id) => label(id)).join(' → ')}，瓶颈容量 ${item.bottleneck}；累计流量 ${item.total}。`
   return stepIndex.value < result.steps.length
 }
@@ -43,6 +47,7 @@ function step(): boolean {
 function reset(): void {
   frame.pause()
   stepIndex.value = 0
+  codeLine.value = 0
   done.value = false
   narration.value =
     '从源点 S 到汇点 T。每次在残量网络里找一条还能推流量的路径，推过去的最小残量就是本次增广量；找不到增广路时流量最大。'
@@ -152,16 +157,16 @@ function draw(_alpha: number): void {
     stage-label="最大流增广路径动画"
     :narration="narration"
     :pseudocode="[
-      'flow ← 0',
-      'while 残量网络中 BFS 能找到 s→t 路径 P:',
-      '  δ ← P 上最小残量',
-      '  for e in P:',
-      '    e.cap ← e.cap − δ',
-      '    e.reverse.cap ← e.reverse.cap + δ',
-      '  flow ← flow + δ',
-      '返回 flow',
+      '$flow \\leftarrow 0$',
+      'while 残量网络中 BFS 能找到 $s \\rightarrow t$ 路径 $P$:',
+      '  $\\delta \\leftarrow P$ 上最小残量',
+      '  for $e \\in P$:',
+      '    $e.cap \\leftarrow e.cap - \\delta$',
+      '    $e.reverse.cap \\leftarrow e.reverse.cap + \\delta$',
+      '  $flow \\leftarrow flow + \\delta$',
+      '返回 $flow$',
     ]"
-    :code-line="stepIndex === 0 ? 0 : stepIndex >= result.steps.length ? 7 : 3"
+    :code-line="codeLine"
     :metrics="metrics"
     :playing="playing"
     :done="done"
