@@ -91,7 +91,13 @@ const open = ref(true)
   right: 30px;
   bottom: 52px;
   height: 92px;
+  opacity: 0;
   pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+.gf.is-open .gf__sheets {
+  opacity: 1;
 }
 
 .gf__sheets i {
