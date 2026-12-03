@@ -81,7 +81,7 @@ const open = ref(false)
 /* ── 文件夹 ── */
 .gf__folder {
   position: relative;
-  width: 300px;
+  width: 380px;
   height: 168px;
   padding: 0;
   border: 0;
@@ -285,7 +285,7 @@ const open = ref(false)
   }
 
   .gf__folder {
-    width: 264px;
+    width: 320px;
     height: 152px;
   }
 
