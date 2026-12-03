@@ -81,8 +81,8 @@ const open = ref(false)
 /* ── 文件夹 ── */
 .gf__folder {
   position: relative;
-  width: 380px;
-  height: 168px;
+  width: 560px;
+  height: 236px;
   padding: 0;
   border: 0;
   background: none;
@@ -96,7 +96,7 @@ const open = ref(false)
   left: 0;
   right: 0;
   bottom: 0;
-  height: 132px;
+  height: 192px;
   pointer-events: none;
 }
 
@@ -115,10 +115,10 @@ const open = ref(false)
 
 .gf__sheets {
   position: absolute;
-  left: 30px;
-  right: 30px;
-  bottom: 52px;
-  height: 92px;
+  left: 44px;
+  right: 44px;
+  bottom: 73px;
+  height: 130px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 300ms ease;
@@ -130,10 +130,10 @@ const open = ref(false)
 
 .gf__sheets i {
   position: absolute;
-  left: calc((var(--k) - 1) * 12px);
-  right: calc((3 - var(--k)) * 12px);
+  left: calc((var(--k) - 1) * 16px);
+  right: calc((3 - var(--k)) * 16px);
   bottom: 0;
-  height: 86px;
+  height: 122px;
   border: 1px solid var(--color-line);
   background: var(--color-paper);
   transform: translateY(0) rotate(calc((var(--k) - 2) * 1.2deg));
@@ -142,7 +142,7 @@ const open = ref(false)
 }
 
 .gf.is-open .gf__sheets i {
-  transform: translateY(-10px) rotate(calc((var(--k) - 2) * 2.4deg));
+  transform: translateY(-14px) rotate(calc((var(--k) - 2) * 2.4deg));
 }
 
 .gf__front {
@@ -150,7 +150,7 @@ const open = ref(false)
   left: 0;
   right: 0;
   bottom: 0;
-  height: 132px;
+  height: 192px;
   transform-origin: bottom center;
   transform: rotateX(0deg);
   transition: transform 520ms cubic-bezier(0.34, 1.3, 0.64, 1);
@@ -176,10 +176,10 @@ const open = ref(false)
 .gf__label,
 .gf__count {
   position: absolute;
-  left: 24px;
-  bottom: 26px;
+  left: 34px;
+  bottom: 38px;
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--color-ink-subtle);
@@ -187,9 +187,9 @@ const open = ref(false)
 
 .gf__count {
   left: auto;
-  right: 26px;
-  bottom: 24px;
-  font-size: 15px;
+  right: 36px;
+  bottom: 35px;
+  font-size: 17px;
   letter-spacing: 0;
   color: var(--color-ink-muted);
 }
@@ -197,10 +197,10 @@ const open = ref(false)
 .gf__handle {
   position: absolute;
   left: 50%;
-  bottom: 26px;
-  width: 34px;
-  height: 3px;
-  margin-left: -17px;
+  bottom: 38px;
+  width: 46px;
+  height: 4px;
+  margin-left: -23px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-ink) 28%, transparent);
 }
@@ -295,6 +295,44 @@ const open = ref(false)
 
   .gf__back {
     height: 118px;
+  }
+
+  .gf__sheets {
+    left: 30px;
+    right: 30px;
+    bottom: 50px;
+    height: 88px;
+  }
+
+  .gf__sheets i {
+    left: calc((var(--k) - 1) * 12px);
+    right: calc((3 - var(--k)) * 12px);
+    height: 82px;
+  }
+
+  .gf.is-open .gf__sheets i {
+    transform: translateY(-10px) rotate(calc((var(--k) - 2) * 2.4deg));
+  }
+
+  .gf__label,
+  .gf__count {
+    left: 24px;
+    bottom: 26px;
+    font-size: 10px;
+  }
+
+  .gf__count {
+    left: auto;
+    right: 26px;
+    bottom: 24px;
+    font-size: 15px;
+  }
+
+  .gf__handle {
+    bottom: 26px;
+    width: 34px;
+    height: 3px;
+    margin-left: -17px;
   }
 }
 
