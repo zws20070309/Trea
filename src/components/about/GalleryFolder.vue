@@ -2,8 +2,8 @@
 /**
  * GalleryFolder — 作品截图的「文件夹摊开」交互。
  *
- * 收起：六张截图缩在文件夹里；展开：封面前倾、纸张抬起，六块占位从文件夹
- * 口部依次飞出，落成 2×3 的网格；再点一次按相反顺序收回。
+ * 收起：文件夹合上，只露出左上角的标签；展开：封面后仰、纸张抬起，
+ * 六块占位从文件夹口部依次飞出，落成 2×3 的网格；再点一次按相反顺序收回。
  * 截图到位后，把 .gf__shot-fill 换成 <img> 即可，交互与布局不用改。
  */
 import { ref } from 'vue'
@@ -14,7 +14,7 @@ defineProps({
   items: { type: Array as () => string[], required: true },
 })
 
-const open = ref(true)
+const open = ref(false)
 </script>
 
 <template>
@@ -26,14 +26,19 @@ const open = ref(true)
       :aria-label="open ? '收起截图' : '摊开截图'"
       @click="open = !open"
     >
+      <span class="gf__back" aria-hidden="true">
+        <svg viewBox="0 0 235 121" fill="none" preserveAspectRatio="none">
+          <path
+            d="M14 7H74C78.5 7 82 9.5 85 13.5L90 18.5H220C227 18.5 233 24 233 31V109C233 116 227 121 220 121H15C8 121 2 115 2 108V18C2 12 7 7 14 7Z"
+          />
+        </svg>
+      </span>
       <span class="gf__sheets" aria-hidden="true">
         <i v-for="n in 3" :key="n" :style="{ '--k': n }" />
       </span>
       <span class="gf__front" aria-hidden="true">
         <svg viewBox="0 0 235 121" fill="none" preserveAspectRatio="none">
-          <path
-            d="M104.615 0.350494L33.1297 0.838776C32.7542 0.841362 32.3825 0.881463 32.032 0.918854C31.6754 0.956907 31.3392 0.992086 31.0057 0.992096H31.0047C30.6871 0.99235 30.3673 0.962051 30.0272 0.929596C29.6927 0.897686 29.3384 0.863802 28.9803 0.866119L13.2693 0.967682H13.2527L13.2352 0.969635C13.1239 0.981406 13.0121 0.986674 12.9002 0.986237H9.91388C8.33299 0.958599 6.76052 1.22345 5.27423 1.76651H5.27325C4.33579 2.11246 3.48761 2.66213 2.7879 3.37393L2.49689 3.68839L2.492 3.69424C1.62667 4.73882 1.00023 5.96217 0.656067 7.27725C0.653324 7.28773 0.654065 7.29886 0.652161 7.30948C0.3098 8.62705 0.257231 10.0048 0.499817 11.3446L12.2147 114.399L12.2156 114.411L12.2176 114.423C12.6046 116.568 13.7287 118.508 15.3934 119.902C17.058 121.297 19.1572 122.056 21.3231 122.049V122.05H215.379C217.76 122.02 220.064 121.192 221.926 119.698V119.697C223.657 118.384 224.857 116.485 225.305 114.35L225.307 114.339L235.914 53.3798L235.968 53.1093L235.97 53.0985L235.971 53.0888C236.134 51.8978 236.044 50.685 235.705 49.5321C235.307 48.1669 234.63 46.9005 233.717 45.8144L233.383 45.4296C232.58 44.5553 231.614 43.8449 230.539 43.3398C229.311 42.7628 227.971 42.4685 226.616 42.4774H146.746C144.063 42.4705 141.423 41.8004 139.056 40.5263C136.691 39.2522 134.671 37.4127 133.175 35.1689L113.548 5.05948L113.544 5.05362L113.539 5.04776C112.545 3.65165 111.238 2.51062 109.722 1.72061C108.266 0.886502 106.627 0.422235 104.952 0.365143V0.364166L104.633 0.350494H104.615Z"
-          />
+          <rect x="1" y="18" width="233" height="103" rx="10" />
         </svg>
         <span class="gf__label">创作截图</span>
         <span class="gf__count num">{{ items.length }}</span>
@@ -83,6 +88,29 @@ const open = ref(true)
   background: none;
   cursor: pointer;
   perspective: 900px;
+}
+
+/* 背板：左上角标签 + 合上时可以完全挡住纸张 */
+.gf__back {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 132px;
+  pointer-events: none;
+}
+
+.gf__back svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.gf__back svg path {
+  fill: var(--color-paper-3);
+  stroke: var(--color-line-strong);
+  stroke-width: 1.5;
 }
 
 .gf__sheets {
@@ -139,7 +167,7 @@ const open = ref(true)
   height: 100%;
 }
 
-.gf__front svg path {
+.gf__front svg rect {
   fill: var(--color-paper-3);
   stroke: var(--color-line-strong);
   stroke-width: 1.5;
@@ -262,6 +290,10 @@ const open = ref(true)
   }
 
   .gf__front {
+    height: 118px;
+  }
+
+  .gf__back {
     height: 118px;
   }
 }
