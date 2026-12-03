@@ -129,10 +129,15 @@ async function run(): Promise<void> {
 
       <div class="mt-3 grid gap-px overflow-hidden rounded border border-line bg-line sm:grid-cols-2">
         <label
-          v-for="algorithm in dataset.algorithms"
+          v-for="(algorithm, index) in dataset.algorithms"
           :key="algorithm.id"
           class="flex cursor-pointer gap-3 bg-paper p-4 transition-colors duration-150 hover:bg-paper-2"
-          :class="selected.includes(algorithm.id) ? '' : 'opacity-70'"
+          :class="[
+            selected.includes(algorithm.id) ? '' : 'opacity-70',
+            dataset.algorithms.length % 2 === 1 && index === dataset.algorithms.length - 1
+              ? 'sm:col-span-2'
+              : '',
+          ]"
         >
           <input
             type="checkbox"
