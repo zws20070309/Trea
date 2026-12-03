@@ -372,6 +372,7 @@ onBeforeUnmount(() => {
         :id="`task-tab-${category.id}`"
         :key="category.id"
         v-tilt="{ max: 2, color: 'var(--tab-color)' }"
+        v-slide-in="{ from: 'left', delay: index * 45 }"
         type="button"
         role="tab"
         class="task-tab"

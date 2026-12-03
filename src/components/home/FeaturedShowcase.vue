@@ -119,6 +119,7 @@ function onKeydown(event: KeyboardEvent, index: number): void {
         :id="`featured-tab-${algorithm.id}`"
         :key="algorithm.id"
         v-tilt="{ max: 2, color: accentOf(algorithm.id) }"
+        v-slide-in="{ from: 'right', delay: index * 45 }"
         type="button"
         role="tab"
         class="showcase-item"

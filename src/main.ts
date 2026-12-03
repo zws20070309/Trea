@@ -2,6 +2,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import { reveal } from './directives/reveal'
+import { slideIn } from './directives/slide-in'
 import { tilt } from './directives/tilt'
 import router from './router'
 import './styles/main.css'
@@ -23,5 +24,6 @@ createApp(App)
   .use(createPinia())
   .use(router)
   .directive('reveal', reveal)
+  .directive('slide-in', slideIn)
   .directive('tilt', tilt)
   .mount('#app')
