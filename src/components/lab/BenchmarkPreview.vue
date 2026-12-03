@@ -19,19 +19,23 @@ const series = computed(() =>
 
 const CLUSTER_COLORS = ['--color-s1', '--color-s2', '--color-s3']
 
-function project(x: number, y: number, size: number, pad: number): { cx: number; cy: number } {
-  const span = size - pad * 2
-  return { cx: pad + x * span, cy: pad + (1 - y) * span }
+const FRAME = { x: 10, y: 10, w: 220, h: 152 }
+const DOT_PAD = 7
+
+/** 把 0–1 的归一化坐标映射到画框内部，保证圆点不会越出边框或被 SVG 画布裁掉。 */
+function project(x: number, y: number): { cx: number; cy: number } {
+  return {
+    cx: FRAME.x + DOT_PAD + x * (FRAME.w - DOT_PAD * 2),
+    cy: FRAME.y + DOT_PAD + (1 - y) * (FRAME.h - DOT_PAD * 2),
+  }
 }
 
-const tspDots = computed(() =>
-  (tsp.value?.cities ?? []).map((city) => project(city.x, city.y, 240, 14)),
-)
+const tspDots = computed(() => (tsp.value?.cities ?? []).map((city) => project(city.x, city.y)))
 
 const clusterDots = computed(() =>
   (cluster.value?.points ?? []).map((point, index) => {
     const label = cluster.value?.truth[index] ?? -1
-    const { cx, cy } = project(point.x, point.y, 240, 12)
+    const { cx, cy } = project(point.x, point.y)
     return {
       cx,
       cy,
