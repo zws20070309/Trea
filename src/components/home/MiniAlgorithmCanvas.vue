@@ -194,25 +194,27 @@ const ACO_CITIES: Point2[] = [
   [0.93, 0.62],
 ]
 
-const ACO_SOLVER = new AcoSolver(
-  ACO_CITIES.map(([x, y]) => ({ x, y })),
-  {
-    ants: 12,
-    alpha: 1,
-    beta: 3,
-    rho: 0.25,
-    q: 120,
-    seed: 20261201,
-  },
-)
-// 首页预览只跑固定代数，拿到真实的 ACO 最优回路；动画本身仍沿这条回路巡游。
-for (let iteration = 0; iteration < 40; iteration++) ACO_SOLVER.step()
+const ACO_ANTS = 12
+const ACO_GENERATIONS = 40
+const ACO_CYCLE = 12
 
-const ACO_TOUR = (() => {
-  const raw = ACO_SOLVER.bestTour
-  const start = raw.indexOf(0)
-  return start > 0 ? [...raw.slice(start), ...raw.slice(0, start)] : [...raw]
-})()
+function createAcoSolver(): AcoSolver {
+  return new AcoSolver(
+    ACO_CITIES.map(([x, y]) => ({ x, y })),
+    {
+      ants: ACO_ANTS,
+      alpha: 1,
+      beta: 3,
+      rho: 0.25,
+      q: 120,
+      seed: 20261201,
+    },
+  )
+}
+
+// 首页预览按时间推进真实迭代：信息素网络与最优回路一起演化，循环播放。
+let acoRun = createAcoSolver()
+let acoGeneration = 0
 
 interface TourSegment {
   ax: number
@@ -223,51 +225,61 @@ interface TourSegment {
   start: number
 }
 
-const ACO_SEGMENTS: TourSegment[] = (() => {
+function segmentsOf(tour: number[]): { segments: TourSegment[]; total: number } {
   const segments: TourSegment[] = []
   let total = 0
-  for (let index = 0; index < ACO_TOUR.length; index++) {
-    const from = ACO_CITIES[ACO_TOUR[index]!]!
-    const to = ACO_CITIES[ACO_TOUR[(index + 1) % ACO_TOUR.length]!]!
+  for (let index = 0; index < tour.length; index++) {
+    const from = ACO_CITIES[tour[index]!]!
+    const to = ACO_CITIES[tour[(index + 1) % tour.length]!]!
     const length = Math.hypot(to[0] - from[0], to[1] - from[1])
     segments.push({ ax: from[0], ay: from[1], bx: to[0], by: to[1], length, start: total })
     total += length
   }
-  return segments
-})()
+  return { segments, total }
+}
 
-const ACO_TOTAL = ACO_SEGMENTS.reduce((sum, segment) => sum + segment.length, 0)
-
-function tourPoint(progress: number): { x: number; y: number; angle: number } {
+function pointOn(segments: TourSegment[], total: number, progress: number): { x: number; y: number } {
   const wrapped = ((progress % 1) + 1) % 1
-  const target = wrapped * ACO_TOTAL
-  for (const segment of ACO_SEGMENTS) {
+  const target = wrapped * total
+  for (const segment of segments) {
     if (target <= segment.start + segment.length) {
       const ratio = segment.length ? (target - segment.start) / segment.length : 0
-      return {
-        x: lerp(segment.ax, segment.bx, ratio),
-        y: lerp(segment.ay, segment.by, ratio),
-        angle: Math.atan2(segment.by - segment.ay, segment.bx - segment.ax),
-      }
+      return { x: lerp(segment.ax, segment.bx, ratio), y: lerp(segment.ay, segment.by, ratio) }
     }
   }
-  const last = ACO_SEGMENTS[ACO_SEGMENTS.length - 1]!
-  return { x: last.bx, y: last.by, angle: Math.atan2(last.by - last.ay, last.bx - last.ax) }
+  const last = segments[segments.length - 1]!
+  return { x: last.bx, y: last.by }
 }
 
 function drawAco(ctx: CanvasRenderingContext2D, plot: Plot, time: number, accent: string): SceneInfo {
-  const progress = (time % 9) / 9
+  const cycle = time % ACO_CYCLE
+  const target = Math.min(ACO_GENERATIONS, Math.floor((cycle / ACO_CYCLE) * ACO_GENERATIONS) + 1)
+  if (target < acoGeneration) {
+    acoRun = createAcoSolver()
+    acoGeneration = 0
+  }
+  while (acoGeneration < target) acoGeneration = acoRun.step().iteration
+
   const point = (index: number) => ({ x: plot.x(ACO_CITIES[index]![0]), y: plot.y(ACO_CITIES[index]![1]) })
 
-  // 候选边网：给城市一个“可被选择的图”的上下文。
-  ctx.strokeStyle = palette.line
-  ctx.lineWidth = 0.7
-  for (let a = 0; a < ACO_CITIES.length; a++) {
-    for (let b = a + 1; b < ACO_CITIES.length; b++) {
-      if ((a * 3 + b) % 5 !== 0) continue
-      const from = point(a)
-      const to = point(b)
-      ctx.globalAlpha = 0.22
+  // 信息素网络：每一对城市按 τ 强度画出，短路径会逐渐被加粗加深。
+  let maxPheromone = 0
+  for (let i = 0; i < ACO_CITIES.length; i++) {
+    for (let j = i + 1; j < ACO_CITIES.length; j++) {
+      maxPheromone = Math.max(maxPheromone, acoRun.pheromone[i]![j]!)
+    }
+  }
+
+  ctx.lineCap = 'round'
+  for (let i = 0; i < ACO_CITIES.length; i++) {
+    for (let j = i + 1; j < ACO_CITIES.length; j++) {
+      const strength = maxPheromone > 0 ? (acoRun.pheromone[i]![j]! / maxPheromone) ** 0.55 : 0
+      if (strength < 0.06) continue
+      const from = point(i)
+      const to = point(j)
+      ctx.strokeStyle = accent
+      ctx.globalAlpha = 0.12 + strength * 0.5
+      ctx.lineWidth = 0.5 + strength * 4.2
       ctx.beginPath()
       ctx.moveTo(from.x, from.y)
       ctx.lineTo(to.x, to.y)
@@ -276,91 +288,65 @@ function drawAco(ctx: CanvasRenderingContext2D, plot: Plot, time: number, accent
   }
   ctx.globalAlpha = 1
 
-  // 信息素：宽而淡的外晕 + 细而实的内芯。
-  for (let index = 0; index < ACO_SEGMENTS.length; index++) {
-    const from = point(ACO_TOUR[index]!)
-    const to = point(ACO_TOUR[(index + 1) % ACO_TOUR.length]!)
-    const shimmer = 0.55 + 0.45 * Math.sin(time * 1.6 + index * 0.8)
-    ctx.strokeStyle = accent
-    ctx.lineCap = 'round'
-    ctx.globalAlpha = 0.06 + shimmer * 0.05
-    ctx.lineWidth = 7
+  // 当前最优回路：与详情页一致，用深色实线压在信息素之上。
+  const best = acoRun.bestTour
+  if (best.length > 1) {
     ctx.beginPath()
-    ctx.moveTo(from.x, from.y)
-    ctx.lineTo(to.x, to.y)
-    ctx.stroke()
-    ctx.globalAlpha = 0.16 + shimmer * 0.12
-    ctx.lineWidth = 1.8
+    best.forEach((cityIndex, order) => {
+      const city = point(cityIndex)
+      if (order === 0) ctx.moveTo(city.x, city.y)
+      else ctx.lineTo(city.x, city.y)
+    })
+    ctx.closePath()
+    ctx.strokeStyle = palette.ink
+    ctx.lineWidth = 2.1
+    ctx.globalAlpha = 1
     ctx.stroke()
   }
-  ctx.globalAlpha = 1
 
-  // 当前最优回路：先铺一层纸色描边，再用分类色压实，避免被信息素晕染淹没。
-  ctx.beginPath()
-  ACO_TOUR.forEach((cityIndex, order) => {
-    const city = point(cityIndex)
-    if (order === 0) ctx.moveTo(city.x, city.y)
-    else ctx.lineTo(city.x, city.y)
-  })
-  ctx.closePath()
-  ctx.strokeStyle = palette.paper
-  ctx.lineWidth = 3.4
-  ctx.globalAlpha = 0.82
-  ctx.stroke()
-  ctx.strokeStyle = accent
-  ctx.lineWidth = 1.6
-  ctx.globalAlpha = 0.92
-  ctx.stroke()
-  ctx.globalAlpha = 1
-
-  // 三只蚂蚁沿回路移动，留下渐隐的轨迹。
-  for (let ant = 0; ant < 3; ant++) {
-    const head = (progress + ant / 3) % 1
-    const trail = 9
-    for (let step = 0; step < trail; step++) {
-      const from = tourPoint(head - (step + 1) * 0.004)
-      const to = tourPoint(head - step * 0.004)
-      ctx.strokeStyle = accent
-      ctx.globalAlpha = 0.34 * (1 - step / trail)
-      ctx.lineWidth = 2.4 * (1 - step / trail) + 0.4
+  // 三只蚂蚁沿最优回路巡游，蓝色圆点 + 渐隐拖尾。
+  const { segments, total } = segmentsOf(best)
+  if (segments.length) {
+    const head = cycle / ACO_CYCLE
+    for (let ant = 0; ant < 3; ant++) {
+      const at = head + ant / 3
+      const trail = 8
+      for (let step = 0; step < trail; step++) {
+        const from = pointOn(segments, total, at - (step + 1) * 0.006)
+        const to = pointOn(segments, total, at - step * 0.006)
+        ctx.strokeStyle = accent
+        ctx.globalAlpha = 0.3 * (1 - step / trail)
+        ctx.lineWidth = 2.2 * (1 - step / trail) + 0.3
+        ctx.beginPath()
+        ctx.moveTo(plot.x(from.x), plot.y(from.y))
+        ctx.lineTo(plot.x(to.x), plot.y(to.y))
+        ctx.stroke()
+      }
+      const current = pointOn(segments, total, at)
+      const x = plot.x(current.x)
+      const y = plot.y(current.y)
+      ctx.globalAlpha = 1
+      ctx.fillStyle = accent
       ctx.beginPath()
-      ctx.moveTo(plot.x(from.x), plot.y(from.y))
-      ctx.lineTo(plot.x(to.x), plot.y(to.y))
+      ctx.arc(x, y, 3.4, 0, TAU)
+      ctx.fill()
+      ctx.strokeStyle = palette.paper
+      ctx.lineWidth = 1.2
       ctx.stroke()
     }
-    const current = tourPoint(head)
-    const x = plot.x(current.x)
-    const y = plot.y(current.y)
     ctx.globalAlpha = 1
-    ctx.fillStyle = accent
-    ctx.beginPath()
-    ctx.arc(x, y, 4.2, 0, TAU)
-    ctx.fill()
-    ctx.strokeStyle = palette.paper
-    ctx.lineWidth = 1.4
-    ctx.stroke()
-    ctx.fillStyle = palette.paper
-    ctx.beginPath()
-    ctx.arc(x, y, 1.5, 0, TAU)
-    ctx.fill()
   }
 
   // 城市
   for (let index = 0; index < ACO_CITIES.length; index++) {
     const city = point(index)
     const start = index === 0
-    ctx.fillStyle = accent
-    ctx.globalAlpha = start ? 0.16 : 0.08
-    ctx.beginPath()
-    ctx.arc(city.x, city.y, start ? 8 : 6, 0, TAU)
-    ctx.fill()
-    ctx.globalAlpha = 1
     ctx.fillStyle = start ? palette.brand : palette.ink
     ctx.beginPath()
-    ctx.arc(city.x, city.y, start ? 4 : 2.8, 0, TAU)
+    ctx.arc(city.x, city.y, start ? 4.2 : 3.1, 0, TAU)
     ctx.fill()
     ctx.strokeStyle = palette.paper
-    ctx.lineWidth = 1.1
+    ctx.lineWidth = 1.3
     ctx.stroke()
   }
   const origin = point(0)
@@ -370,8 +356,8 @@ function drawAco(ctx: CanvasRenderingContext2D, plot: Plot, time: number, accent
 
   return {
     tag: 'ACO · PHEROMONE',
-    metric: `TOUR ${ACO_TOTAL.toFixed(3)}`,
-    progress,
+    metric: `TOUR ${acoRun.bestLength.toFixed(3)} · G${acoGeneration}`,
+    progress: cycle / ACO_CYCLE,
     phase: 'SWARM',
   }
 }
