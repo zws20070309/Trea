@@ -57,8 +57,6 @@
   --color-cat-sim: #4b5563;
   --color-cat-data: #1f7fb8;
 
-  /* 关于页截图占位的色块强度：浅色更实，夜间更收 */
-  --about-shot-tint: 30%;
   --about-figure-filter: none;
 
   --font-sans:
@@ -108,7 +106,6 @@
   --color-cat-graph: #c9a66f;
   --color-cat-sim: #9c9a92;
   --color-cat-data: #9fa8b6;
-  --about-shot-tint: 15%;
   --about-figure-filter: brightness(0.88) contrast(0.96);
 }
 

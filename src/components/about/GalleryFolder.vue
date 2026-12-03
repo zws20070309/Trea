@@ -3,15 +3,19 @@
  * GalleryFolder — 作品截图的「文件夹摊开」交互。
  *
  * 收起：文件夹合上，只露出左上角的标签；展开：封面后仰、纸张抬起，
- * 六块占位从文件夹口部依次飞出，落成 2×3 的网格；再点一次按相反顺序收回。
- * 截图到位后，把 .gf__shot-fill 换成 <img> 即可，交互与布局不用改。
+ * 六张截图从文件夹口部依次飞出，落成 2×3 的网格；再点一次按相反顺序收回。
  */
 import { ref } from 'vue'
+
+export interface GalleryShot {
+  src: string
+  caption: string
+}
 
 defineProps({
   title: { type: String, default: '创作对话 · 组图 01' },
   hint: { type: String, default: '点一下文件夹' },
-  items: { type: Array as () => string[], required: true },
+  items: { type: Array as () => GalleryShot[], required: true },
 })
 
 const open = ref(false)
@@ -53,16 +57,18 @@ const open = ref(false)
         <div class="gf__grid">
           <figure
             v-for="(item, index) in items"
-            :key="item"
+            :key="item.src"
             class="gf__shot"
             :style="{ '--i': index }"
           >
-            <span
-              class="gf__shot-fill"
-              :style="{ '--tone': `var(--color-s${(index % 6) + 1})` }"
-              aria-hidden="true"
+            <img
+              class="gf__shot-img"
+              :src="item.src"
+              :alt="item.caption"
+              loading="lazy"
+              decoding="async"
             />
-            <figcaption>{{ item }}</figcaption>
+            <figcaption>{{ item.caption }}</figcaption>
           </figure>
         </div>
       </div>
@@ -259,16 +265,13 @@ const open = ref(false)
   transition-delay: calc(var(--i) * 45ms);
 }
 
-.gf__shot-fill {
+.gf__shot-img {
   display: block;
-  aspect-ratio: 16 / 10;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
   border: 1px solid var(--color-line);
-  background:
-    linear-gradient(
-      135deg,
-      color-mix(in srgb, var(--tone) var(--about-shot-tint), var(--color-paper-2)) 0%,
-      color-mix(in srgb, var(--tone) calc(var(--about-shot-tint) * 0.45), var(--color-paper-3)) 100%
-    );
+  background: var(--color-paper-2);
 }
 
 .gf__shot figcaption {

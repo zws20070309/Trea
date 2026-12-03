@@ -9,12 +9,12 @@ const seed = ref(7)
 const sunColor = ref('')
 
 const shots = [
-  '01 · 第一版首页布局',
-  '02 · 公式排版修复',
-  '03 · 算法动画调试',
-  '04 · 对比实验设计',
-  '05 · 夜间模式重做',
-  '06 · 部署与复验',
+  { src: '/about/shots/01-ideation.png', caption: '01 · 立项：先查清比赛规则' },
+  { src: '/about/shots/02-rebuild.png', caption: '02 · 重构：25 个算法的图鉴' },
+  { src: '/about/shots/03-frontend-polish.png', caption: '03 · 打磨：夜间模式与动效' },
+  { src: '/about/shots/04-formula-audit.png', caption: '04 · 审校：公式逐条修正' },
+  { src: '/about/shots/05-about-wrapup.png', caption: '05 · 收尾：写下做这件事的理由' },
+  { src: '/about/shots/06-security-audit.png', caption: '06 · 安全：复现漏洞再修复' },
 ]
 
 function syncSunColor(): void {
@@ -272,8 +272,8 @@ onBeforeUnmount(() => {
         </p>
         <h2 class="about-gallery-title">这六张截图，来自我和 AI 的对话。</h2>
         <p class="about-gallery-lede">
-          从第一版布局、公式排版，到动画调试和夜间模式，下面六个位置会放创作过程中的真实对话截图。
-          现在先用色块占位——点一下文件夹把它们摊开，再点一下收回。
+          从立项查规则、重构 25 个算法，到公式审校、关于页收尾与安全加固，
+          下面六张都是创作过程中的真实对话截图——点一下文件夹把它们摊开，再点一下收回。
         </p>
         <GalleryFolder title="创作对话 · 组图 01" hint="点一下文件夹" :items="shots" />
       </section>
