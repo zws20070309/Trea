@@ -42,5 +42,9 @@ web-audit/
 .trae/
 docs/submission/
 
+# 本地视频工程与渲染产物：仅本地保留，不推送
+dsh-remotion/
+remotion/
+
 # 本地环境与临时文件
 *.local
