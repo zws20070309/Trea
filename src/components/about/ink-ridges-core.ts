@@ -271,8 +271,11 @@ void main() {
 // foot; a ragged left-to-right sweep lays each ridge down. The sun is a disc with
 // a noise-wobbled edge, pigment pooled at the rim and granulation inside, crossed
 // by a wisp of mist; the far ridge paints over it. Grain on top.
-const FRAG = `#version 300 es
+export const FRAG = `#version 300 es
 precision highp float;
+// 片元着色器的整数默认是 mediump（16 位）。hashU 依赖 32 位乘法和溢出，
+// 16 位下会饱和成常数，手机上山脊会退化成水平灰带、太阳变成完美圆。
+precision highp int;
 in vec2 vUv;
 out vec4 fragColor;
 uniform vec2 uResolution;
@@ -303,15 +306,15 @@ uniform float uMoon;
 uniform float uSunGrow;
 uniform float uDrop;
 
-uint hashU(uvec2 p) {
-  uint n = p.x * 1664525u ^ (p.y * 22695477u + 12345u);
+uint hashU(highp uvec2 p) {
+  highp uint n = p.x * 1664525u ^ (p.y * 22695477u + 12345u);
   n ^= n >> 15u; n *= 2246822519u;
   n ^= n >> 13u; n *= 3266489917u;
   n ^= n >> 16u;
   return n;
 }
 float hash2(vec2 p) {
-  ivec2 ip = ivec2(floor(p)) + 32768;
+  highp ivec2 ip = ivec2(floor(p)) + 32768;
   return float(hashU(uvec2(ip))) / 4294967295.0;
 }
 float vnoise(vec2 p) {
