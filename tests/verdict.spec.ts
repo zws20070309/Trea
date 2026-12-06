@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest'
+import type { RunResult } from '@/core/validation/run'
+import { combinationReference, decide } from '@/core/verdict/decide'
+import { buildReasons } from '@/core/verdict/reasons'
+import { runSensitivity } from '@/core/verdict/sensitivity'
+
+function makeResult(
+  losses: Record<string, number[]>,
+  options: {
+    mode?: 'regression' | 'forecast'
+    repeats?: number
+    n?: number
+    params?: Record<string, number>
+  } = {},
+): RunResult {
+  const mode = options.mode ?? 'regression'
+  const n = options.n ?? 200
+  const repeats = options.repeats ?? 2
+
+  const models = Object.entries(losses).map(([id, series]) => {
+    const chunk = Math.ceil(series.length / repeats)
+    const perRepeat: number[] = []
+    for (let repeat = 0; repeat < repeats; repeat++) {
+      const part = series.slice(repeat * chunk, (repeat + 1) * chunk)
+      if (part.length > 0) perRepeat.push(part.reduce((sum, value) => sum + value, 0) / part.length)
+    }
+    const meanLoss = series.reduce((sum, value) => sum + value, 0) / series.length
+    return {
+      familyId: id,
+      familyLabel: id.toUpperCase(),
+      candidateId: id,
+      candidateLabel: id.toUpperCase(),
+      params: options.params?.[id] ?? 2,
+      loss: meanLoss,
+      folds: series.map((value, index) => ({
+        repeat: Math.floor(index / 5),
+        fold: index % 5,
+        rmse: value,
+        mae: value,
+        r2: 0,
+        mase: null,
+        mape: null,
+      })),
+      perRepeat,
+      summary: { rmse: meanLoss, mae: meanLoss, r2: 0, mase: null, mape: null },
+    }
+  })
+
+  return {
+    mode,
+    seed: 1,
+    repetitions: repeats,
+    folds: 5,
+    mainMetric: 'rmse',
+    n,
+    models,
+    samplePredictions: [],
+    exportBlock: null,
+    lossSeries: losses,
+    testTrainRatio: 0.25,
+    elapsedMs: 0,
+  }
+}
+
+const BASE = [1, 1.02, 0.98, 1.01, 0.99, 1.0, 1.01, 0.99, 1.02, 0.98]
+
+describe('三态判定', () => {
+  it('差距大且显著 → 明确胜出', () => {
+    const verdict = decide(makeResult({ a: BASE, b: BASE.map((value) => value * 2) }))
+    expect(verdict.state).toBe('win')
+    expect(verdict.label).toBe('明确胜出')
+    expect(verdict.effect).toBeGreaterThan(0.4)
+    expect(verdict.credibleIds).toEqual(['a'])
+  })
+
+  it('显著但差距小于实用阈值 → 实用等价', () => {
+    const verdict = decide(
+      makeResult({ a: BASE, b: BASE.map((value) => value * 1.008 + 0.001) }),
+    )
+    expect(verdict.state).toBe('equivalent')
+    expect(verdict.effect).toBeLessThan(0.05)
+  })
+
+  it('差异淹没在波动里 → 无法区分，并给出三条出路', () => {
+    const noisy = [1, 1.5, 0.5, 1.2, 0.8, 1.1, 0.9, 1.3, 0.7, 1.05]
+    const shifted = noisy.map((value) => value + 0.05)
+    const verdict = decide(makeResult({ a: noisy, b: shifted }))
+    expect(verdict.state).toBe('unclear')
+    expect(verdict.nextSteps).toHaveLength(3)
+    expect(verdict.headline.length).toBeGreaterThan(0)
+  })
+
+  it('可信集合与排除集合覆盖全部候选', () => {
+    const verdict = decide(
+      makeResult({
+        a: BASE,
+        b: BASE.map((value) => value * 2),
+        c: BASE.map((value) => value * 1.01),
+      }),
+    )
+    expect(verdict.pairwise).toHaveLength(2)
+    expect(verdict.credibleIds.length + verdict.excludedIds.length).toBe(3)
+    expect(verdict.credibleIds).toContain('a')
+  })
+
+  it('只有一个模型时不硬下结论', () => {
+    const verdict = decide(makeResult({ a: BASE }))
+    expect(verdict.state).toBe('unclear')
+  })
+})
+
+describe('等权组合参考行', () => {
+  it('基于每样本平均预测给出参考分数', () => {
+    const result = makeResult({ a: BASE, b: BASE.map((value) => value * 2) })
+    result.samplePredictions = [
+      { index: 0, yTrue: 10, predictions: { a: 9, b: 8 } },
+      { index: 1, yTrue: 20, predictions: { a: 19, b: 18 } },
+    ]
+    const reference = combinationReference(result)
+    expect(reference).not.toBeNull()
+    expect(reference!.rmse).toBeGreaterThan(0)
+    expect(reference!.rmse).toBeLessThan(2)
+  })
+})
+
+describe('解释规则', () => {
+  it('R1 在小样本时触发', () => {
+    const result = makeResult({ a: BASE, b: BASE.map((value) => value * 1.01) }, { n: 20 })
+    const verdict = decide(result)
+    const reasons = buildReasons({
+      result,
+      verdict,
+      x: Array.from({ length: 20 }, (_, i) => [i, i * 2, i * 3]),
+      y: Array.from({ length: 20 }, (_, i) => i * 1.5),
+    })
+    expect(reasons.some((reason) => reason.id === 'R1')).toBe(true)
+    expect(reasons.find((reason) => reason.id === 'R1')?.severity).toBe('high')
+  })
+
+  it('R2 在折间波动大时触发', () => {
+    const volatile = [0.2, 1.2, 0.2, 1.2, 0.2, 1.2, 0.2, 1.2, 0.2, 1.2]
+    const result = makeResult({ a: volatile, b: volatile.map((value) => value * 1.2) })
+    const verdict = decide(result)
+    const reasons = buildReasons({ result, verdict, x: [], y: [] })
+    expect(reasons.some((reason) => reason.id === 'R2')).toBe(true)
+    expect(reasons.find((reason) => reason.id === 'R2')?.severity).toBe('medium')
+  })
+})
+
+describe('假设灵敏度', () => {
+  it('2×2 网格返回四个格子', () => {
+    const x = Array.from({ length: 40 }, (_, i) => [i, Math.sin(i)])
+    const y = x.map(([value]) => 2 + 3 * value! + Math.sin(value! * 1.3) * 0.4)
+    const cells = runSensitivity({
+      mode: 'regression',
+      x,
+      y,
+      familyIds: ['ols', 'tree'],
+      seed: 11,
+      alpha: 0.05,
+      delta: 0.05,
+    })
+    expect(cells).toHaveLength(4)
+    for (const cell of cells) {
+      expect(cell.bestLabel.length).toBeGreaterThan(0)
+      expect(Number.isFinite(cell.loss)).toBe(true)
+    }
+  })
+})

@@ -1,0 +1,604 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* 日/夜切换按钮的插画色，不随主题变化；参考 Xiumuzaidiao/Day-night-toggle-button (ISC) */
+  --switch-day-sky: #4685c0;
+  --switch-day-sun: #ffc323;
+  --switch-day-sun-hi: #ffe650;
+  --switch-night-sky: #232b45;
+  --switch-night-moon: #e2e7f0;
+  --switch-night-crater: #a9b2c4;
+  --switch-cloud: #ffffff;
+  --switch-star: #ffffff;
+}
+
+@theme {
+  --color-paper: #ffffff;
+  --color-paper-2: #fafaf9;
+  --color-paper-3: #f4f4f2;
+  --color-line: #e5e3de;
+  --color-line-strong: #d4d1ca;
+  --color-ink: #1a1a18;
+  --color-ink-muted: #5a5f66;
+  --color-ink-subtle: #78756e;
+  --color-brand: #1e40af;
+  --color-brand-hover: #1a388f;
+  --color-brand-solid: #1e40af;
+  --color-brand-solid-hover: #1a388f;
+  --color-brand-soft: #eef2fd;
+  --color-accent: #0284c7;
+  --color-accent-soft: #e6f5fb;
+  --color-sun: #b5402a;
+  /* 朱砂红：LaTeX 排版课的页面级强调色，只在 /latex 使用（校样红、批注、规线） */
+  --color-proof: #b23a1e;
+  --color-proof-soft: #fdf3ee;
+  --color-beam-from: #c9a227;
+  --color-beam-to: #b5402a;
+  --color-win: #15803d;
+  --color-equiv: #b45309;
+  --color-equiv-soft: #fdf8ef;
+  --color-unknown: #4b5563;
+  --color-danger: #b91c1c;
+  --color-danger-soft: #fdf2f2;
+
+  /* Okabe-Ito 色盲友好色相；s5/s6 压暗以满足白底 3:1（原色仅 2.25 / 2.33） */
+  --color-s1: #0072b2;
+  --color-s2: #d55e00;
+  --color-s3: #009e73;
+  --color-s4: #cc79a7;
+  --color-s5: #a15c00;
+  --color-s6: #1f7fb8;
+
+  /* 算法分类色：只用于点、线、色块与画布，不用于正文文字 */
+  --color-cat-opt: #0072b2;
+  --color-cat-eval: #d55e00;
+  --color-cat-pred: #009e73;
+  --color-cat-cluster: #cc79a7;
+  --color-cat-graph: #a15c00;
+  --color-cat-sim: #4b5563;
+  --color-cat-data: #1f7fb8;
+
+  --about-figure-filter: none;
+
+  --font-sans:
+    system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
+    'Noto Sans SC', sans-serif;
+  --font-serif: 'Source Han Serif SC', 'Noto Serif SC', 'Songti SC', SimSun, serif;
+  --font-mono: ui-monospace, 'Cascadia Code', 'JetBrains Mono', Consolas, monospace;
+}
+
+/* 夜间令牌：暖炭底 + 象牙墨色。降低纯黑/纯白的眩光，正文对比度仍 ≥7:1。 */
+.dark {
+  color-scheme: dark;
+  --color-paper: #211e1a;
+  --color-paper-2: #282420;
+  --color-paper-3: #302b25;
+  --color-line: #3d372e;
+  --color-line-strong: #524a3e;
+  --color-ink: #d9d0c0;
+  --color-ink-muted: #b0a594;
+  --color-ink-subtle: #948a7a;
+  --color-brand: #a8c2e8;
+  --color-brand-hover: #c2d6f1;
+  --color-brand-solid: #3d5f9e;
+  --color-brand-solid-hover: #4a6fae;
+  --color-brand-soft: #222a37;
+  --color-accent: #8fb9c9;
+  --color-accent-soft: #1d2a30;
+  --color-sun: #d98a6a;
+  --color-proof: #e8835f;
+  --color-proof-soft: #2c1d17;
+  --color-beam-from: #cba765;
+  --color-beam-to: #c17d66;
+  --color-win: #82c494;
+  --color-equiv: #d6b266;
+  --color-equiv-soft: #2a2418;
+  --color-unknown: #9c9a92;
+  --color-danger: #e08a86;
+  --color-danger-soft: #2c1c1b;
+  --color-s1: #7fb4d9;
+  --color-s2: #e0a074;
+  --color-s3: #74c2a4;
+  --color-s4: #d9a4c0;
+  --color-s5: #c9a66f;
+  --color-s6: #9fa8b6;
+  --color-cat-opt: #7fb4d9;
+  --color-cat-eval: #e0a074;
+  --color-cat-pred: #74c2a4;
+  --color-cat-cluster: #d9a4c0;
+  --color-cat-graph: #c9a66f;
+  --color-cat-sim: #9c9a92;
+  --color-cat-data: #9fa8b6;
+  --about-figure-filter: brightness(0.88) contrast(0.96);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+    color-scheme: light;
+    background: var(--color-paper);
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  a,
+  button,
+  select,
+  input {
+    touch-action: manipulation;
+  }
+
+  canvas {
+    display: block;
+    /* 画布尺寸切换/主题切换的瞬间先露出与当前主题一致的底色，避免白闪 */
+    background: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  /* 视觉上隐藏的原生控件（如语气切换单选框）由外层标签承担焦点提示 */
+  label:has(> input.sr-only:focus-visible) {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-enter {
+  /* 用 backwards 而不是 both：both 的 forwards 会把终态 transform: none
+     留成 identity matrix，它仍是包含块，会让后代 position: fixed 失效
+     （LaTeX 页的右侧校样标尺就是因此被钉在文档流里）。backwards 只保留
+     入场前的起始态，动画结束后回归元素自身样式，fixed 恢复视口定位。 */
+  animation: page-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hero-in {
+  animation: hero-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.hero-in-2 {
+  animation-delay: 60ms;
+}
+
+.hero-in-3 {
+  animation-delay: 120ms;
+}
+
+.hero-in-4 {
+  animation-delay: 180ms;
+}
+
+.hero-in-5 {
+  animation-delay: 240ms;
+}
+
+.hero-in-6 {
+  animation-delay: 300ms;
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 620ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms),
+    transform 620ms cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+}
+
+.reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled):active {
+    transform: scale(0.985);
+  }
+}
+
+/* ---------- 实验室各步：进入页面时逐块淡入 ----------
+   用 backwards 而不是 both：both 的 forwards 会把终态 transform: none 留成
+   identity matrix，它仍是包含块，会让后代 position: fixed 失效。 */
+.stage-flow > * {
+  animation: fade-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.stage-flow > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.stage-flow > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.stage-flow > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+.stage-flow > *:nth-child(5) {
+  animation-delay: 240ms;
+}
+
+.stage-flow > *:nth-child(6) {
+  animation-delay: 300ms;
+}
+
+.stage-flow > *:nth-child(7) {
+  animation-delay: 360ms;
+}
+
+/* ---------- 卡片悬浮：抬一格、描边换色、压一层很浅的影子 ---------- */
+.card-lift {
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.card-lift:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-brand);
+  box-shadow: 0 12px 26px -20px var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-flow > * {
+    animation: none;
+  }
+
+  .card-lift:hover {
+    transform: none;
+  }
+}
+
+/* 主题切换：新画面从开关位置以圆形扩散覆盖旧画面 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-group(root) {
+  animation: none;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+  animation: theme-circle 640ms cubic-bezier(0.33, 0.02, 0.2, 1) both;
+}
+
+@keyframes theme-circle {
+  from {
+    clip-path: circle(0 at var(--theme-x) var(--theme-y));
+  }
+  to {
+    clip-path: circle(var(--theme-r) at var(--theme-x) var(--theme-y));
+  }
+}
+
+/* 首页画布纸张纹理与坐标点阵 */
+.hero-paper {
+  background-image:
+    radial-gradient(
+      circle at 1px 1px,
+      color-mix(in srgb, var(--color-ink) 10%, transparent) 1px,
+      transparent 0
+    ),
+    linear-gradient(
+      to right,
+      color-mix(in srgb, var(--color-line) 55%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--color-line) 55%, transparent) 1px,
+      transparent 1px
+    );
+  background-size:
+    18px 18px,
+    72px 72px,
+    72px 72px;
+  mask-image: linear-gradient(to bottom, black 55%, transparent 100%);
+}
+
+/* 网格里偶尔亮起的两个格子：克制版呼吸网格，不改变原有点阵 */
+.hero-paper::before,
+.hero-paper::after {
+  content: '';
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  border: 1px solid color-mix(in srgb, var(--color-brand) 9%, transparent);
+  background: color-mix(in srgb, var(--color-brand) 4%, transparent);
+  opacity: 0;
+  animation: hero-cell-pulse 11s ease-in-out infinite;
+}
+
+.hero-paper::before {
+  left: 9%;
+  top: 18%;
+}
+
+.hero-paper::after {
+  right: 14%;
+  top: 62%;
+  width: 40px;
+  height: 40px;
+  animation-delay: 5.5s;
+}
+
+@keyframes hero-cell-pulse {
+  0%,
+  30%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  22% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-paper::before,
+  .hero-paper::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+.hero-glow {
+  background: radial-gradient(
+    ellipse 62% 68% at 68% 42%,
+    color-mix(in srgb, var(--color-accent) 16%, transparent),
+    transparent 72%
+  );
+}
+
+@keyframes hero-line-in {
+  from {
+    transform: translateY(112%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.hero-line {
+  display: block;
+  animation: hero-line-in 960ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hero-line-2 {
+  animation-delay: 90ms;
+}
+
+@keyframes hero-underline-in {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.hero-underline {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: hero-underline-in 900ms cubic-bezier(0.16, 1, 0.3, 1) 620ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-line,
+  .hero-underline {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* v-tilt 注入的边缘高光：高光.txt 的 border-beam 观感——
+   一条两端柔化的光带压在边框上。路径是卡片的圆角矩形，
+   所以光带走到转角会顺着圆角拐过去；位置由指令按“指针最近的边”实时写入。 */
+.tilt-beam {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 240ms ease;
+  pointer-events: none;
+}
+
+.tilt-beam > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tilt-beam__core,
+.tilt-beam__glow {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.tilt-beam__glow {
+  opacity: 0.26;
+  filter: blur(2.5px);
+}
+
+.tilt-is-active > .tilt-beam,
+.tilt-beam-always > .tilt-beam {
+  opacity: 1;
+}
+
+/* 换边时先淡出，换到新边后再淡入，避免高光瞬移显得突兀 */
+.tilt-beam.is-locating {
+  opacity: 0;
+  transition-duration: 120ms;
+}
+
+/* ---------- LaTeX 排版课：首屏字符揭示、淡入、描线与滚动提示 ---------- */
+
+@keyframes char-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.62em);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes line-draw {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes cue-run {
+  0% {
+    transform: translateY(-100%);
+  }
+
+  100% {
+    transform: translateY(250%);
+  }
+}
+
+/* ---------- LaTeX 排版课：页面级呈现优化 ---------- */
+
+/* 选中文字时用朱砂红罩纸色，像校样上的批注底色 */
+body:has(.latex-page) ::selection {
+  background: color-mix(in srgb, var(--color-proof) 22%, transparent);
+  color: var(--color-ink);
+}
+
+/* 自定义细滚动条，与纸墨风格一致 */
+body:has(.latex-page) ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+body:has(.latex-page) ::-webkit-scrollbar-track {
+  background: var(--color-paper-2);
+}
+
+body:has(.latex-page) ::-webkit-scrollbar-thumb {
+  background: var(--color-line-strong);
+  border-radius: 0;
+}
+
+body:has(.latex-page) ::-webkit-scrollbar-thumb:hover {
+  background: var(--color-ink-subtle);
+}
+
+body:has(.latex-page) {
+  scrollbar-color: var(--color-line-strong) var(--color-paper-2);
+  scrollbar-width: thin;
+}
+
+/* 页脚纸色托底，收住固定流场，不让符号穿透页脚文字 */
+body:has(.latex-page) footer {
+  position: relative;
+  z-index: 2;
+  background: var(--color-paper);
+}
+
+/* 移动端：正文衬底收进版心，页面不产生横向滚动 */
+@media (max-width: 768px) {
+  body:has(.latex-page) {
+    overflow-x: clip;
+  }
+}
