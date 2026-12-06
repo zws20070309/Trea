@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import FormulaBlock from '@/components/math/FormulaBlock.vue'
 import MathText from '@/components/math/MathText.vue'
@@ -19,6 +19,15 @@ const category = computed(() => (algorithm.value ? categoryOf(algorithm.value.ca
 const related = computed(() => (algorithm.value ? relatedAlgorithms(algorithm.value) : []))
 const neighbours = computed(() => adjacency(String(route.params.id)))
 const viz = computed(() => (algorithm.value ? vizFor(algorithm.value.id) : null))
+
+// 标签页标题写算法名：从列表点进来、后退、收藏都能认出是哪一条
+watch(
+  algorithm,
+  (value) => {
+    document.title = value ? `${value.name} · 白箱` : '没有找到这个算法 · 白箱'
+  },
+  { immediate: true },
+)
 
 const sections = [
   { id: 'viz', label: '动画' },
@@ -124,7 +133,25 @@ function scrollTo(id: string): void {
       </div>
     </header>
 
-    <section id="viz" class="mt-8 scroll-mt-24">
+    <!-- 窄屏没有右侧目录：给一条可点的章节条 -->
+    <nav class="mt-6 flex flex-wrap gap-1.5 lg:hidden" aria-label="章节跳转">
+      <button
+        v-for="section in sections"
+        :key="section.id"
+        type="button"
+        class="rounded-full border px-3 py-1.5 text-xs transition-colors duration-150"
+        :class="
+          activeSection === section.id
+            ? 'border-brand-solid bg-brand-solid text-white'
+            : 'border-line-strong bg-paper text-ink-muted hover:bg-paper-3'
+        "
+        @click="scrollTo(section.id)"
+      >
+        {{ section.label }}
+      </button>
+    </nav>
+
+    <section id="viz" v-reveal class="mt-8 scroll-mt-24">
       <Suspense>
         <component :is="viz" v-if="viz" />
         <VizPending v-else :algorithm="algorithm" />
@@ -138,15 +165,18 @@ function scrollTo(id: string): void {
 
     <div class="mt-10 grid gap-8 lg:grid-cols-[minmax(0,1fr)_260px]">
       <div class="min-w-0">
-        <section id="idea" class="scroll-mt-24">
+        <section id="idea" v-reveal class="scroll-mt-24">
           <h2 class="text-xl font-semibold tracking-tight">它是怎么工作的</h2>
           <ol class="mt-4 space-y-3">
             <li
               v-for="(step, index) in algorithm.steps"
               :key="step.title"
-              class="flex gap-4 rounded border border-line bg-paper p-4"
+              class="flex gap-4 rounded border border-line bg-paper p-4 transition-colors duration-150 hover:border-line-strong"
             >
-              <span class="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-[11px] text-ink-subtle">
+              <span
+                class="num flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[11px]"
+                :style="{ borderColor: `var(${category.colorVar})`, color: `var(${category.colorVar})` }"
+              >
                 {{ index + 1 }}
               </span>
               <div>
@@ -174,7 +204,7 @@ function scrollTo(id: string): void {
           </div>
         </section>
 
-        <section id="when" class="mt-12 scroll-mt-24">
+        <section id="when" v-reveal class="mt-12 scroll-mt-24">
           <h2 class="text-xl font-semibold tracking-tight">什么时候用，什么时候别用</h2>
           <div class="mt-4 grid gap-4 sm:grid-cols-2">
             <div class="rounded border border-line bg-paper p-5">
@@ -206,7 +236,7 @@ function scrollTo(id: string): void {
           </div>
         </section>
 
-        <section id="pitfalls" class="mt-12 scroll-mt-24">
+        <section id="pitfalls" v-reveal class="mt-12 scroll-mt-24">
           <h2 class="text-xl font-semibold tracking-tight">常见坑</h2>
           <ul class="mt-4 divide-y divide-line rounded border border-line bg-paper">
             <li
@@ -220,7 +250,7 @@ function scrollTo(id: string): void {
           </ul>
         </section>
 
-        <section id="complexity" class="mt-12 scroll-mt-24">
+        <section id="complexity" v-reveal class="mt-12 scroll-mt-24">
           <h2 class="text-xl font-semibold tracking-tight">复杂度与代价</h2>
           <dl class="mt-4 grid gap-3 sm:grid-cols-2">
             <div class="rounded border border-line bg-paper p-4">
@@ -235,7 +265,7 @@ function scrollTo(id: string): void {
           <p class="mt-3 text-[13px] leading-relaxed text-ink-muted">{{ algorithm.complexity.note }}</p>
         </section>
 
-        <section id="related" class="mt-12 scroll-mt-24">
+        <section id="related" v-reveal class="mt-12 scroll-mt-24">
           <h2 class="text-xl font-semibold tracking-tight">相关算法</h2>
           <div v-if="related.length > 0" class="mt-4 grid gap-3 sm:grid-cols-2">
             <RouterLink
@@ -259,21 +289,22 @@ function scrollTo(id: string): void {
           <p v-else class="mt-3 text-sm text-ink-muted">这个条目暂时没有关联算法。</p>
         </section>
 
-        <nav class="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-sm" aria-label="相邻算法">
+        <nav class="mt-12 grid gap-3 border-t border-line pt-5 sm:grid-cols-2" aria-label="相邻算法">
           <RouterLink
             v-if="neighbours.prev"
             :to="`/algorithms/${neighbours.prev.id}`"
-            class="text-brand hover:underline"
+            class="card-lift rounded border border-line bg-paper p-4"
           >
-            ← {{ neighbours.prev.name }}
+            <span class="text-[11px] text-ink-subtle">← 上一个</span>
+            <span class="mt-1 block text-sm font-medium text-ink">{{ neighbours.prev.name }}</span>
           </RouterLink>
-          <span v-else />
           <RouterLink
             v-if="neighbours.next"
             :to="`/algorithms/${neighbours.next.id}`"
-            class="text-brand hover:underline"
+            class="card-lift rounded border border-line bg-paper p-4 sm:text-right"
           >
-            {{ neighbours.next.name }} →
+            <span class="text-[11px] text-ink-subtle">下一个 →</span>
+            <span class="mt-1 block text-sm font-medium text-ink">{{ neighbours.next.name }}</span>
           </RouterLink>
         </nav>
       </div>

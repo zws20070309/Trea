@@ -49,6 +49,7 @@ const TEXT_ON_PAPER = [
   'equiv',
   'unknown',
   'danger',
+  'proof',
 ] as const
 
 const SERIES = ['s1', 's2', 's3', 's4', 's5', 's6'] as const

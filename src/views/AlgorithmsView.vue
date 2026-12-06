@@ -79,7 +79,7 @@ function clear(): void {
       </p>
     </header>
 
-    <div class="mt-8 rounded border border-line bg-paper-2 p-4">
+    <div class="atlas-filter mt-8 rounded border border-line bg-paper-2 p-4">
       <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
         <label class="sr-only" for="atlas-search">搜索算法</label>
         <input
@@ -182,6 +182,16 @@ function clear(): void {
 </template>
 
 <style scoped>
+/* 筛选栏吸顶：25 张卡片要滚很久，筛选条件得一直够得着 */
+@media (min-width: 1024px) {
+  .atlas-filter {
+    position: sticky;
+    top: 69px;
+    z-index: 20;
+    box-shadow: 0 14px 28px -24px var(--color-ink);
+  }
+}
+
 /* 卡片分批淡入：位移放在外层，避免覆盖卡片自身的 hover 位移 */
 .algo-card-wrap {
   animation: algo-card-in 560ms cubic-bezier(0.16, 1, 0.3, 1) backwards;

@@ -4,6 +4,7 @@ import App from './App.vue'
 import { reveal } from './directives/reveal'
 import { slideIn } from './directives/slide-in'
 import { tilt } from './directives/tilt'
+import { scrollFx } from './directives/scroll-fx'
 import router from './router'
 import './styles/main.css'
 
@@ -26,4 +27,5 @@ createApp(App)
   .directive('reveal', reveal)
   .directive('slide-in', slideIn)
   .directive('tilt', tilt)
+  .directive('scroll-fx', scrollFx)
   .mount('#app')

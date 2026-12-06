@@ -13,7 +13,7 @@ const dataset = computed(() => store.dataset)
 </script>
 
 <template>
-  <section>
+  <section class="stage-flow">
     <StageHeader
       :step="1"
       title="数据"
@@ -83,7 +83,7 @@ const dataset = computed(() => store.dataset)
           v-for="sample in samples"
           :key="sample.id"
           type="button"
-          class="cursor-pointer rounded border border-line bg-paper p-4 text-left transition-colors duration-150 hover:border-brand hover:bg-brand-soft"
+          class="card-lift cursor-pointer rounded border border-line bg-paper p-4 text-left hover:border-brand hover:bg-brand-soft"
           @click="store.loadSample(sample.id)"
         >
           <span class="block text-sm font-medium text-ink">{{ sample.name }}</span>

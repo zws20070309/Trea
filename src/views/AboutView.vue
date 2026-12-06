@@ -7,6 +7,12 @@ import NumberTicker from '@/components/about/NumberTicker.vue'
 
 const seed = ref(7)
 const sunColor = ref('')
+/** 窄屏：太阳缩小并挪到右上角，避免压在标题与导语后面 */
+const isNarrow = ref(false)
+let narrowMq: MediaQueryList | null = null
+const syncNarrow = () => {
+  isNarrow.value = narrowMq?.matches ?? false
+}
 
 const shots = [
   { src: '/about/shots/01-ideation.png', caption: '01 · 立项：先查清比赛规则' },
@@ -30,10 +36,14 @@ function changeRidge(): void {
 onMounted(() => {
   syncSunColor()
   window.addEventListener('whitebox:theme', syncSunColor)
+  narrowMq = window.matchMedia('(max-width: 720px)')
+  syncNarrow()
+  narrowMq.addEventListener('change', syncNarrow)
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('whitebox:theme', syncSunColor)
+  narrowMq?.removeEventListener('change', syncNarrow)
 })
 </script>
 
@@ -48,6 +58,8 @@ onBeforeUnmount(() => {
       :parallax="0.03"
       :paint-in="2600"
       :sun="true"
+      :sun-position="isNarrow ? [0.85, 0.84] : [0.78, 0.74]"
+      :sun-size="isNarrow ? 0.048 : 0.07"
       :sun-color="sunColor"
       :scroll-depth="0.35"
       :glow="0.45"
@@ -259,7 +271,7 @@ onBeforeUnmount(() => {
             <RouterLink to="/" class="about-secondary">回到首页</RouterLink>
             <RouterLink to="/latex" class="about-secondary about-latex">
               LaTeX 排版课
-              <span class="about-badge">筹备中</span>
+              <span class="about-badge">已上线</span>
             </RouterLink>
           </div>
         </aside>
@@ -698,6 +710,28 @@ onBeforeUnmount(() => {
 
 .about-gallery :deep(.gf__shot figcaption) {
   text-align: left;
+}
+
+@media (max-width: 720px) {
+  /* 窄屏：文字几乎占满宽度，纸色柔光罩需要压得更实，
+     否则山脊与太阳会从字缝里透出来，正文读不清。 */
+  .about-hero::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-paper) 80%, transparent) 0%,
+      color-mix(in srgb, var(--color-paper) 64%, transparent) 42%,
+      color-mix(in srgb, var(--color-paper) 26%, transparent) 66%,
+      transparent 84%
+    );
+  }
+
+  .about-title,
+  .about-lede,
+  .about-kicker {
+    text-shadow:
+      0 0 10px var(--color-paper),
+      0 0 22px var(--color-paper);
+  }
 }
 
 @media (max-width: 1023px) {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import StageHeader from '@/components/layout/StageHeader.vue'
+import StageEmpty from '@/components/layout/StageEmpty.vue'
 import DivergenceMap from '@/components/charts/DivergenceMap.vue'
 import { prepareData } from '@/core/prepare'
 import { RULES } from '@/core/verdict/thresholds'
@@ -136,7 +137,7 @@ async function runSensitivity(): Promise<void> {
 </script>
 
 <template>
-  <section>
+  <section class="stage-flow">
     <StageHeader
       :step="4"
       title="结论"
@@ -155,12 +156,14 @@ async function runSensitivity(): Promise<void> {
       <RouterLink to="/lab/models" class="ml-1 underline">回到模型页重试</RouterLink>
     </div>
 
-    <div v-else-if="!run.result || !run.verdict" class="mt-8 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-12 text-center">
-      <p class="text-sm text-ink-muted">还没有运行结果。</p>
-      <RouterLink to="/lab/models" class="mt-3 inline-block text-sm text-brand hover:underline">
-        去选模型并运行
-      </RouterLink>
-    </div>
+    <StageEmpty
+      v-else-if="!run.result || !run.verdict"
+      class="mt-8"
+      title="还没有运行结果"
+      hint="结论页只展示已经跑完的判定，先去选模型并运行一次。"
+      to="/lab/models"
+      action="去选模型并运行"
+    />
 
     <template v-else>
       <div

@@ -31,6 +31,9 @@
   --color-accent: #0284c7;
   --color-accent-soft: #e6f5fb;
   --color-sun: #b5402a;
+  /* 朱砂红：LaTeX 排版课的页面级强调色，只在 /latex 使用（校样红、批注、规线） */
+  --color-proof: #b23a1e;
+  --color-proof-soft: #fdf3ee;
   --color-beam-from: #c9a227;
   --color-beam-to: #b5402a;
   --color-win: #15803d;
@@ -85,6 +88,8 @@
   --color-accent: #8fb9c9;
   --color-accent-soft: #1d2a30;
   --color-sun: #d98a6a;
+  --color-proof: #e8835f;
+  --color-proof-soft: #2c1d17;
   --color-beam-from: #cba765;
   --color-beam-to: #c17d66;
   --color-win: #82c494;
@@ -198,7 +203,11 @@
 }
 
 .page-enter {
-  animation: page-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  /* 用 backwards 而不是 both：both 的 forwards 会把终态 transform: none
+     留成 identity matrix，它仍是包含块，会让后代 position: fixed 失效
+     （LaTeX 页的右侧校样标尺就是因此被钉在文档流里）。backwards 只保留
+     入场前的起始态，动画结束后回归元素自身样式，fixed 恢复视口定位。 */
+  animation: page-in 180ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
 @keyframes hero-in {
@@ -252,6 +261,62 @@
 @media (prefers-reduced-motion: no-preference) {
   button:not(:disabled):active {
     transform: scale(0.985);
+  }
+}
+
+/* ---------- 实验室各步：进入页面时逐块淡入 ----------
+   用 backwards 而不是 both：both 的 forwards 会把终态 transform: none 留成
+   identity matrix，它仍是包含块，会让后代 position: fixed 失效。 */
+.stage-flow > * {
+  animation: fade-rise 420ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.stage-flow > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+
+.stage-flow > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+
+.stage-flow > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+
+.stage-flow > *:nth-child(5) {
+  animation-delay: 240ms;
+}
+
+.stage-flow > *:nth-child(6) {
+  animation-delay: 300ms;
+}
+
+.stage-flow > *:nth-child(7) {
+  animation-delay: 360ms;
+}
+
+/* ---------- 卡片悬浮：抬一格、描边换色、压一层很浅的影子 ---------- */
+.card-lift {
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.card-lift:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-brand);
+  box-shadow: 0 12px 26px -20px var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-flow > * {
+    animation: none;
+  }
+
+  .card-lift:hover {
+    transform: none;
   }
 }
 
@@ -444,4 +509,96 @@
 .tilt-beam.is-locating {
   opacity: 0;
   transition-duration: 120ms;
+}
+
+/* ---------- LaTeX 排版课：首屏字符揭示、淡入、描线与滚动提示 ---------- */
+
+@keyframes char-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.62em);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes line-draw {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes cue-run {
+  0% {
+    transform: translateY(-100%);
+  }
+
+  100% {
+    transform: translateY(250%);
+  }
+}
+
+/* ---------- LaTeX 排版课：页面级呈现优化 ---------- */
+
+/* 选中文字时用朱砂红罩纸色，像校样上的批注底色 */
+body:has(.latex-page) ::selection {
+  background: color-mix(in srgb, var(--color-proof) 22%, transparent);
+  color: var(--color-ink);
+}
+
+/* 自定义细滚动条，与纸墨风格一致 */
+body:has(.latex-page) ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+
+body:has(.latex-page) ::-webkit-scrollbar-track {
+  background: var(--color-paper-2);
+}
+
+body:has(.latex-page) ::-webkit-scrollbar-thumb {
+  background: var(--color-line-strong);
+  border-radius: 0;
+}
+
+body:has(.latex-page) ::-webkit-scrollbar-thumb:hover {
+  background: var(--color-ink-subtle);
+}
+
+body:has(.latex-page) {
+  scrollbar-color: var(--color-line-strong) var(--color-paper-2);
+  scrollbar-width: thin;
+}
+
+/* 页脚纸色托底，收住固定流场，不让符号穿透页脚文字 */
+body:has(.latex-page) footer {
+  position: relative;
+  z-index: 2;
+  background: var(--color-paper);
+}
+
+/* 移动端：正文衬底收进版心，页面不产生横向滚动 */
+@media (max-width: 768px) {
+  body:has(.latex-page) {
+    overflow-x: clip;
+  }
 }

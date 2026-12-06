@@ -17,6 +17,22 @@ export interface Layer {
   depth: number
 }
 
+/**
+ * Horizontal scale for ridge noise.
+ *
+ * The shader samples noise at `uv.x * aspect`. That is right for shapes that
+ * must stay square in screen space, but wrong for the ridges themselves: on a
+ * portrait phone aspect is around 0.6, so the noise only walks through about
+ * one period across the whole width and every ridge flattens into a straight
+ * grey band. Clamping the horizontal scale keeps the same number of peaks on
+ * any orientation, so a phone gets mountains instead of stripes.
+ */
+const RIDGE_ASPECT_FLOOR = 1.9
+
+export function ridgeAspect(aspect: number): number {
+  return Math.max(Number.isFinite(aspect) && aspect > 0 ? aspect : RIDGE_ASPECT_FLOOR, RIDGE_ASPECT_FLOOR)
+}
+
 /** Ridge i of n: the far ridge sits at the horizon; nearer ridges are lower, taller, busier and darker. */
 export function layerAt(i: number, n: number, horizon: number): Layer {
   const depth = n <= 1 ? 1 : i / (n - 1)
@@ -118,7 +134,7 @@ export interface RidgeOpts {
 export function ridgeLineAt(i: number, uvx: number, o: RidgeOpts): number {
   const L = layerAt(i, o.n, o.horizon)
   const k = 0.25 + L.depth
-  const x = (uvx + o.shift[0] * k) * o.aspect
+  const x = (uvx + o.shift[0] * k) * ridgeAspect(o.aspect)
   const n = fbm(x * L.freq + o.seed * 1.37 + i * 7.31, i * 3.7 + o.seed * 0.71)
   const ridged = 1 - Math.abs(2 * vnoise(x * L.freq * 2.3 + i * 5.1 + o.seed, i + o.seed * 0.3) - 1)
   const h = L.base + L.amp * ((n - 0.5) * 2 + (ridged - 0.5) * 0.35)
@@ -410,7 +426,9 @@ void main() {
     float fi = float(i);
     float depth = uLayers > 1 ? fi / float(uLayers - 1) : 1.0;
     vec2 p = uv + uShift * (0.25 + depth) + vec2(0.0, uDrop * (1.0 - depth));
-    float x = p.x * aspect;
+    // Ridges keep their number of peaks on every orientation: on a portrait
+    // phone the raw aspect is ~0.6 and the noise would flatten into bands.
+    float x = p.x * max(aspect, 1.9);
     float n = fbm(vec2(x * L.z + uSeed * 1.37 + fi * 7.31, fi * 3.7 + uSeed * 0.71));
     float ridged = 1.0 - abs(2.0 * vnoise(vec2(x * L.z * 2.3 + fi * 5.1 + uSeed, fi + uSeed * 0.3)) - 1.0);
     float h = L.x + L.y * ((n - 0.5) * 2.0 + (ridged - 0.5) * 0.35);

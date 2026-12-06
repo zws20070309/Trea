@@ -13,7 +13,7 @@
 - **算法详情 `/algorithms/:id`**：可播放动画 + 参数面板 + 实时旁白 + 伪代码 + 原理步骤 + 适用/不适用 + 常见坑 + 复杂度 + 相关算法。伪代码中的数学记号用 KaTeX 行内排版，高亮行跟随真实算法阶段推进，不是装饰动画。
 - **学习路径 `/paths`**：四条按任务组织的路线。完整页采用「顶部路线索引 + 路线卡」结构：顶部四枚路线按钮随滚动高亮当前路线，下方路线卡与算法图鉴同宽、从页面左缘开始；每张路线卡有自己的分类色、线稿符号与两列步骤。首页路径区仍是四列无卡片路线板，带 01–04 轨道与 3.8s 自动推进。
 - **作品介绍 `/about`**：为什么做这件事、里面有什么、数据在哪里。起因部分核实了公开资料（Sakana AI The AI Scientist、2026 MCM/ICM 规模、Masullo 的《The Music of the Primes》草稿），并保留论文致谢原文截图与出处列表；创作过程用文件夹展开六张真实对话截图。
-- **LaTeX 排版课 `/latex`**：入口页，列出骨架、公式、三线表与图、参考文献四章大纲，正文内容筹备中。
+- **LaTeX 排版课 `/latex`**：单页长滚动，整页即一份印刷样张。首屏用 KaTeX 真实渲染的巨型公式做视觉主体，朱砂红（页面级令牌 `--color-proof`）承担出血标、中缝、批注与章节索引当前态。六章覆盖「先跑通」到「交稿前检查」，每章配一个可编辑的**校样台**：左边写 LaTeX、右边用 KaTeX 实时渲染，支持公式、三线表、文档三档；文档档按源码排出标题、编号章节、图题、交叉引用与文献表，插图和 BibTeX 用占位，不假装编译。每章空着的半边配速查卡与报错对照，课程末尾有四个动手实验，最后一章是可勾选的交稿前检查清单。
 - **对比实验室 `/lab/data`**：原有五步判定链路（数据 → 目标 → 模型 → 结论 → 导出），作为算法图鉴的拓展。数据、列选择与已完成结果会自动保存到本机浏览器（IndexedDB），刷新可恢复；「换一份数据」会清除草稿。
 - **算法对比 `/lab/compare`**：四类内置数据集（优化 TSP-14、评价 MCDM、聚类 UCI Iris、预测月度销量），自由勾选两个以上同族算法，在同一份输入上对比指标、排序与曲线；全部在浏览器内计算，固定种子可复现。
 
@@ -39,7 +39,7 @@
 4. **结论**：三态判定、可信集合、排行榜（MASE / MAPE）、组合参考行、两两检验、严重度诊断、逐行分歧地图、2×2 灵敏度。
 5. **导出**：Markdown / LaTeX 结果表、三档结论句、方法段落、含 SHA-256 与种子的复现包。导出 Markdown 会转义数据集文件名，避免文件名注入图片、链接或标题。
 
-统计口径见 [方法说明与出处](docs/research/methodology.md)：重复 K 折、滚动原点、先算折内指标再取均值、Nadeau-Bengio 与 Diebold-Mariano 检验、Holm-Bonferroni 校正。常量真值的 R² 返回「不适用」，熵权法全常数输入回退等权并标注，TOPSIS 无法区分时不再伪造排名。
+统计口径：重复 K 折、滚动原点、先算折内指标再取均值、Nadeau-Bengio 与 Diebold-Mariano 检验、Holm-Bonferroni 校正。常量真值的 R² 返回「不适用」，熵权法全常数输入回退等权并标注，TOPSIS 无法区分时不再伪造排名。
 
 ### 算法对比（同族、同一份数据）
 
@@ -60,14 +60,14 @@
 - 实验室草稿写入本机 IndexedDB（`whitebox-lab`），不上传；点击「换一份数据」或清除站点数据即可删除。
 - 页面内置 CSP（`default-src 'self'`、`object-src 'none'`、`base-uri 'none'` 等）、`Referrer-Policy` 与跨源 iframe 防护。
 - 静态托管层仍需在边缘补齐 `Strict-Transport-Security`、`X-Frame-Options: DENY`、`Permissions-Policy`，并对带内容哈希的 `assets/*` 设置 `public, max-age=31536000, immutable`；当前 traesite 由平台统一配置，代码仓库无法覆盖响应头。
-- 仓库不包含安全审计证据（`web-audit/`）、内部计划（`.trae/`）与参赛提交材料（`docs/submission/`）。
+- 仓库不包含安全审计证据（`web-audit/`）、内部计划（`.trae/`）与参赛提交材料。
 
 ## 本地运行
 
 ```bash
 pnpm install
 pnpm dev          # 开发服务器
-pnpm test         # 132 条单元测试（算法正确性 + 公式/伪代码 + 统计 + 导出 + 算法对比 + 令牌扫描）
+pnpm test         # 160 条单元测试（算法正确性 + 公式/伪代码 + 统计 + 导出 + 算法对比 + 令牌扫描）
 pnpm typecheck    # vue-tsc
 pnpm build        # 生产构建
 pnpm build:single # 单文件产物 dist-single/index.html，可断网双击打开
@@ -86,7 +86,6 @@ src/core/persist/      实验室 IndexedDB 草稿
 src/stores/            Pinia 状态（数据、设置、运行、主题）
 src/components/math/   KaTeX 公式块与 $...$ 行内公式渲染
 tests/                 单元测试：算法、公式、CSV、统计、导出、令牌、伪代码
-docs/                  调研、方法、设计系统、已知问题
 ```
 
 ## 设计约束

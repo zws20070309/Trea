@@ -18,6 +18,9 @@ const datasetLine = computed(() => {
   if (!data.dataset) return '尚未载入数据'
   return `${data.dataset.name} · ${data.dataset.rowCount} 行 × ${data.dataset.headers.length} 列`
 })
+
+/** 走到第几步：之前的步骤算「已完成」，序号圆点填实 */
+const activeIndex = computed(() => steps.find((step) => step.path === activePath.value)?.index ?? 1)
 </script>
 
 <template>
@@ -50,11 +53,13 @@ const datasetLine = computed(() => {
             aria-hidden="true"
           />
           <span
-            class="num flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px]"
+            class="num flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] transition-colors duration-150"
             :class="
               activePath === step.path
                 ? 'border-brand text-brand'
-                : 'border-line-strong text-ink-subtle'
+                : step.index < activeIndex
+                  ? 'border-brand/40 bg-brand-soft text-brand'
+                  : 'border-line-strong text-ink-subtle'
             "
           >
             {{ step.index }}
@@ -88,7 +93,7 @@ const datasetLine = computed(() => {
         ↔
       </span>
       <span>算法对比</span>
-      <span class="hidden text-xs font-normal text-ink-subtle lg:inline">同一数据 · 多算法</span>
+      <span class="hidden">同一数据 · 多算法</span>
     </RouterLink>
 
     <div class="hidden border-t border-line px-4 py-4 lg:block">

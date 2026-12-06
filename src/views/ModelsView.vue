@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StageHeader from '@/components/layout/StageHeader.vue'
+import StageEmpty from '@/components/layout/StageEmpty.vue'
 import { familiesFor } from '@/core/models/registry'
 import { prepareData, protocolFor } from '@/core/prepare'
 import { useDataStore } from '@/stores/data'
@@ -75,19 +76,21 @@ async function start(): Promise<void> {
 </script>
 
 <template>
-  <section>
+  <section class="stage-flow">
     <StageHeader
       :step="3"
       title="模型"
       description="候选只能从当前模式的模型池里选，默认三个。少于三个看不出分歧，多于六个读者抓不住重点。"
     />
 
-    <div v-if="!prepared" class="mt-8 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-12 text-center">
-      <p class="text-sm text-ink-muted">数据还不足以运行，请回到数据页检查列选择。</p>
-      <RouterLink to="/lab/data" class="mt-3 inline-block text-sm text-brand hover:underline">
-        回到数据
-      </RouterLink>
-    </div>
+    <StageEmpty
+      v-if="!prepared"
+      class="mt-8"
+      title="数据还不足以运行"
+      hint="回到数据页，确认已经选定目标列和至少一个特征列。"
+      to="/lab/data"
+      action="回到数据"
+    />
 
     <template v-else>
       <p class="mt-4 text-xs text-ink-subtle">

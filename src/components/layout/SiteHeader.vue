@@ -12,6 +12,7 @@ const links = [
   { to: '/algorithms', label: '算法图鉴', match: '/algorithms' },
   { to: '/paths', label: '学习路径', match: '/paths' },
   { to: '/lab/data', label: '对比实验室', match: '/lab' },
+  { to: '/latex', label: 'LaTeX 排版课', match: '/latex' },
 ]
 
 watch(
@@ -48,9 +49,9 @@ watch(
           <path d="M3 8.5 12 14l9-5.5M12 14v7" />
         </svg>
         <span class="text-[17px] font-semibold tracking-tight text-ink">白箱</span>
-        <span class="hidden text-sm text-ink-subtle sm:inline">数学建模算法图鉴</span>
+        <span class="site-brand-sub hidden text-sm text-ink-subtle lg:inline">数学建模算法图鉴</span>
         <span
-          class="hidden items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] text-ink-subtle transition-colors duration-150 group-hover:border-brand/40 group-hover:text-brand sm:inline-flex"
+          class="site-brand-pill hidden items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[10px] text-ink-subtle transition-colors duration-150 group-hover:border-brand/40 group-hover:text-brand lg:inline-flex"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-3 w-3" aria-hidden="true">
             <path d="M3 10.5 12 3l9 7.5V21H3z" stroke-linejoin="round" />
@@ -75,7 +76,7 @@ watch(
         >
           {{ link.label }}
         </RouterLink>
-        <span class="num ml-2 rounded-full border border-line px-2.5 py-0.5 text-[11px] text-ink-subtle">
+        <span class="site-nav-count num ml-2 rounded-full border border-line px-2.5 py-0.5 text-[11px] text-ink-subtle">
           {{ algorithms.length }} 个算法
         </span>
       </nav>
@@ -154,6 +155,8 @@ watch(
 <style scoped>
 .site-nav-link {
   position: relative;
+  /* 四个入口后不再允许折行：词与词必须留在同一行 */
+  white-space: nowrap;
 }
 
 .site-nav-link::after {
@@ -172,5 +175,25 @@ watch(
 .site-nav-link:hover::after,
 .site-nav-link[aria-current='page']::after {
   transform: scaleX(1);
+}
+
+/* 中等宽度先收间距、再收起装饰性计数，优先保住四个导航文字 */
+@media (max-width: 1240px) {
+  .site-nav-link {
+    padding-left: 9px;
+    padding-right: 9px;
+  }
+
+  .site-nav-count {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .site-nav-link {
+    padding-left: 6px;
+    padding-right: 6px;
+    font-size: 13px;
+  }
 }
 </style>

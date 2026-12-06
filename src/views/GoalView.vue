@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue'
 import StageHeader from '@/components/layout/StageHeader.vue'
+import StageEmpty from '@/components/layout/StageEmpty.vue'
 import { prepareData, protocolFor } from '@/core/prepare'
 import { useDataStore } from '@/stores/data'
 import { useRunStore } from '@/stores/run'
@@ -30,19 +31,21 @@ function onSeedChange(event: Event): void {
 </script>
 
 <template>
-  <section>
+  <section class="stage-flow">
     <StageHeader
       :step="2"
       title="目标"
       description="先说清楚你要预测还是解释、更怕大错还是常错。同一个数据集，换个损失函数，最优模型就可能换人。"
     />
 
-    <div v-if="!data.dataset" class="mt-8 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-12 text-center">
-      <p class="text-sm text-ink-muted">还没有载入数据。</p>
-      <RouterLink to="/lab/data" class="mt-3 inline-block text-sm text-brand hover:underline">
-        先去选数据
-      </RouterLink>
-    </div>
+    <StageEmpty
+      v-if="!data.dataset"
+      class="mt-8"
+      title="还没有载入数据"
+      hint="先在数据页载入一份内置示例，或者导入自己的 CSV。"
+      to="/lab/data"
+      action="先去选数据"
+    />
 
     <template v-else>
       <div class="mt-6 grid gap-4 sm:grid-cols-2">

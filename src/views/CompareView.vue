@@ -56,7 +56,7 @@ async function run(): Promise<void> {
 </script>
 
 <template>
-  <section>
+  <section class="stage-flow">
     <header class="compare-hero">
       <p class="compare-kicker">
         <span class="compare-kicker-rule" aria-hidden="true" />

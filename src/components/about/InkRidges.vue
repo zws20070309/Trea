@@ -213,7 +213,7 @@ onBeforeUnmount(() => { teardown && teardown() })
 
 watch(() => props.seed, () => { ctl.repaint(); opts = snapshot() })
 watch(() => [props.layers, props.horizon, props.mist, props.drift, props.parallax,
-  props.sun, props.paintIn, props.sunSize, props.grain, props.clouds, props.glow,
+  props.sun, props.paintIn, props.sunSize, props.sunPosition, props.grain, props.clouds, props.glow,
   props.birds, props.birdsEvery, props.scrollDepth], () => { opts = snapshot(); ctl.kick() })
 watch(() => [props.inkColor, props.sunColor, props.moon], () => { opts = snapshot(); ctl.retheme() })
 </script>

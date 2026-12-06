@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import StageHeader from '@/components/layout/StageHeader.vue'
+import StageEmpty from '@/components/layout/StageEmpty.vue'
 import { buildBundle, bundleToZip } from '@/core/export/bundle'
 import { conclusionSentence, type Tone } from '@/core/export/markdown'
 import { useDataStore } from '@/stores/data'
@@ -99,19 +100,21 @@ function startOver(): void {
 </script>
 
 <template>
-  <section>
+  <section class="stage-flow">
     <StageHeader
       :step="5"
       title="导出"
       description="导出的不是一张截图，而是一份能被别人独立复算的材料。evaluate.py 只重算 RMSE / MAE / R²，不重跑模型。"
     />
 
-    <div v-if="!ready" class="mt-8 rounded border border-dashed border-line-strong bg-paper-2 px-6 py-12 text-center">
-      <p class="text-sm text-ink-muted">还没有运行结果，先完成一次判定。</p>
-      <RouterLink to="/lab/models" class="mt-3 inline-block text-sm text-brand hover:underline">
-        去运行
-      </RouterLink>
-    </div>
+    <StageEmpty
+      v-if="!ready"
+      class="mt-8"
+      title="还没有运行结果"
+      hint="导出的是能被别人独立复算的材料，先完成一次判定。"
+      to="/lab/models"
+      action="去运行"
+    />
 
     <template v-else>
       <section class="mt-6 rounded border border-line p-5">
