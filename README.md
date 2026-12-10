@@ -67,7 +67,7 @@
 ```bash
 pnpm install
 pnpm dev          # 开发服务器
-pnpm test         # 174 条单元测试（算法正确性 + 公式/伪代码 + 统计 + 导出 + 算法对比 + 令牌扫描）
+pnpm test         # 175 条单元测试（算法正确性 + 公式/伪代码 + 统计 + 导出 + 算法对比 + 令牌扫描）
 pnpm typecheck    # vue-tsc
 pnpm build        # 生产构建
 pnpm build:single # 单文件产物 dist-single/index.html，可断网双击打开

@@ -98,8 +98,9 @@ function clear(): void {
       <div class="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="按分类筛选">
         <button
           type="button"
-          class="inline-flex min-h-9 items-center rounded-full border px-3 text-xs transition-colors duration-150"
+          class="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors duration-150"
           :class="active === 'all' ? 'border-brand-solid bg-brand-solid text-white' : 'border-line-strong bg-paper text-ink-muted hover:bg-paper-3'"
+          :aria-pressed="active === 'all'"
           @click="active = 'all'"
         >
           全部
@@ -111,6 +112,7 @@ function clear(): void {
           type="button"
           class="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs transition-colors duration-150"
           :class="active === category.id ? 'border-brand-solid bg-brand-solid text-white' : 'border-line-strong bg-paper text-ink-muted hover:bg-paper-3'"
+          :aria-pressed="active === category.id"
           @click="active = category.id"
         >
           <span

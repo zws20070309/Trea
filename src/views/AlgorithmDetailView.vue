@@ -302,6 +302,7 @@ function scrollTo(id: string): void {
             v-if="neighbours.next"
             :to="`/algorithms/${neighbours.next.id}`"
             class="card-lift rounded border border-line bg-paper p-4 sm:text-right"
+            :class="{ 'sm:col-start-2': !neighbours.prev }"
           >
             <span class="text-[11px] text-ink-subtle">下一个 →</span>
             <span class="mt-1 block text-sm font-medium text-ink">{{ neighbours.next.name }}</span>

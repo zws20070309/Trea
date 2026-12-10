@@ -33,7 +33,7 @@ export interface AlgorithmMeta {
   summary: string
   difficulty: Difficulty
   tags: string[]
-  /** 简短公式，使用 Unicode 记号，页面以等宽字体展示 */
+  /** 核心公式的 LaTeX 源码，由 KaTeX 渲染；多行需放在 aligned / gathered / cases 环境里 */
   formula: string
   steps: AlgorithmStep[]
   pseudocode: string[]

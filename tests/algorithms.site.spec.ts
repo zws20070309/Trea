@@ -45,7 +45,7 @@ import { fisherDiscriminant, makeTwoClassData } from '@/algorithms/discriminant'
 import { factorAnalysis, makeFactorCorrelation } from '@/algorithms/factor'
 import { fuzzyClusterPoints, lambdaClusters, similarityMatrix, transitiveClosure } from '@/algorithms/fuzzycluster'
 import { logisticEquilibria } from '@/algorithms/ode'
-import { algorithms, categories } from '@/data/algorithms'
+import { algorithmMap, algorithms, categories, learningPaths } from '@/data/algorithms'
 import { vizRegistry } from '@/components/viz/registry'
 import katex from 'katex'
 
@@ -527,6 +527,17 @@ describe('算法图鉴完整性', () => {
   it('每个分类都至少有两个算法', () => {
     for (const category of categories) {
       expect(algorithms.filter((algorithm) => algorithm.category === category.id).length).toBeGreaterThanOrEqual(2)
+    }
+  })
+
+  it('学习路径的每个节点都指向真实算法，且路线 id 不重复', () => {
+    expect(new Set(learningPaths.map((path) => path.id)).size).toBe(learningPaths.length)
+    for (const path of learningPaths) {
+      expect(path.steps.length, path.id).toBeGreaterThanOrEqual(3)
+      for (const step of path.steps) {
+        expect(algorithmMap[step.id], `${path.id} → ${step.id}`).toBeTruthy()
+        expect(step.note.length, `${path.id} → ${step.id} 缺少说明`).toBeGreaterThan(0)
+      }
     }
   })
 
