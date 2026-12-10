@@ -54,7 +54,7 @@ const parsed: Parsed[] = files.map((name) => {
 
 describe('Viz 伪代码与高亮', () => {
   it('覆盖除 HeroViz 外的全部可视化组件', () => {
-    expect(parsed).toHaveLength(37)
+    expect(parsed).toHaveLength(38)
   })
 
   it('每个组件都有伪代码数组', () => {

@@ -36,6 +36,7 @@ export const vizRegistry: Record<string, Component> = {
   queueing: defineAsyncComponent(() => import('./QueueingViz.vue')),
   markov: defineAsyncComponent(() => import('./MarkovViz.vue')),
   difference: defineAsyncComponent(() => import('./DifferenceViz.vue')),
+  arima: defineAsyncComponent(() => import('./ArimaViz.vue')),
   anova: defineAsyncComponent(() => import('./AnovaViz.vue')),
   discriminant: defineAsyncComponent(() => import('./DiscriminantViz.vue')),
   factor: defineAsyncComponent(() => import('./FactorViz.vue')),

@@ -39,6 +39,7 @@ import { analyzeMatrixGame, noSaddleGameMatrix, saddleGameMatrix } from '@/algor
 import { mm1Metrics } from '@/algorithms/queueing'
 import { sampleTransition, simulateMarkov, stationaryDistribution } from '@/algorithms/markov'
 import { logisticFixedPoints, logisticStability } from '@/algorithms/difference'
+import { arimaForecast, autocorrelation, firstDifference, makeArimaSeries } from '@/algorithms/arima'
 import { makeAnovaGroups, oneWayAnova } from '@/algorithms/anova'
 import { fisherDiscriminant, makeTwoClassData } from '@/algorithms/discriminant'
 import { factorAnalysis, makeFactorCorrelation } from '@/algorithms/factor'
@@ -456,6 +457,19 @@ describe('教材拓展模型', () => {
     expect(stability[1]?.stable).toBe(true)
   })
 
+  it('ARIMA：差分、自相关与预测区间都正确', () => {
+    expect(firstDifference([1, 3, 6])).toEqual([2, 3])
+    const series = makeArimaSeries(40, 0.6, 0.3)
+    expect(series.values).toHaveLength(40)
+    expect(series.differences).toHaveLength(40)
+    expect(series.acf[0]).toBeCloseTo(1, 9)
+    const forecast = arimaForecast(series.values, 0.6, 0.3, 6)
+    expect(forecast.forecast).toHaveLength(6)
+    expect(forecast.band[5]).toBeGreaterThan(forecast.band[0]!)
+    expect(forecast.forecast.every((value) => Number.isFinite(value))).toBe(true)
+    expect(autocorrelation([1, 2, 3, 4])[0]).toBeCloseTo(1, 9)
+  })
+
   it('方差分析：总平方和等于组间加组内', () => {
     const result = oneWayAnova(makeAnovaGroups(1))
     expect(result.ssa + result.sse).toBeCloseTo(result.sst, 6)
@@ -495,8 +509,8 @@ describe('教材拓展模型', () => {
 
 describe('算法图鉴完整性', () => {
   it('全部算法有分类、有可视化、无重复 id', () => {
-    expect(algorithms).toHaveLength(37)
-    expect(new Set(algorithms.map((algorithm) => algorithm.id)).size).toBe(37)
+    expect(algorithms).toHaveLength(38)
+    expect(new Set(algorithms.map((algorithm) => algorithm.id)).size).toBe(38)
     const categoryIds = new Set(categories.map((category) => category.id))
     for (const algorithm of algorithms) {
       expect(categoryIds.has(algorithm.category)).toBe(true)

@@ -114,6 +114,7 @@ export const learningPaths: LearningPath[] = [
       { id: 'topsis', note: '离理想解越近越好' },
       { id: 'gm11', note: '小样本的指数趋势' },
       { id: 'holt', note: '水平与趋势的滚动更新' },
+      { id: 'arima', note: '差分去掉趋势，再用 ACF 定阶' },
       { id: 'markov', note: '状态之间按概率转移' },
       { id: 'bp', note: '非线性拟合与反向传播' },
     ],
