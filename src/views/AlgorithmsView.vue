@@ -6,6 +6,7 @@ import {
   algorithms,
   categories,
   categoryMap,
+  countOf,
   type CategoryId,
 } from '@/data/algorithms'
 
@@ -102,6 +103,7 @@ function clear(): void {
           @click="active = 'all'"
         >
           全部
+          <span class="num opacity-70">{{ algorithms.length }}</span>
         </button>
         <button
           v-for="category in categories"
@@ -116,6 +118,7 @@ function clear(): void {
             :style="{ background: active === category.id ? 'currentColor' : `var(${category.colorVar})` }"
           />
           {{ category.label }}
+          <span class="num opacity-70">{{ countOf(category.id) }}</span>
         </button>
       </div>
     </div>
@@ -182,7 +185,7 @@ function clear(): void {
 </template>
 
 <style scoped>
-/* 筛选栏吸顶：25 张卡片要滚很久，筛选条件得一直够得着 */
+/* 筛选栏吸顶：38 张卡片要滚很久，筛选条件得一直够得着 */
 @media (min-width: 1024px) {
   .atlas-filter {
     position: sticky;

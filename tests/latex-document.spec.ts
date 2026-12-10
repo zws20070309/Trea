@@ -123,7 +123,7 @@ describe('LaTeX 文档档 · 排版预览', () => {
     const html = renderDocumentPreview(preset.latex).html
     const title = /\\title\{([^}]*)\}/.exec(preset.latex)?.[1] ?? ''
     expect(title).not.toBe('')
-    expect(html).toContain('<h1>')
+    expect(html).toContain('<h2 class="pg-doc-title-text">')
     expect(html.split(title).length - 1).toBe(1)
   })
 })

@@ -101,8 +101,11 @@ function draw(_alpha: number): void {
   const middleHeight = compact ? 82 : 112
   const values = series.value.values
   const total = values.length + horizon.value
-  const minValue = Math.min(...values) - 2
-  const maxValue = Math.max(...forecast.value.forecast, ...values) + 2
+  const forecastValues = forecast.value.forecast
+  const bandValues = forecastValues.map((value, index) => value + (forecast.value.band[index] ?? 0))
+  const bandLows = forecastValues.map((value, index) => value - (forecast.value.band[index] ?? 0))
+  const minValue = Math.min(...values, ...bandLows) - 2
+  const maxValue = Math.max(...values, ...bandValues) + 2
   const px = (index: number): number => left + (index / Math.max(1, total - 1)) * width
   const py = (value: number): number => top + ((maxValue - value) / (maxValue - minValue)) * mainHeight
 

@@ -218,7 +218,7 @@ function refText(key: string, ctx: Ctx, paren: boolean): string {
 function renderTitleBlock(ctx: Ctx): string {
   const { title, author, date } = ctx.meta
   if (!title) return '<p class="pg-doc-note">没有写 \\title，\\maketitle 不会输出任何东西。</p>'
-  let html = `<header class="pg-doc-title"><h1>${renderFlow(title, ctx, { inline: true })}</h1>`
+  let html = `<header class="pg-doc-title"><h2 class="pg-doc-title-text">${renderFlow(title, ctx, { inline: true })}</h2>`
   if (author) html += `<p class="pg-doc-author">${renderFlow(author, ctx, { inline: true })}</p>`
   if (date) html += `<p class="pg-doc-date">${renderFlow(date, ctx, { inline: true })}</p>`
   return `${html}</header>`

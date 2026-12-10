@@ -735,12 +735,13 @@ function onSweepEnd(): void {
   text-align: center;
 }
 
-.pg-doc-host :deep(.pg-doc-title h1) {
+.pg-doc-host :deep(.pg-doc-title-text) {
   margin: 0;
   font-size: 19px;
   font-weight: 600;
   line-height: 1.4;
   letter-spacing: 0.02em;
+  text-align: center;
 }
 
 .pg-doc-host :deep(.pg-doc-author),

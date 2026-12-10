@@ -379,7 +379,7 @@ export const optimization: AlgorithmMeta[] = [
       '变分法求的不是一个数，而是一条函数曲线：在所有满足端点条件的曲线里，找使泛函 J[y] 取极值的那个。最速降线就是经典例子——两点之间最快的不是直线，而是一条摆线。',
     difficulty: '挑战',
     tags: ['泛函极值', '欧拉方程', '最速降线'],
-    formula: String.raw`J[y]=\int_{a}^{b}F(x,y,y')\,dx,\qquad \frac{\partial F}{\partial y}-\frac{d}{dx}\frac{\partial F}{\partial y'}=0`,
+    formula: String.raw`\begin{aligned}J[y]&=\int_{a}^{b}F(x,y,y')\,dx\\ \frac{\partial F}{\partial y}&-\frac{d}{dx}\frac{\partial F}{\partial y'}=0\end{aligned}`,
     steps: [
       { title: '写泛函', text: '把待优化的量（时间、长度、面积）写成曲线 $y(x)$ 与导数 $y\'$ 的积分。' },
       { title: '套欧拉方程', text: '令泛函变分为零，得到欧拉-拉格朗日方程。' },

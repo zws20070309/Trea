@@ -280,7 +280,7 @@ export const prediction: AlgorithmMeta[] = [
       'ARIMA 把非平稳序列先做 d 次差分变成平稳序列，再用 AR（自回归）和 MA（移动平均）两部分描述它的短期相关性。它不靠外生变量，只从序列自身的历史里找规律，适合带趋势的短期预测。',
     difficulty: '挑战',
     tags: ['差分平稳', '自相关', '短期预测'],
-    formula: String.raw`\left(1-\sum_{i=1}^{p}\phi_iB^i\right)(1-B)^d y_t=\left(1+\sum_{j=1}^{q}\theta_jB^j\right)\varepsilon_t`,
+    formula: String.raw`\begin{aligned}&\left(1-\sum_{i=1}^{p}\phi_iB^i\right)(1-B)^d y_t\\ &\quad=\left(1+\sum_{j=1}^{q}\theta_jB^j\right)\varepsilon_t\end{aligned}`,
     steps: [
       { title: '差分平稳', text: '先看序列是否平稳；有趋势就做 $d$ 次差分，直到均值与自相关结构不再随时间漂移。' },
       { title: '识别阶数', text: '用 ACF 与 PACF 的拖尾/截尾特征初选 $p,q$，再结合 AIC/BIC 定阶。' },

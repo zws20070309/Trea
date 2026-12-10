@@ -4,7 +4,7 @@ import { RouterLink } from 'vue-router'
 import GalleryFolder from '@/components/about/GalleryFolder.vue'
 import InkRidges from '@/components/about/InkRidges.vue'
 import NumberTicker from '@/components/about/NumberTicker.vue'
-import { algorithms, categories } from '@/data/algorithms'
+import { algorithms, categories, learningPaths } from '@/data/algorithms'
 
 const seed = ref(7)
 const sunColor = ref('')
@@ -257,7 +257,7 @@ onBeforeUnmount(() => {
             </div>
             <div>
               <dt>路线</dt>
-              <dd class="num"><NumberTicker :value="4" :pad="2" /></dd>
+              <dd class="num"><NumberTicker :value="learningPaths.length" :pad="2" /></dd>
             </div>
             <div>
               <dt>后端</dt>

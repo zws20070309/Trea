@@ -12,7 +12,7 @@ const activeId = computed(() => hoverId.value ?? pinnedId.value)
 const activeIndex = computed(() => Math.max(0, categories.findIndex((item) => item.id === activeId.value)))
 const active = computed(() => categories[activeIndex.value] ?? categories[0]!)
 const representatives = computed(() =>
-  algorithms.filter((item) => item.category === active.value.id).slice(0, 4),
+  algorithms.filter((item) => item.category === active.value.id),
 )
 
 const previewEl = ref<HTMLElement | null>(null)
@@ -427,7 +427,7 @@ onBeforeUnmount(() => {
           </span>
         </div>
 
-        <p class="mt-7 text-[11px] tracking-[0.12em] text-ink-subtle uppercase">代表算法</p>
+        <p class="mt-7 text-[11px] tracking-[0.12em] text-ink-subtle uppercase">这一类算法</p>
         <div class="mt-2 flex flex-wrap gap-2">
           <RouterLink
             v-for="algorithm in representatives"
@@ -442,7 +442,7 @@ onBeforeUnmount(() => {
 
         <div class="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           <p class="num text-[11px] text-ink-subtle">
-            {{ countOf(active.id) }} 个算法 · 全部可播放 · 7 类任务
+            {{ countOf(active.id) }} 个算法 · 全部可播放 · {{ categories.length }} 类任务
           </p>
           <RouterLink
             :to="{ path: '/algorithms', query: { category: active.id } }"

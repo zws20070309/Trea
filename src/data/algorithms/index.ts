@@ -92,7 +92,7 @@ export const learningPaths: LearningPath[] = [
     id: 'optimize',
     title: '优化与智能搜索',
     audience: '要做排程、路径、资源分配',
-    description: '从精确的线性规划与动态规划，走到能处理组合爆炸的模拟退火、遗传、蚁群与粒子群。',
+    description: '从线性规划、整数规划与动态规划，走到能处理组合爆炸的模拟退火、遗传、蚁群与粒子群。',
     steps: [
       { id: 'lp', note: '先把线性约束的几何看明白' },
       { id: 'ip', note: '变量必须整数时，别对小数解直接取整' },
@@ -107,7 +107,7 @@ export const learningPaths: LearningPath[] = [
     id: 'evaluate-predict',
     title: '评价、预测与解释',
     audience: '要做方案评选或趋势外推',
-    description: '主观赋权与客观赋权各学一手，再用 TOPSIS 排序；预测侧覆盖灰色、指数平滑与神经网络。',
+    description: '主观赋权与客观赋权各学一手，再用 TOPSIS 排序；预测侧覆盖灰色、指数平滑、ARIMA、马尔可夫与神经网络。',
     steps: [
       { id: 'ahp', note: '判断矩阵与一致性比率' },
       { id: 'entropy', note: '让数据自己说话' },
@@ -123,7 +123,7 @@ export const learningPaths: LearningPath[] = [
     id: 'network-sim',
     title: '网络、随机与仿真',
     audience: '题目涉及路径、传播或不确定性',
-    description: '图论负责找路与连网，蒙特卡洛负责不确定性，SIR 负责传播动力学。',
+    description: '图论负责找路与连网，蒙特卡洛负责不确定性，排队论负责服务能力，SIR 与微分方程负责传播和平衡。',
     steps: [
       { id: 'dijkstra', note: '非负边权下的最短路' },
       { id: 'mst', note: '用最小的代价把所有点连起来' },

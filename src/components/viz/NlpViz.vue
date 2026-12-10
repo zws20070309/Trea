@@ -109,6 +109,10 @@ function draw(_alpha: number): void {
   ctx.fillText('y', left - 8, top - 8)
 
   const levels = [0.3, 0.8, 1.6, 2.8, 4.5, 7, 10.5]
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(left, top, width, height)
+  ctx.clip()
   levels.forEach((level, index) => {
     ctx.beginPath()
     for (let angle = 0; angle <= Math.PI * 2 + 0.05; angle += 0.05) {
@@ -123,6 +127,7 @@ function draw(_alpha: number): void {
     ctx.stroke()
     ctx.globalAlpha = 1
   })
+  ctx.restore()
 
   if (stepIndex.value === 0) {
     ctx.beginPath()
