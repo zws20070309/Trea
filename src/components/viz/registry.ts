@@ -29,6 +29,18 @@ export const vizRegistry: Record<string, Component> = {
   sir: defineAsyncComponent(() => import('./SirViz.vue')),
   interpolation: defineAsyncComponent(() => import('./InterpolationViz.vue')),
   pca: defineAsyncComponent(() => import('./PcaViz.vue')),
+  ip: defineAsyncComponent(() => import('./IpViz.vue')),
+  nlp: defineAsyncComponent(() => import('./NlpViz.vue')),
+  variational: defineAsyncComponent(() => import('./VariationalViz.vue')),
+  game: defineAsyncComponent(() => import('./GameViz.vue')),
+  queueing: defineAsyncComponent(() => import('./QueueingViz.vue')),
+  markov: defineAsyncComponent(() => import('./MarkovViz.vue')),
+  difference: defineAsyncComponent(() => import('./DifferenceViz.vue')),
+  anova: defineAsyncComponent(() => import('./AnovaViz.vue')),
+  discriminant: defineAsyncComponent(() => import('./DiscriminantViz.vue')),
+  factor: defineAsyncComponent(() => import('./FactorViz.vue')),
+  fuzzycluster: defineAsyncComponent(() => import('./FuzzyClusterViz.vue')),
+  ode: defineAsyncComponent(() => import('./OdeViz.vue')),
 }
 
 export function vizFor(id: string): Component | null {

@@ -4,6 +4,7 @@ import { RouterLink } from 'vue-router'
 import GalleryFolder from '@/components/about/GalleryFolder.vue'
 import InkRidges from '@/components/about/InkRidges.vue'
 import NumberTicker from '@/components/about/NumberTicker.vue'
+import { algorithms, categories } from '@/data/algorithms'
 
 const seed = ref(7)
 const sunColor = ref('')
@@ -16,7 +17,7 @@ const syncNarrow = () => {
 
 const shots = [
   { src: '/about/shots/01-ideation.png', caption: '01 · 立项：先查清比赛规则' },
-  { src: '/about/shots/02-rebuild.png', caption: '02 · 重构：25 个算法的图鉴' },
+  { src: '/about/shots/02-rebuild.png', caption: '02 · 重构：算法图鉴的第一版' },
   { src: '/about/shots/03-frontend-polish.png', caption: '03 · 打磨：夜间模式与动效' },
   { src: '/about/shots/04-formula-audit.png', caption: '04 · 审校：公式逐条修正' },
   { src: '/about/shots/05-about-wrapup.png', caption: '05 · 收尾：写下做这件事的理由' },
@@ -78,7 +79,7 @@ onBeforeUnmount(() => {
           白箱，<em>把算法的黑箱拆开。</em>
         </h1>
         <p class="about-lede">
-          一份面向数学建模学习者的算法图鉴：25 个常用算法，每一个都能播放、单步、调参数。
+          一份面向数学建模学习者的算法图鉴：{{ algorithms.length }} 个常用算法，每一个都能播放、单步、调参数。
           公式、伪代码和动画使用同一份算法状态，再告诉你它什么时候会骗你。
         </p>
         <button type="button" class="about-ridge-btn" @click="changeRidge">
@@ -202,9 +203,10 @@ onBeforeUnmount(() => {
           <section class="about-section">
             <h2><span class="about-h2-index num">02</span>里面有什么</h2>
             <p>
-              25 个算法，按任务分成 7 类：优化与搜索、评价与决策、预测与拟合、分类与聚类、
+              {{ algorithms.length }} 个算法，按任务分成 {{ categories.length }} 类：优化与搜索、评价与决策、预测与拟合、分类与聚类、
               图论与网络、仿真与随机、数据处理。每个算法都有可播放的 Canvas、参数面板、伪代码、
               适用与不适用、常见坑与复杂度说明——动画的每一帧都来自同一份算法状态，不是预录视频。
+              其中 12 个经典模型来自《25 种常见数学模型》教材的梳理，已按同一套白箱标准重做动画与说明。
             </p>
             <p>
               四条学习路径从「你手上有什么数据」出发，而不是从算法名字出发；对比实验室回答另一个问题：
@@ -247,11 +249,11 @@ onBeforeUnmount(() => {
           <dl class="about-stats">
             <div>
               <dt>算法</dt>
-              <dd class="num"><NumberTicker :value="25" /></dd>
+              <dd class="num"><NumberTicker :value="algorithms.length" /></dd>
             </div>
             <div>
               <dt>分类</dt>
-              <dd class="num"><NumberTicker :value="7" :pad="2" /></dd>
+              <dd class="num"><NumberTicker :value="categories.length" :pad="2" /></dd>
             </div>
             <div>
               <dt>路线</dt>
@@ -284,7 +286,7 @@ onBeforeUnmount(() => {
         </p>
         <h2 class="about-gallery-title">这六张截图，来自我和 AI 的对话。</h2>
         <p class="about-gallery-lede">
-          从立项查规则、重构 25 个算法，到公式审校、关于页收尾与安全加固，
+          从立项查规则、重构算法图鉴，到公式审校、关于页收尾与安全加固，
           下面六张都是创作过程中的真实对话截图——点一下文件夹把它们摊开，再点一下收回。
         </p>
         <GalleryFolder title="创作对话 · 组图 01" hint="点一下文件夹" :items="shots" />

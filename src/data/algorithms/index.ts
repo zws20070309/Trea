@@ -95,6 +95,7 @@ export const learningPaths: LearningPath[] = [
     description: '从精确的线性规划与动态规划，走到能处理组合爆炸的模拟退火、遗传、蚁群与粒子群。',
     steps: [
       { id: 'lp', note: '先把线性约束的几何看明白' },
+      { id: 'ip', note: '变量必须整数时，别对小数解直接取整' },
       { id: 'dp', note: '有最优子结构时，用表格换时间' },
       { id: 'sa', note: '允许暂时走坏路，跳出局部最优' },
       { id: 'ga', note: '用种群与交叉变异搜索组合空间' },
@@ -113,6 +114,7 @@ export const learningPaths: LearningPath[] = [
       { id: 'topsis', note: '离理想解越近越好' },
       { id: 'gm11', note: '小样本的指数趋势' },
       { id: 'holt', note: '水平与趋势的滚动更新' },
+      { id: 'markov', note: '状态之间按概率转移' },
       { id: 'bp', note: '非线性拟合与反向传播' },
     ],
   },
@@ -126,6 +128,7 @@ export const learningPaths: LearningPath[] = [
       { id: 'mst', note: '用最小的代价把所有点连起来' },
       { id: 'maxflow', note: '网络最多能承载多少流量' },
       { id: 'montecarlo', note: '用随机样本估计积分与风险' },
+      { id: 'queueing', note: '到达与服务都随机时，队列有多长' },
       { id: 'sir', note: '传播曲线的峰值从哪里来' },
     ],
   },

@@ -32,6 +32,18 @@ import { monteCarloPi } from '@/algorithms/montecarlo'
 import { simulateSir } from '@/algorithms/sir'
 import { lagrange, linearInterpolate, rungePoints } from '@/algorithms/interpolation'
 import { makePcaPoints, pca2d } from '@/algorithms/pca'
+import { sampleIpModel, solveIntegerLp } from '@/algorithms/ip'
+import { gradientDescentPath } from '@/algorithms/nlp'
+import { brachistochroneCurve, straightLineCurve, travelTime } from '@/algorithms/variational'
+import { analyzeMatrixGame, noSaddleGameMatrix, saddleGameMatrix } from '@/algorithms/game'
+import { mm1Metrics } from '@/algorithms/queueing'
+import { sampleTransition, simulateMarkov, stationaryDistribution } from '@/algorithms/markov'
+import { logisticFixedPoints, logisticStability } from '@/algorithms/difference'
+import { makeAnovaGroups, oneWayAnova } from '@/algorithms/anova'
+import { fisherDiscriminant, makeTwoClassData } from '@/algorithms/discriminant'
+import { factorAnalysis, makeFactorCorrelation } from '@/algorithms/factor'
+import { fuzzyClusterPoints, lambdaClusters, similarityMatrix, transitiveClosure } from '@/algorithms/fuzzycluster'
+import { logisticEquilibria } from '@/algorithms/ode'
 import { algorithms, categories } from '@/data/algorithms'
 import { vizRegistry } from '@/components/viz/registry'
 import katex from 'katex'
@@ -382,10 +394,109 @@ describe('图论与仿真', () => {
   })
 })
 
+describe('教材拓展模型', () => {
+  it('整数规划：松弛解是分数，整数最优不会简单取整', () => {
+    const result = solveIntegerLp(sampleIpModel)
+    expect(result.lp.best?.x).toBeCloseTo(7 / 3, 6)
+    expect(result.lp.best?.y).toBeCloseTo(7 / 3, 6)
+    expect(result.lp.bestValue).toBeCloseTo(35 / 3, 6)
+    expect(result.best).toEqual({ x: 3, y: 1, value: 11 })
+  })
+
+  it('非线性规划：梯度下降收敛到二次目标的最优点', () => {
+    const path = gradientDescentPath({ x: -2.4, y: 2.6 }, 0.18, 42)
+    const last = path[path.length - 1]!
+    expect(last.x).toBeCloseTo(2, 4)
+    expect(last.y).toBeCloseTo(1, 4)
+    expect(last.value).toBeLessThan(1e-4)
+  })
+
+  it('变分法：不同终点深度下摆线都比直线更快', () => {
+    for (const endY of [0.7, 1.2, 1.6, 2]) {
+      const cycloid = brachistochroneCurve(endY, 1, 96)
+      const straight = straightLineCurve(endY, 1, 32)
+      expect(travelTime(cycloid), `endY=${endY}`).toBeLessThan(travelTime(straight))
+    }
+  })
+
+  it('对策论：有鞍点时最大最小等于最小最大，猜硬币没有纯策略鞍点', () => {
+    const saddle = analyzeMatrixGame(saddleGameMatrix)
+    expect(saddle.maximin).toBe(3)
+    expect(saddle.minimax).toBe(3)
+    expect(saddle.saddle).toEqual({ row: 2, column: 1 })
+    const coin = analyzeMatrixGame(noSaddleGameMatrix)
+    expect(coin.maximin).toBe(-1)
+    expect(coin.minimax).toBe(1)
+    expect(coin.saddle).toBeNull()
+  })
+
+  it('排队论：M/M/1 稳态指标符合公式', () => {
+    const metrics = mm1Metrics(0.5, 1)
+    expect(metrics.rho).toBeCloseTo(0.5, 9)
+    expect(metrics.L).toBeCloseTo(1, 9)
+    expect(metrics.Lq).toBeCloseTo(0.5, 9)
+    expect(metrics.W).toBeCloseTo(2, 9)
+    expect(metrics.Wq).toBeCloseTo(1, 9)
+  })
+
+  it('马尔可夫：转移保持概率和，平稳分布归一', () => {
+    const trace = simulateMarkov(sampleTransition, [1, 0, 0], 6)
+    for (const distribution of trace) {
+      expect(distribution.reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 9)
+    }
+    const stationary = stationaryDistribution(sampleTransition)
+    expect(stationary.reduce((sum, value) => sum + value, 0)).toBeCloseTo(1, 9)
+    expect(stationary.every((value) => value > 0)).toBe(true)
+  })
+
+  it('差分方程：Logistic 平衡点与稳定性判断正确', () => {
+    expect(logisticFixedPoints(2.5)).toEqual([0, 0.6])
+    const stability = logisticStability(2.5)
+    expect(stability[0]?.stable).toBe(false)
+    expect(stability[1]?.stable).toBe(true)
+  })
+
+  it('方差分析：总平方和等于组间加组内', () => {
+    const result = oneWayAnova(makeAnovaGroups(1))
+    expect(result.ssa + result.sse).toBeCloseTo(result.sst, 6)
+    expect(result.f).toBeGreaterThan(1)
+  })
+
+  it('判别分析：可分数据上的 Fisher 判别准确率足够高', () => {
+    const points = makeTwoClassData(0.8)
+    const result = fisherDiscriminant(points)
+    expect(result.accuracy).toBeGreaterThan(0.75)
+    expect(Math.hypot(result.direction.x, result.direction.y)).toBeCloseTo(1, 6)
+  })
+
+  it('因子分析：特征值降序且前两因子有解释力', () => {
+    const result = factorAnalysis(makeFactorCorrelation(0.8))
+    expect(result.eigenvalues[0]).toBeGreaterThan(result.eigenvalues[1]!)
+    expect(result.cumulative[1]).toBeGreaterThan(0.6)
+  })
+
+  it('模糊聚类：传递闭包对称，λ 阈值控制分类粒度', () => {
+    const { closure } = transitiveClosure(similarityMatrix(fuzzyClusterPoints))
+    for (let i = 0; i < closure.length; i++) {
+      for (let j = 0; j < closure.length; j++) {
+        expect(closure[i]![j]).toBeCloseTo(closure[j]![i]!, 9)
+      }
+    }
+    expect(new Set(lambdaClusters(closure, 0.99)).size).toBe(fuzzyClusterPoints.length)
+    expect(new Set(lambdaClusters(closure, 0.01)).size).toBe(1)
+  })
+
+  it('微分方程：Logistic 的 K 稳定、0 不稳定', () => {
+    const equilibria = logisticEquilibria(0.9, 100)
+    expect(equilibria[0]?.stable).toBe(false)
+    expect(equilibria[1]?.stable).toBe(true)
+  })
+})
+
 describe('算法图鉴完整性', () => {
-  it('25 个算法全部有分类、有可视化、无重复 id', () => {
-    expect(algorithms).toHaveLength(25)
-    expect(new Set(algorithms.map((algorithm) => algorithm.id)).size).toBe(25)
+  it('全部算法有分类、有可视化、无重复 id', () => {
+    expect(algorithms).toHaveLength(37)
+    expect(new Set(algorithms.map((algorithm) => algorithm.id)).size).toBe(37)
     const categoryIds = new Set(categories.map((category) => category.id))
     for (const algorithm of algorithms) {
       expect(categoryIds.has(algorithm.category)).toBe(true)
@@ -405,7 +516,7 @@ describe('算法图鉴完整性', () => {
     }
   })
 
-  it('25 个核心式子都能被 KaTeX 解析', () => {
+  it('全部核心式子都能被 KaTeX 解析', () => {
     for (const algorithm of algorithms) {
       expect(() =>
         katex.renderToString(algorithm.formula, {
