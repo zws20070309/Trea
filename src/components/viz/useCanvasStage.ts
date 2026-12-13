@@ -1,10 +1,72 @@
-import { onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { getCurrentInstance, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
 import { invalidatePalette } from './palette'
 
 export interface StageSize {
   width: number
   height: number
   dpr: number
+}
+
+/* ---------- 画布可见性：离屏或页面隐藏时，让播放循环先停下来 ---------- */
+
+interface StageVisibility {
+  inView: boolean
+  listeners: Set<(visible: boolean) => void>
+}
+
+/** 没有组件实例时（例如脚本里直接调用组合函数）共用的兜底 key */
+const FALLBACK_STAGE = -1
+const stages = new Map<number, StageVisibility>()
+let pageHidden = typeof document !== 'undefined' && document.hidden
+
+function stageEntry(key: number): StageVisibility {
+  let entry = stages.get(key)
+  if (!entry) {
+    entry = { inView: true, listeners: new Set() }
+    stages.set(key, entry)
+  }
+  return entry
+}
+
+function notifyStage(key: number): void {
+  const entry = stages.get(key)
+  if (!entry) return
+  const visible = entry.inView && !pageHidden
+  for (const listener of [...entry.listeners]) listener(visible)
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    pageHidden = document.hidden
+    for (const key of [...stages.keys()]) notifyStage(key)
+  })
+}
+
+/**
+ * 以“组件实例 + canvas 是否在视口 + 页面是否隐藏”判断画布是否可见。
+ * useSimLoop 订阅同一份状态，从而在离屏时停掉 rAF，回到视口再恢复原播放状态。
+ */
+export const stageVisibility = {
+  key(): number {
+    return getCurrentInstance()?.uid ?? FALLBACK_STAGE
+  },
+  isVisible(key: number): boolean {
+    return (stages.get(key)?.inView ?? true) && !pageHidden
+  },
+  setInView(key: number, inView: boolean): void {
+    const entry = stageEntry(key)
+    if (entry.inView === inView) return
+    entry.inView = inView
+    notifyStage(key)
+  },
+  subscribe(key: number, listener: (visible: boolean) => void): () => void {
+    const entry = stageEntry(key)
+    entry.listeners.add(listener)
+    return () => {
+      entry.listeners.delete(listener)
+      if (entry.listeners.size === 0) stages.delete(key)
+    }
+  },
 }
 
 /**
@@ -18,10 +80,25 @@ export function useCanvasStage(draw: (alpha: number) => void): {
   redraw: () => void
 } {
   const canvas = ref<HTMLCanvasElement | null>(null)
+  const visibilityKey = stageVisibility.key()
   let ctx: CanvasRenderingContext2D | null = null
   let observer: ResizeObserver | null = null
+  let intersection: IntersectionObserver | null = null
   let stage: StageSize = { width: 0, height: 0, dpr: 1 }
   let pending = 0
+
+  /** 观察 canvas 是否进入视口；离屏时通知播放循环暂停 */
+  function observeVisibility(element: HTMLCanvasElement): void {
+    if (typeof IntersectionObserver !== 'function') return
+    if (!intersection) {
+      intersection = new IntersectionObserver((entries) => {
+        const entry = entries[entries.length - 1]
+        if (entry) stageVisibility.setInView(visibilityKey, entry.isIntersecting)
+      })
+    }
+    intersection.disconnect()
+    intersection.observe(element)
+  }
 
   function redraw(): void {
     if (pending) return
@@ -75,12 +152,15 @@ export function useCanvasStage(draw: (alpha: number) => void): {
     if (!element) return
     observer = new ResizeObserver(resize)
     observer.observe(element)
+    observeVisibility(element)
     window.addEventListener('whitebox:theme', onTheme)
     resize()
   })
 
   onBeforeUnmount(() => {
     observer?.disconnect()
+    intersection?.disconnect()
+    intersection = null
     window.removeEventListener('whitebox:theme', onTheme)
     if (pending) cancelAnimationFrame(pending)
   })
@@ -96,6 +176,7 @@ export function useCanvasStage(draw: (alpha: number) => void): {
       observer.disconnect()
       observer.observe(next)
     }
+    if (intersection) observeVisibility(next)
     resize()
   }
 

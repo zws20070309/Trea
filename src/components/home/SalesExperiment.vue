@@ -567,7 +567,19 @@ const guessOptions: { value: Guess; label: string }[] = [
             >
               重新试一次
             </button>
+            <RouterLink
+              v-if="stage === 'incremented'"
+              :to="{ path: '/latex', query: { from: 'experiment' } }"
+              class="inline-flex min-h-12 w-full items-center justify-center gap-1 rounded border border-proof bg-paper px-5 text-[15px] font-medium text-proof transition-colors duration-150 hover:bg-proof-soft sm:w-auto"
+            >
+              带着证据去排版
+              <span aria-hidden="true">→</span>
+            </RouterLink>
           </div>
+
+          <p v-if="stage === 'incremented'" class="mt-2 text-[11px] leading-relaxed text-ink-subtle">
+            第 04 章会接着用这张表：七行 RMSE、两情景对照与第 52 月读数；本机没有运行记录时，用内置主实验并在页面上标明来源。
+          </p>
 
           <div class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <p class="text-[11px] leading-relaxed text-ink-subtle">

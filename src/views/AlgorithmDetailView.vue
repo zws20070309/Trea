@@ -18,6 +18,7 @@ import {
   type PathStopProgress,
 } from '@/data/algorithms'
 import { questionOf } from '@/data/algorithms/questions'
+import { verificationOf } from '@/data/algorithms/verification'
 
 const route = useRoute()
 const algorithm = computed(() => algorithmMap[String(route.params.id)] ?? null)
@@ -27,6 +28,20 @@ const related = computed(() => (algorithm.value ? relatedAlgorithms(algorithm.va
 const viz = computed(() => (algorithm.value ? vizFor(algorithm.value.id) : null))
 const question = computed(() => (algorithm.value ? questionOf(algorithm.value.id) : null))
 const questionText = computed(() => question.value?.question ?? algorithm.value?.tagline ?? '')
+
+/* ---------- 验证材料：正常、边界、解释各一条，没有材料就不显示区块 ---------- */
+
+const verification = computed(() => (algorithm.value ? verificationOf(algorithm.value.id) : null))
+
+const verificationItems = computed(() => {
+  const material = verification.value
+  if (!material) return []
+  return [
+    { key: 'normal', label: '正常', text: material.normal, chip: 'bg-paper-3 text-win' },
+    { key: 'boundary', label: '边界', text: material.boundary, chip: 'bg-danger-soft text-danger' },
+    { key: 'explanation', label: '解释', text: material.explanation, chip: 'bg-brand-soft text-brand' },
+  ]
+})
 
 /* ---------- 讲解步骤播放器：先讲清动作，再交给动画 ---------- */
 
@@ -703,6 +718,29 @@ function splitWhen(item: string): { lead: string; rest: string } {
               {{ item }}
             </li>
           </ul>
+        </section>
+
+        <section v-if="verification" v-reveal class="mt-8 scroll-mt-24">
+          <details class="rounded border border-line bg-paper">
+            <summary
+              class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden"
+            >
+              <span class="text-sm font-medium text-ink">验证材料</span>
+              <span class="num text-[11px] text-ink-subtle">3 项 · 点开核对</span>
+            </summary>
+            <ul class="divide-y divide-line border-t border-line px-4">
+              <li
+                v-for="item in verificationItems"
+                :key="item.key"
+                class="flex flex-col gap-1.5 py-3 sm:flex-row sm:items-start sm:gap-3"
+              >
+                <span class="shrink-0 self-start rounded px-1.5 py-0.5 text-[10px]" :class="item.chip">
+                  {{ item.label }}
+                </span>
+                <p class="min-w-0 text-[13px] leading-relaxed break-words text-ink-muted">{{ item.text }}</p>
+              </li>
+            </ul>
+          </details>
         </section>
 
         <section id="complexity" v-reveal class="mt-12 scroll-mt-24">

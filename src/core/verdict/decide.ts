@@ -66,6 +66,45 @@ export interface ModelRank {
   rank: number
 }
 
+/** 共同成功子集上的单个候选指标：只描述，不排名 */
+export interface CommonSubsetMetric {
+  familyId: string
+  familyLabel: string
+  /** 共同键上的主指标（回归：共同折均值；时序：共同点损失先聚合成 RMSE/MAE） */
+  loss: number
+  /** 实际参与计算的共同评测单元数 */
+  matched: number
+}
+
+/**
+ * 共同成功子集：只保留所有候选都成功完成的评测单元（同一折 / 同一目标时点）。
+ * 覆盖不足时用于探索性观察，默认不生成，也不参与胜负与可信集合。
+ */
+export interface CommonSubset {
+  available: boolean
+  /** 不可用原因；可用时为空字符串 */
+  reason: string
+  /** 共同成功的评测单元键，保持第一个候选的顺序 */
+  keys: string[]
+  /** 共同键数 */
+  count: number
+  /** 参与共同子集的候选数 */
+  modelCount: number
+  /** 计划评测单元数，用于说明缺失了多少 */
+  plannedUnits: number
+  /** 按候选原有顺序给出，不排序、不排名 */
+  metrics: CommonSubsetMetric[]
+  /** 缺失提示 */
+  missingNote: string
+  /** 固定警告：仅供探索，不能据此下正式胜负 */
+  warning: string
+}
+
+export interface DecideOptions {
+  /** 附带「共同成功子集」探索性指标；默认不生成 */
+  commonSubset?: boolean
+}
+
 export interface Verdict {
   state: VerdictState
   label: string
@@ -96,7 +135,12 @@ export interface Verdict {
   secondLoss: number
   consistency: number
   nextSteps: string[]
+  /** 覆盖不足时的探索性共同子集；默认不生成 */
+  commonSubset?: CommonSubset
 }
+
+const COMMON_SUBSET_WARNING =
+  '仅供探索：共同子集只保留所有候选都成功完成的评测单元，困难样本可能集中缺失，分数会偏乐观，不能据此下正式胜负，也不改变「暂不判定」结论与可信集合。'
 
 const RELATIVE_TOLERANCE = 1e-12
 
@@ -192,7 +236,104 @@ function keysFor(
   return { keys: undefined, values }
 }
 
-export function decide(result: RunResult, alpha = ALPHA, delta = DELTA): Verdict {
+/** 时序的 lossSeries 存的是逐点损失（平方/绝对），RMSE 需要先平均再开根号 */
+function aggregateCommonLoss(
+  values: number[],
+  mode: RunResult['mode'],
+  mainMetric: RunResult['mainMetric'],
+): number {
+  if (values.length === 0) return Number.NaN
+  const mean = values.reduce((sum, value) => sum + value, 0) / values.length
+  if (mode === 'forecast' && mainMetric === 'rmse') return Math.sqrt(mean)
+  return mean
+}
+
+/**
+ * 只在所有候选都成功完成的评测单元（同一折 / 同一目标时点）上算描述性指标。
+ * 任何候选缺键或键对不齐都直接判不可用，不按索引硬凑。
+ */
+function commonSubsetOf(result: RunResult, plannedUnits: number): CommonSubset {
+  const unavailable = (reason: string): CommonSubset => ({
+    available: false,
+    reason,
+    keys: [],
+    count: 0,
+    modelCount: result.models.length,
+    plannedUnits,
+    metrics: [],
+    missingNote: '',
+    warning: COMMON_SUBSET_WARNING,
+  })
+
+  if (result.models.length < 2) {
+    return unavailable('候选不足 2 个，共同成功子集需要至少 2 个候选才有比较意义。')
+  }
+
+  const series = result.models.map((model) => ({
+    model,
+    ...keysFor(result, model),
+  }))
+
+  const withoutKeys = series.filter((entry) => !entry.keys)
+  if (withoutKeys.length > 0) {
+    const labels = withoutKeys.map((entry) => entry.model.familyLabel).join('、')
+    return unavailable(
+      `运行记录缺少「${labels}」的评测单元编号（lossKeys），无法核对哪些折与其他候选对齐；重跑一次生成新记录后再看。`,
+    )
+  }
+
+  const lookup = series.map((entry) => {
+    const map = new Map<string, number>()
+    entry.keys!.forEach((key, index) => map.set(key, entry.values[index]!))
+    return map
+  })
+
+  const keys = (series[0]!.keys ?? []).filter((key) =>
+    lookup.every((map) => {
+      const value = map.get(key)
+      return value !== undefined && Number.isFinite(value)
+    }),
+  )
+
+  if (keys.length === 0) {
+    return unavailable('没有任何评测单元被全部候选共同完成，共同子集为空；请先补齐失败折后重跑。')
+  }
+
+  const metrics: CommonSubsetMetric[] = series.map((entry, index) => {
+    const values = keys.map((key) => lookup[index]!.get(key)!)
+    return {
+      familyId: entry.model.familyId,
+      familyLabel: entry.model.familyLabel,
+      loss: aggregateCommonLoss(values, result.mode, result.mainMetric),
+      matched: values.length,
+    }
+  })
+
+  const missing = Math.max(0, plannedUnits - keys.length)
+  const missingNote =
+    missing > 0
+      ? `计划 ${plannedUnits} 个评测单元，共同完成 ${keys.length} 个；其余 ${missing} 个至少有一个候选缺失（失败或未完成）。如果失败集中在困难样本，共同子集的分数会偏乐观。`
+      : `全部 ${plannedUnits} 个评测单元都被所有候选完成；共同子集与全量口径一致，但这里仍只是描述性指标。`
+
+  return {
+    available: true,
+    reason: '',
+    keys,
+    count: keys.length,
+    modelCount: result.models.length,
+    plannedUnits,
+    metrics,
+    missingNote,
+    warning: COMMON_SUBSET_WARNING,
+  }
+}
+
+export function decide(
+  result: RunResult,
+  alpha = ALPHA,
+  delta = DELTA,
+  options: DecideOptions = {},
+): Verdict {
   const ranks = rankModels(result.models)
   const byId = new Map(result.models.map((model) => [model.familyId, model]))
   const usable = ranks
@@ -463,7 +604,7 @@ export function decide(result: RunResult, alpha = ALPHA, delta = DELTA): Verdict
     )
   }
 
-  return {
+  const verdict: Verdict = {
     state,
     label,
     headline,
@@ -489,6 +630,11 @@ export function decide(result: RunResult, alpha = ALPHA, delta = DELTA): Verdict
     consistency,
     nextSteps,
   }
+
+  // 只在显式开启时附带，且不回流到 state / credibleIds 等任何判定字段
+  if (options.commonSubset) verdict.commonSubset = commonSubsetOf(result, plannedUnits)
+
+  return verdict
 }
 
 export interface CombinationReference {

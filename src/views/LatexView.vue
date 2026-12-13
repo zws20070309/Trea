@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { storeToRefs } from 'pinia'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import FormulaBlock from '@/components/math/FormulaBlock.vue'
 import MathText from '@/components/math/MathText.vue'
 import MathFlowField from '@/components/latex/MathFlowField.vue'
@@ -42,6 +42,10 @@ type SyllabusChapter = (typeof chapters)[number]
 const run = useRunStore()
 const { record, result, stale } = storeToRefs(run)
 
+const route = useRoute()
+/** 首页实验完成态带过来的入口：#/latex?from=experiment，落地后落到第 04 章结果表 */
+const fromExperiment = computed(() => route.query.from === 'experiment')
+
 const report = computed<ReportTableData>(() => {
   const rec = record.value
   const res = result.value
@@ -71,6 +75,7 @@ const sheet = computed<EvidenceSheetData>(() => {
 const sheetOpen = ref(false)
 const resultHighlight = ref(false)
 let highlightTimer = 0
+let entryTimer = 0
 
 function presetsFor(chapter: SyllabusChapter): Preset[] {
   if (chapter.id !== 'tables') return chapter.presets
@@ -210,6 +215,11 @@ onMounted(() => {
     const el = document.getElementById(chapter.id)
     if (el) observer.observe(el)
   }
+
+  // 从首页实验完成态进来：等路由的滚动复位和首帧布局结束，再滚到第 04 章并聚焦结果表
+  if (fromExperiment.value) {
+    entryTimer = window.setTimeout(bringToChapter, 160)
+  }
 })
 
 onBeforeUnmount(() => {
@@ -217,6 +227,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', onResize)
   cancelAnimationFrame(frame)
   window.clearTimeout(highlightTimer)
+  window.clearTimeout(entryTimer)
   observer?.disconnect()
 })
 </script>
@@ -339,6 +350,17 @@ onBeforeUnmount(() => {
               {{ chapter.index }} / {{ String(chapters.length).padStart(2, '0') }}
             </span>
           </header>
+
+          <!-- 从首页实验完成态进入：先说明这张表来自哪里，内置示例不冒充用户数据 -->
+          <p v-if="chapter.id === 'tables' && fromExperiment" class="entry-note">
+            <span class="entry-note-tag">来自首页实验</span>
+            <span v-if="report.source === 'run'">
+              已带到第 04 章：下面是本机最近一次完成记录，运行 ID <code>{{ report.runId }}</code>。
+            </span>
+            <span v-else>
+              已带到第 04 章：本机还没有运行记录，下面这张表是首页主实验的内置固定种子结果（sales-60 · 种子 20260303），不是你的数据。
+            </span>
+          </p>
 
           <!-- 第 04 章先把本次结果表摆在正文前面：结果、源码与核对区一眼可见 -->
           <LatexEvidencePanel
@@ -775,6 +797,38 @@ onBeforeUnmount(() => {
 }
 
 /* ---------- 第 04 章：结果表下的记录页入口 ---------- */
+
+/* 来自首页实验的落地提示：先说清数据来源，内置示例不冒充用户数据 */
+.entry-note {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin: 26px 0 0;
+  padding: 10px 14px;
+  border-left: 2px solid var(--color-proof);
+  background: var(--color-proof-soft);
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--color-ink-muted);
+}
+
+.entry-note-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--color-proof);
+  white-space: nowrap;
+}
+
+.entry-note code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-ink-muted);
+  overflow-wrap: anywhere;
+}
 
 .sheet-bar {
   position: relative;

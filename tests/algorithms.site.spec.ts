@@ -46,6 +46,7 @@ import { factorAnalysis, makeFactorCorrelation } from '@/algorithms/factor'
 import { fuzzyClusterPoints, lambdaClusters, similarityMatrix, transitiveClosure } from '@/algorithms/fuzzycluster'
 import { logisticEquilibria } from '@/algorithms/ode'
 import { algorithmMap, algorithms, categories, learningPaths } from '@/data/algorithms'
+import { verificationMaterials, verificationOf } from '@/data/algorithms/verification'
 import { datasetById } from '@/data/benchmarks'
 import { vizRegistry } from '@/components/viz/registry'
 import katex from 'katex'
@@ -615,5 +616,32 @@ describe('一致性比率与长期行为的数值口径', () => {
     expect(detectPeriod(3.5).period).toBe(4)
     // 4 周期窗口内取邻近参数也应是 4 周期
     expect(detectPeriod(3.5, 0.2, { steps: 4096 }).period).toBe(4)
+  })
+})
+
+describe('验证材料完整性', () => {
+  const PLACEHOLDER = /TODO|TBD|FIXME|占位|待补|待填|XXX|lorem/i
+  const keys = ['normal', 'boundary', 'explanation'] as const
+
+  it('38 个算法每个都有正常、边界、解释三项材料', () => {
+    expect(Object.keys(verificationMaterials)).toHaveLength(algorithms.length)
+    for (const algorithm of algorithms) {
+      const material = verificationMaterials[algorithm.id]
+      expect(material, `${algorithm.id} 缺少验证材料`).toBeTruthy()
+      expect(Object.keys(material!).sort()).toEqual(['boundary', 'explanation', 'normal'])
+      for (const key of keys) {
+        const text = material![key]
+        expect(text.trim().length, `${algorithm.id}.${key} 为空`).toBeGreaterThanOrEqual(8)
+        expect(text, `${algorithm.id}.${key} 含占位词`).not.toMatch(PLACEHOLDER)
+      }
+    }
+  })
+
+  it('正常轨迹都带可核对的数值，缺材料时查询回退为 null', () => {
+    for (const algorithm of algorithms) {
+      expect(verificationMaterials[algorithm.id]!.normal, `${algorithm.id} 缺少可核对数值`).toMatch(/\d/)
+    }
+    expect(verificationOf('not-an-algorithm')).toBeNull()
+    expect(verificationOf('ahp')).toBe(verificationMaterials.ahp)
   })
 })

@@ -111,6 +111,79 @@ describe('三态判定', () => {
   })
 })
 
+describe('共同成功子集（探索性）', () => {
+  /** 覆盖不足：b 只完成前 8 个评测单元，a 完成 10 个 */
+  function partialResult(): RunResult {
+    const result = makeResult({ a: BASE, b: BASE.slice(0, 8) })
+    const keys = (length: number) =>
+      Array.from({ length }, (_, index) => `r${Math.floor(index / 5)}f${index % 5}`)
+    result.lossKeys = { a: keys(BASE.length), b: keys(8) }
+    const b = result.models.find((model) => model.familyId === 'b')!
+    b.plannedFolds = 10
+    b.completedFolds = 8
+    b.failedFolds = 2
+    b.failures = [
+      { key: 'r1f3', repeat: 1, fold: 3, testDigest: 'n=20', code: 'fit_error', reason: '拟合失败' },
+      { key: 'r1f4', repeat: 1, fold: 4, testDigest: 'n=20', code: 'fit_error', reason: '拟合失败' },
+    ]
+    return result
+  }
+
+  it('覆盖不足时默认不生成，开启后共同键数与描述性指标正确', () => {
+    const result = partialResult()
+    const base = decide(result)
+    expect(base.status).toBe('coverage')
+    expect(base.descriptiveOnly).toBe(true)
+    expect(base.commonSubset).toBeUndefined()
+
+    const exploratory = decide(result, 0.05, 0.05, { commonSubset: true })
+    const subset = exploratory.commonSubset!
+    expect(subset.available).toBe(true)
+    expect(subset.count).toBe(8)
+    expect(subset.keys).toHaveLength(8)
+    expect(subset.modelCount).toBe(2)
+    expect(subset.plannedUnits).toBe(10)
+    expect(subset.metrics.map((item) => item.familyId)).toEqual(['a', 'b'])
+    for (const metric of subset.metrics) expect(metric.matched).toBe(8)
+
+    // 共同子集里 a 只用到前 8 折，不能拿全量 10 折的分数冒充
+    const expectedA = BASE.slice(0, 8).reduce((sum, value) => sum + value, 0) / 8
+    expect(subset.metrics[0]!.loss).toBeCloseTo(expectedA, 10)
+    expect(subset.missingNote).toContain('共同完成 8 个')
+    expect(subset.missingNote).toContain('其余 2 个')
+    expect(subset.warning).toContain('仅供探索')
+
+    // 不改变默认的「暂不判定」结论与可信集合
+    expect(exploratory.state).toBe(base.state)
+    expect(exploratory.label).toBe(base.label)
+    expect(exploratory.headline).toBe(base.headline)
+    expect(exploratory.credibleIds).toEqual(base.credibleIds)
+    expect(exploratory.excludedIds).toEqual(base.excludedIds)
+  })
+
+  it('候选不足 2 个、共同键为 0 或缺少单元编号时只给不可用原因', () => {
+    const single = decide(makeResult({ a: BASE }), 0.05, 0.05, { commonSubset: true })
+    expect(single.commonSubset?.available).toBe(false)
+    expect(single.commonSubset?.reason).toContain('2 个候选')
+    expect(single.commonSubset?.metrics).toEqual([])
+
+    const disjoint = makeResult({ a: BASE, b: BASE })
+    disjoint.lossKeys = {
+      a: Array.from({ length: 10 }, (_, index) => `t${index}`),
+      b: Array.from({ length: 10 }, (_, index) => `t${index + 100}`),
+    }
+    const empty = decide(disjoint, 0.05, 0.05, { commonSubset: true })
+    expect(empty.commonSubset?.available).toBe(false)
+    expect(empty.commonSubset?.count).toBe(0)
+    expect(empty.commonSubset?.reason).toContain('共同完成')
+    expect(empty.commonSubset?.metrics).toEqual([])
+
+    const noKeys = decide(makeResult({ a: BASE, b: BASE }), 0.05, 0.05, { commonSubset: true })
+    expect(noKeys.commonSubset?.available).toBe(false)
+    expect(noKeys.commonSubset?.reason).toContain('lossKeys')
+  })
+})
+
 describe('等权组合参考行', () => {
   it('基于每样本平均预测给出参考分数', () => {
     const result = makeResult({ a: BASE, b: BASE.map((value) => value * 2) })

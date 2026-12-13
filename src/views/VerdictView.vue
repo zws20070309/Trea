@@ -4,6 +4,7 @@ import StageHeader from '@/components/layout/StageHeader.vue'
 import StageEmpty from '@/components/layout/StageEmpty.vue'
 import DivergenceMap from '@/components/charts/DivergenceMap.vue'
 import { prepareData } from '@/core/prepare'
+import { decide } from '@/core/verdict/decide'
 import { RULES } from '@/core/verdict/thresholds'
 import type { Severity } from '@/core/verdict/reasons'
 import { useDataStore } from '@/stores/data'
@@ -224,6 +225,24 @@ const blockedNotice = computed(
     run.verdict?.status !== 'coverage' &&
     !expiredNotice.value,
 )
+
+/**
+ * 覆盖不足时的探索性共同子集：默认关闭、不计算；
+ * 开启后只在所有候选都完成的折 / 同一测试行上算描述性指标，不回流到判定与可信集合。
+ */
+const commonSubsetOpen = ref(false)
+const commonSubset = computed(() => {
+  if (!commonSubsetOpen.value) return null
+  const verdict = run.verdict
+  const result = run.result
+  if (!verdict || !result) return null
+  return decide(result, verdict.alpha, verdict.delta, { commonSubset: true }).commonSubset ?? null
+})
+
+function onCommonSubsetToggle(event: Event): void {
+  const target = event.target
+  if (target instanceof HTMLDetailsElement) commonSubsetOpen.value = target.open
+}
 
 /* ------------------------------ 紧凑排行榜 ------------------------------ */
 
@@ -487,6 +506,69 @@ async function runSensitivity(): Promise<void> {
           <RouterLink to="/lab/models" class="text-xs underline">回到模型页重跑</RouterLink>
         </div>
       </div>
+
+      <details
+        v-if="coverageNotice"
+        class="mt-3 rounded border border-line bg-paper-2 px-4 py-3"
+        @toggle="onCommonSubsetToggle"
+      >
+        <summary class="cursor-pointer text-sm text-ink-muted">
+          查看共同成功子集（探索性）
+          <span class="ml-1.5 text-xs text-ink-subtle">
+            默认关闭；开启后只在所有候选都成功完成的共同折 / 同一测试行上算描述性指标
+          </span>
+        </summary>
+
+        <div v-if="commonSubset" class="mt-3">
+          <p class="rounded border border-equiv/40 bg-equiv-soft px-3 py-2 text-xs leading-relaxed text-equiv">
+            {{ commonSubset.warning }}
+          </p>
+
+          <template v-if="commonSubset.available">
+            <p class="num mt-3 text-xs text-ink-subtle">
+              共同键数 {{ commonSubset.count }} / 计划 {{ commonSubset.plannedUnits }} 个评测单元 ·
+              参与候选 {{ commonSubset.modelCount }} 个
+            </p>
+            <p class="mt-1 text-xs leading-relaxed text-ink-muted">{{ commonSubset.missingNote }}</p>
+            <div
+              class="mt-3 overflow-x-auto rounded border border-line"
+              tabindex="0"
+              role="region"
+              aria-label="共同成功子集描述性指标（可横向滚动）"
+            >
+              <table class="w-full border-collapse text-sm">
+                <caption class="sr-only">
+                  共同成功子集上的描述性指标，按候选原有顺序排列，不构成排名
+                </caption>
+                <thead class="bg-paper-3">
+                  <tr>
+                    <th scope="col" class="px-3 py-2 text-left font-medium">模型</th>
+                    <th scope="col" class="px-3 py-2 text-right font-medium">主指标（共同子集）</th>
+                    <th scope="col" class="px-3 py-2 text-right font-medium">共同单元</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="item in commonSubset.metrics" :key="item.familyId" class="border-t border-line">
+                    <th scope="row" class="px-3 py-2 text-left font-normal">{{ item.familyLabel }}</th>
+                    <td class="num px-3 py-2 text-right">{{ format(item.loss) }}</td>
+                    <td class="num px-3 py-2 text-right">{{ item.matched }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="mt-2 text-xs leading-relaxed text-ink-subtle">
+              这里不排序、不给名次：共同子集换掉了一批评测单元，任何排名都不具备与全量口径相同的含义；上面的「暂不判定」与可信集合保持不变。
+            </p>
+          </template>
+
+          <p v-else class="mt-3 text-xs leading-relaxed text-equiv">
+            共同子集不可用：{{ commonSubset.reason }}
+          </p>
+        </div>
+        <p v-else class="mt-2 text-xs text-ink-subtle">
+          开启后才会计算；默认不生成，也不改变上面的结论。
+        </p>
+      </details>
 
       <div
         v-if="blockedNotice"
