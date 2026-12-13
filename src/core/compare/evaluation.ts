@@ -155,10 +155,34 @@ export function runEvaluation(
   ]
   if (entropy.degenerate) notes.push('熵权退化为等权：各指标差异系数之和为 0。')
 
+  /**
+   * 评价方法之间没有自然顺序：横坐标只是本次所选方法的序号，
+   * 每条曲线是一个方案在这些方法下的名次（1 = 首选），名次越小越好。
+   */
+  const methodXs = methods.map((_, index) => index + 1)
+  const ranksByMethod = methods.map((method) => rankOf(method.ranking))
+  const series = alternatives
+    .map((name, index) => ({ name, index }))
+    .filter((item) => ranksByMethod.every((ranks) => Number.isFinite(ranks[item.index])))
+    .map((item) => ({
+      name: item.name,
+      colorVar: ROW_COLORS[item.index % ROW_COLORS.length]!,
+      points: ranksByMethod.map((ranks) => ranks[item.index]! + 1),
+      x: methodXs,
+    }))
+  if (methods.length > 0) {
+    notes.push(
+      `名次图的横坐标是本次所选方法的序号（${methods
+        .map((method, index) => `${index + 1} = ${method.name}`)
+        .join('、')}），纵轴是该方案在这些方法下的名次，1 表示被排在首位。`,
+    )
+  }
+
   return {
     summary,
     columns: ['首选方案', '权重来源', '完整排序', baselineLabel],
     rows,
+    chart: series.length > 0 ? { xLabel: '方法序号', yLabel: '名次', series } : undefined,
     notes,
   }
 }

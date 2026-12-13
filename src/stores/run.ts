@@ -11,6 +11,7 @@ import {
 import { buildReasons, type Reason } from '@/core/verdict/reasons'
 import type { SensitivityCell } from '@/core/verdict/sensitivity'
 import { ALPHA, DELTA } from '@/core/verdict/thresholds'
+import type { MergeStrategy } from '@/core/prepare'
 import { useSettingsStore } from './settings'
 
 /** 写进运行记录与导出包的软件版本；换版本后旧记录要求重算 */
@@ -33,8 +34,8 @@ export interface CleaningRules {
   target: string | null
   features: string[]
   timeColumn: string | null
-  /** 同一时间点的合并策略；prepare 目前固定按均值合并 */
-  merge: 'mean'
+  /** 同一时间点的合并策略：均值保留旧行为，求和用于并列计数 */
+  merge: MergeStrategy
 }
 
 /** 冻结的完整运行配置 */

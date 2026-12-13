@@ -5,6 +5,7 @@ import CsvDropzone from '@/components/data/CsvDropzone.vue'
 import ProfilePanel from '@/components/data/ProfilePanel.vue'
 import ColumnPicker from '@/components/data/ColumnPicker.vue'
 import { isMissingToken, toNumber } from '@/core/io/profile'
+import { MERGE_LABELS, prepareReport, type MergeStrategy } from '@/core/prepare'
 import { samples } from '@/data/samples'
 import { useDataStore } from '@/stores/data'
 
@@ -13,12 +14,6 @@ const dataset = computed(() => store.dataset)
 
 const timeIndex = computed(() => {
   const name = store.timeColumn
-  if (!dataset.value || !name) return -1
-  return dataset.value.headers.indexOf(name)
-})
-
-const targetIndex = computed(() => {
-  const name = store.target
   if (!dataset.value || !name) return -1
   return dataset.value.headers.indexOf(name)
 })
@@ -39,64 +34,73 @@ function useOf(name: string): string {
 
 const kindLabel: Record<string, string> = { number: '数值', date: '日期', text: '文本' }
 
-/** 与 prepareData 的时间解析保持一致：数字原样，日期归一为时间戳，无法解析的按原文 */
-function timeKey(raw: string): string {
-  const text = raw.trim()
-  if (text === '') return ''
-  if (/^\d+$/.test(text)) return text
-  const parsed = Date.parse(text.replace(/\//g, '-'))
-  return Number.isNaN(parsed) ? text : String(parsed)
-}
+/** 界面上正在预览的合并策略；只有点「确认」后才写入 store */
+const pendingStrategy = ref<MergeStrategy>(store.merge)
 
-/** 同一时间点的原始行分组；用于重复月份提示与均值合并预览 */
-const timeGroups = computed(() => {
-  const current = dataset.value
-  const index = timeIndex.value
-  if (!current || index < 0) return []
-  const groups = new Map<string, { value: string; rows: number[] }>()
-  current.rows.forEach((row, rowIndex) => {
-    const raw = (row[index] ?? '').trim()
-    if (raw === '') return
-    const key = timeKey(raw)
-    const entry = groups.get(key) ?? { value: raw, rows: [] }
-    entry.rows.push(rowIndex)
-    groups.set(key, entry)
-  })
-  return [...groups.values()].filter((group) => group.rows.length > 1)
-})
-
-const mergeRows = computed(() => {
-  const current = dataset.value
-  const yi = targetIndex.value
-  if (!current || yi < 0) return []
-  return timeGroups.value.map((group) => {
-    let sum = 0
-    let used = 0
-    for (const rowIndex of group.rows) {
-      const value = toNumber(current.rows[rowIndex]?.[yi] ?? '')
-      if (value === null) continue
-      sum += value
-      used++
-    }
-    return {
-      value: group.value,
-      count: group.rows.length,
-      lines: group.rows.map((rowIndex) => rowIndex + 2),
-      mean: used > 0 ? sum / used : null,
-      used,
-    }
-  })
-})
-
-const mergeRemoved = computed(() =>
-  timeGroups.value.reduce((sum, group) => sum + group.rows.length - 1, 0),
+watch(
+  () => store.merge,
+  (next) => {
+    // 草稿恢复或在别处切换后，界面跟随已应用的口径
+    if (next !== pendingStrategy.value) pendingStrategy.value = next
+  },
 )
+
+/** 与 core/prepare 同源：台账、合并分组与失败原因都由它给出，界面不另算一套 */
+const report = computed(() => {
+  const current = dataset.value
+  if (!current) return null
+  return prepareReport(
+    current,
+    store.target ?? '',
+    store.selectedFeatures,
+    store.timeColumn,
+    pendingStrategy.value,
+  )
+})
+
+const groups = computed(() => report.value?.ledger.groups ?? [])
+const cadence = computed(() => report.value?.cadence ?? null)
+const affectedRows = computed(() =>
+  groups.value.reduce((sum, group) => sum + group.rowIds.length, 0),
+)
+const mergeRemoved = computed(() => report.value?.ledger.mergedRows ?? 0)
+const previewRows = computed(() => groups.value.slice(0, 6))
+
+const mergeOptions: { value: MergeStrategy; label: string; detail: string }[] = [
+  {
+    value: 'mean',
+    label: '均值（默认）',
+    detail: '同一时间点的目标值取算术平均，适合同一个量被重复测量多次。',
+  },
+  {
+    value: 'sum',
+    label: '求和',
+    detail: '同一时间点的目标值相加，适合一个月内多渠道、多门店各占一行；月销量可能更适合求和。',
+  },
+]
+
+const mergeDescription = computed(() =>
+  pendingStrategy.value === 'sum'
+    ? '同一时间点的目标值相加：每一行都当作该时间点的独立计数；若这些行只是重复录入，求和会把量放大。'
+    : '同一时间点的目标值取算术平均：先删掉无法解析的值，再对剩余值求和除以个数。',
+)
+
+function formatValue(value: number): string {
+  return Number.isInteger(value) ? String(value) : value.toFixed(3)
+}
 
 function timeLabel(value: string): string {
   return /^\d{4}[-/]\d{1,2}$/.test(value.trim()) ? `月份 ${value}` : `时间点「${value}」`
 }
 
-type IssueKind = '重复月份' | '非数字' | '缺失' | '整行重复' | '列数不一致' | '离群点'
+type IssueKind =
+  | '重复月份'
+  | '时间频率'
+  | '非数字'
+  | '缺失'
+  | '整行重复'
+  | '列数不一致'
+  | '离群点'
 
 interface PendingIssue {
   id: string
@@ -132,13 +136,23 @@ const issues = computed<PendingIssue[]>(() => {
   if (!current) return []
   const list: PendingIssue[] = []
 
-  for (const group of timeGroups.value.slice(0, 4)) {
+  for (const group of groups.value.slice(0, 4)) {
     list.push({
-      id: `time-${group.value}`,
+      id: `time-${group.time}`,
       kind: '重复月份',
-      title: `${timeLabel(group.value)}出现 ${group.rows.length} 次`,
-      detail: `原始第 ${group.rows.map((rowIndex) => rowIndex + 2).join('、')} 行落在同一时间点；预测模式会按均值合成 1 个点，训练点因此减少 ${group.rows.length - 1} 个。`,
-      row: group.rows[0],
+      title: `${timeLabel(group.label)}出现 ${group.rowIds.length} 次`,
+      detail: `原始第 ${group.rowIds.join('、')} 行落在同一时间点；预测模式会按${MERGE_LABELS[pendingStrategy.value]}合成 1 个点（合并前 ${group.values.map(formatValue).join('、')} → 合并后 ${formatValue(group.value)}），训练点因此减少 ${group.rowIds.length - 1} 个。`,
+      row: group.rowIds[0]! - 2,
+      column: timeIndex.value,
+    })
+  }
+
+  if (cadence.value && (!cadence.value.regular || cadence.value.label === null)) {
+    list.push({
+      id: 'time-cadence',
+      kind: '时间频率',
+      title: `「${store.timeColumn}」的相邻间隔不固定`,
+      detail: cadence.value.note,
       column: timeIndex.value,
     })
   }
@@ -228,11 +242,28 @@ const quoteError = computed(() =>
 )
 
 const mergeConfirmed = ref(false)
-const needsMergeConfirm = computed(() => timeGroups.value.length > 0)
+const needsMergeConfirm = computed(() => groups.value.length > 0)
 
-watch([timeGroups, () => store.target], () => {
+watch([groups, () => store.target, () => store.timeColumn, pendingStrategy], () => {
+  // 数据、时间列或预览口径一变，之前那次确认就作废，必须重新确认
   mergeConfirmed.value = false
 })
+
+watch(pendingStrategy, (next) => {
+  if (groups.value.length === 0) {
+    // 没有重复时间点时策略不影响任何行，可以直接应用；有重复点时必须先确认
+    if (store.merge !== next) store.setMergeStrategy(next)
+    return
+  }
+  // 切回已经应用的口径时无需再确认；换成另一种口径则要重新确认
+  mergeConfirmed.value = store.merge === next
+})
+
+/** 确认后才把预览口径写入 store；清洗指纹变化会让旧运行结果失效 */
+function applyMergeStrategy(): void {
+  store.setMergeStrategy(pendingStrategy.value)
+  mergeConfirmed.value = true
+}
 
 const canProceed = computed(
   () => store.ready && (!needsMergeConfirm.value || mergeConfirmed.value),
@@ -354,10 +385,31 @@ function scrollToImport(): void {
               <dt class="text-ink-muted">空行 · 已忽略</dt>
               <dd class="num" :class="dataset.emptyRows > 0 ? 'text-equiv' : 'text-ink'">{{ dataset.emptyRows }} 行</dd>
             </div>
+            <div class="flex justify-between gap-3">
+              <dt class="text-ink-muted">重复时间合并 · 已合并</dt>
+              <dd class="num" :class="mergeRemoved > 0 ? 'text-equiv' : 'text-ink'">{{ mergeRemoved }} 行</dd>
+            </div>
           </dl>
           <p class="mt-2 text-[11px] leading-relaxed text-ink-subtle">
             预览里的「原始行号」以表头为第 1 行起算；被丢弃或去重的行不占行号，所以发生过删行时，数字会比原文件里的物理行号小。
           </p>
+        </section>
+
+        <section v-if="report && report.problems.length > 0" aria-labelledby="prepare-problems-title">
+          <div class="flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="prepare-problems-title" class="text-base font-semibold tracking-tight">准备检查</h2>
+            <p class="text-xs text-equiv">{{ report.problems.length }} 条会挡住下一步</p>
+          </div>
+          <ul class="mt-3 space-y-2">
+            <li
+              v-for="problem in report.problems"
+              :key="problem.code"
+              class="rounded border border-line bg-paper px-4 py-3"
+            >
+              <p class="text-sm font-medium text-ink">{{ problem.message }}</p>
+              <p class="mt-1 text-[13px] leading-relaxed text-ink-muted">怎么改：{{ problem.fix }}</p>
+            </li>
+          </ul>
         </section>
 
         <section aria-labelledby="column-use-title">
@@ -440,65 +492,93 @@ function scrollToImport(): void {
           </div>
 
           <p v-if="!store.timeColumn" class="mt-3 text-[13px] leading-relaxed text-ink-muted">
-            还没有指定时间列：数据按行进入解释模式，不做时间合并。
+            还没有指定时间列：数据按行进入解释模式，同一时间点的合并策略不参与本次清洗。
           </p>
 
-          <template v-else-if="timeGroups.length === 0">
-            <p class="mt-3 text-[13px] leading-relaxed text-ink-muted">
+          <template v-else>
+            <fieldset class="mt-3 rounded border border-line bg-paper px-4 py-3">
+              <legend class="px-1 text-sm font-medium">同一时间点多行时怎么合并</legend>
+              <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                <label
+                  v-for="option in mergeOptions"
+                  :key="option.value"
+                  class="flex cursor-pointer items-start gap-2 rounded border px-3 py-2"
+                  :class="pendingStrategy === option.value ? 'border-brand bg-brand-soft' : 'border-line'"
+                >
+                  <input
+                    v-model="pendingStrategy"
+                    type="radio"
+                    name="merge-strategy"
+                    class="mt-1"
+                    :value="option.value"
+                  />
+                  <span>
+                    <span class="block text-sm font-medium text-ink">{{ option.label }}</span>
+                    <span class="mt-0.5 block text-xs leading-relaxed text-ink-muted">{{ option.detail }}</span>
+                  </span>
+                </label>
+              </div>
+              <p class="mt-2 text-[11px] leading-relaxed text-ink-subtle">
+                默认保持均值，不改变旧结果；求和会把同一时间点的多行相加，只在确认后写入清洗规则。
+              </p>
+            </fieldset>
+
+            <p v-if="cadence" class="num mt-3 text-xs leading-relaxed" :class="cadence.regular && cadence.label ? 'text-ink-subtle' : 'text-equiv'">
+              {{ cadence.note }}
+            </p>
+
+            <p v-if="groups.length === 0" class="mt-3 text-[13px] leading-relaxed text-ink-muted">
               按「{{ store.timeColumn }}」检查：没有重复时间点，合并策略不参与本次清洗，行数不会因时间合并而减少。
             </p>
-          </template>
 
-          <template v-else>
-            <div class="mt-3 overflow-x-auto rounded border border-line">
-              <table class="w-full min-w-[540px] border-collapse text-sm">
-                <caption class="sr-only">重复时间点按均值合并的预览</caption>
-                <thead class="bg-paper-3">
-                  <tr>
-                    <th scope="col" class="px-3 py-2 text-left font-medium">时间点</th>
-                    <th scope="col" class="px-3 py-2 text-right font-medium">原始行数</th>
-                    <th scope="col" class="px-3 py-2 text-left font-medium">原始行号</th>
-                    <th scope="col" class="px-3 py-2 text-right font-medium">均值</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr v-for="row in mergeRows" :key="row.value" class="border-t border-line">
-                    <th scope="row" class="px-3 py-2 text-left font-normal">{{ row.value }}</th>
-                    <td class="num px-3 py-2 text-right">{{ row.count }}</td>
-                    <td class="num px-3 py-2 text-left text-xs text-ink-subtle">{{ row.lines.join('、') }}</td>
-                    <td class="num px-3 py-2 text-right">
-                      {{ row.mean === null ? '—' : row.mean.toFixed(3) }}
-                      <span v-if="row.used < row.count" class="text-[11px] text-equiv">（{{ row.count - row.used }} 个非数字未参与）</span>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="num mt-2 text-xs text-ink-subtle">
-              合并后：{{ dataset.rowCount }} 行 → {{ dataset.rowCount - mergeRemoved }} 个时间点（减少 {{ mergeRemoved }} 个）
-            </p>
+            <template v-else>
+              <div class="mt-3 overflow-x-auto rounded border border-line">
+                <table class="w-full min-w-[620px] border-collapse text-sm">
+                  <caption class="sr-only">重复时间点按{{ MERGE_LABELS[pendingStrategy] }}合并的预览</caption>
+                  <thead class="bg-paper-3">
+                    <tr>
+                      <th scope="col" class="px-3 py-2 text-left font-medium">时间点</th>
+                      <th scope="col" class="px-3 py-2 text-left font-medium">原始行号</th>
+                      <th scope="col" class="px-3 py-2 text-left font-medium">合并前</th>
+                      <th scope="col" class="px-3 py-2 text-right font-medium">合并后（{{ MERGE_LABELS[pendingStrategy] }}）</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="row in previewRows" :key="row.time" class="border-t border-line">
+                      <th scope="row" class="px-3 py-2 text-left font-normal">{{ row.label }}</th>
+                      <td class="num px-3 py-2 text-left text-xs text-ink-subtle">{{ row.rowIds.join('、') }}</td>
+                      <td class="num px-3 py-2 text-left text-xs text-ink-muted">{{ row.values.map(formatValue).join('、') }}</td>
+                      <td class="num px-3 py-2 text-right">{{ formatValue(row.value) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p v-if="groups.length > previewRows.length" class="mt-1 text-[11px] text-ink-subtle">
+                还有 {{ groups.length - previewRows.length }} 个重复时间点未展开。
+              </p>
+              <p class="num mt-2 text-xs text-ink-subtle">
+                受影响 {{ affectedRows }} 行 → {{ groups.length }} 个时间点（净减少 {{ mergeRemoved }} 行）
+              </p>
 
-            <div class="mt-3 rounded border border-line bg-paper-2 px-4 py-3">
-              <p class="text-sm font-medium">均值合并（当前唯一实现）</p>
-              <p class="mt-1 text-[13px] leading-relaxed text-ink-muted">
-                同一时间点的目标值取算术平均，与运行器进入模型时的口径一致：先删掉无法解析的值，再对剩余值求和除以个数。
-              </p>
-              <p class="mt-2 text-xs leading-relaxed text-ink-subtle">
-                求和合并：core 的清洗规则目前只定义了均值一种（<span class="font-mono">merge: 'mean'</span>），没有求和字段。
-                这里只作说明，不提供「求和」按钮，避免把两种口径混在同一次运行里。
-              </p>
-              <button
-                v-if="!mergeConfirmed"
-                type="button"
-                class="mt-3 inline-flex min-h-10 items-center justify-center rounded bg-brand-solid px-4 text-xs font-medium text-white transition-colors duration-150 hover:bg-brand-solid-hover"
-                @click="mergeConfirmed = true; store.setMergeStrategy('mean')"
-              >
-                确认按均值合并 {{ mergeRemoved }} 个重复点
-              </button>
-              <p v-else role="status" class="mt-3 text-xs font-medium text-win">
-                已确认：运行时会按均值把 {{ timeGroups.length }} 组重复时间点合成 1 个点。
-              </p>
-            </div>
+              <div class="mt-3 rounded border border-line bg-paper-2 px-4 py-3">
+                <p class="text-sm font-medium">{{ MERGE_LABELS[pendingStrategy] }}合并 · {{ groups.length }} 组重复时间点</p>
+                <p class="mt-1 text-[13px] leading-relaxed text-ink-muted">{{ mergeDescription }}</p>
+                <ul v-if="report && report.ledger.notes.length > 0" class="mt-2 space-y-1 text-xs leading-relaxed text-ink-subtle">
+                  <li v-for="note in report.ledger.notes" :key="note">{{ note }}</li>
+                </ul>
+                <button
+                  v-if="!mergeConfirmed"
+                  type="button"
+                  class="mt-3 inline-flex min-h-10 items-center justify-center rounded bg-brand-solid px-4 text-xs font-medium text-white transition-colors duration-150 hover:bg-brand-solid-hover"
+                  @click="applyMergeStrategy"
+                >
+                  确认按{{ MERGE_LABELS[pendingStrategy] }}合并 {{ affectedRows }} 行（{{ groups.length }} 个时间点）
+                </button>
+                <p v-else role="status" class="mt-3 text-xs font-medium text-win">
+                  已确认：运行时会按{{ MERGE_LABELS[store.merge] }}把 {{ groups.length }} 组重复时间点各自合成 1 个点。
+                </p>
+              </div>
+            </template>
           </template>
         </section>
 
@@ -612,7 +692,7 @@ function scrollToImport(): void {
           请先选定目标列与至少一个特征列。
         </p>
         <p v-else-if="needsMergeConfirm && !mergeConfirmed" class="text-xs text-equiv">
-          还有 {{ mergeRemoved }} 个重复时间点未确认合并口径，确认后才能继续。
+          还有 {{ affectedRows }} 行落在 {{ groups.length }} 个重复时间点上，确认合并口径后才能继续。
         </p>
       </div>
     </div>

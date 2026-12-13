@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
                 <img
                   :src="acknowledgements"
                   alt="Masullo 论文致谢原文截图，最后一句被高亮：we are still here. We are very much alive. We are not going anywhere."
-                  loading="lazy"
+                  loading="eager"
                   decoding="async"
                 />
                 <figcaption>FIG. 01 · 论文致谢原文，截图来自作者公开的草稿。</figcaption>

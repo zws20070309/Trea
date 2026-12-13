@@ -25,14 +25,31 @@ interface OptRun {
   name: string
   length: number
   history: number[]
+  /** 与 history 等长的累计候选解评估次数；不同算法的长度与终点天然不同 */
+  xs: number[]
   ms: number
 }
 
+/** 各算法的预算：横坐标按“代 × 每代候选解数”或“步数”还原成真实的评估次数 */
+const ACO_ANTS = 24
+const ACO_GENERATIONS = 90
+const GA_POPULATION = 60
+const GA_GENERATIONS = 90
+const SA_STEPS = 6000
+const SA_SAMPLE_EVERY = 150
+
 function runAco(cities: Point[], seed: number): OptRun {
   const started = performance.now()
-  const solver = new AcoSolver(cities, { ants: 24, alpha: 1, beta: 3, rho: 0.35, q: 1, seed })
+  const solver = new AcoSolver(cities, {
+    ants: ACO_ANTS,
+    alpha: 1,
+    beta: 3,
+    rho: 0.35,
+    q: 1,
+    seed,
+  })
   const history = [solver.bestLength]
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < ACO_GENERATIONS; i++) {
     solver.step()
     history.push(solver.bestLength)
   }
@@ -41,15 +58,17 @@ function runAco(cities: Point[], seed: number): OptRun {
     name: '蚁群算法',
     length: solver.bestLength,
     history,
+    // 每代 24 只蚂蚁各评估一条巡回
+    xs: history.map((_, index) => index * ACO_ANTS),
     ms: performance.now() - started,
   }
 }
 
 function runGa(cities: Point[], seed: number): OptRun {
   const started = performance.now()
-  const ga = new GeneticTsp(cities, { population: 60, mutation: 0.25, seed })
+  const ga = new GeneticTsp(cities, { population: GA_POPULATION, mutation: 0.25, seed })
   const history = [ga.bestLength]
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < GA_GENERATIONS; i++) {
     ga.step()
     history.push(ga.bestLength)
   }
@@ -58,6 +77,8 @@ function runGa(cities: Point[], seed: number): OptRun {
     name: '遗传算法',
     length: ga.bestLength,
     history,
+    // 每代评估 60 个个体的巡回
+    xs: history.map((_, index) => index * GA_POPULATION),
     ms: performance.now() - started,
   }
 }
@@ -69,14 +90,14 @@ function runSa(dist: number[][], seed: number): OptRun {
   let tour = nearestNeighborTour(dist)
   let current = tourLength(tour, dist)
   let best = current
-  const steps = 6000
   const startTemp = 0.6
   const endTemp = 0.002
-  const cooling = Math.exp(Math.log(endTemp / startTemp) / steps)
+  const cooling = Math.exp(Math.log(endTemp / startTemp) / SA_STEPS)
   let temperature = startTemp
   const history = [best]
+  const xs = [0]
 
-  for (let step = 0; step < steps; step++) {
+  for (let step = 0; step < SA_STEPS; step++) {
     const first = 1 + Math.floor(random() * (tour.length - 1))
     const second = 1 + Math.floor(random() * (tour.length - 1))
     const left = Math.min(first, second)
@@ -94,15 +115,21 @@ function runSa(dist: number[][], seed: number): OptRun {
       }
     }
     temperature *= cooling
-    if (step % 150 === 0) history.push(best)
+    if (step % SA_SAMPLE_EVERY === 0) {
+      history.push(best)
+      // 每步评估 1 个候选解，步数即累计评估次数
+      xs.push(step + 1)
+    }
   }
   history.push(best)
+  xs.push(SA_STEPS)
 
   return {
     id: 'sa',
     name: '模拟退火',
     length: best,
     history,
+    xs,
     ms: performance.now() - started,
   }
 }
@@ -117,6 +144,7 @@ function runBaseline(dist: number[][]): OptRun {
     name: '最近邻 + 2-opt',
     length,
     history: [],
+    xs: [],
     ms: performance.now() - started,
   }
 }
@@ -185,6 +213,7 @@ export function runOptimization(
       name: run.name,
       points: run.history,
       colorVar: colorFor(run.id),
+      x: run.xs,
     }))
 
   return {
@@ -192,11 +221,11 @@ export function runOptimization(
     columns: ['巡回长度', '相对基线', '耗时'],
     rows,
     chart: series.length
-      ? { xLabel: '运行进度', yLabel: '当前最短巡回长度', series }
+      ? { xLabel: '累计评估次数', xUnit: '次', yLabel: '当前最短巡回长度', series }
       : undefined,
     notes: [
       '巡回长度为 14 个配送点归一化坐标下的闭合路径长度，越小越好；点数较少，绝对数值不代表真实里程。',
-      'ACO / GA 各 90 代，SA 6000 步，预算并不严格等价，因此同时给出与确定性基线的相对改进。',
+      '横坐标是累计候选解评估次数：ACO 每代 24 只蚂蚁、GA 每代 60 个体、SA 每步 1 次，因此三条曲线的长度、终点与采样间距可能不同，不能按数组长度逐点对齐。',
       '所有随机算法使用同一个固定种子，刷新页面结果可复现。',
     ],
   }

@@ -5,6 +5,7 @@ import { parseCsv } from '@/core/io/csv'
 import { decodeCsvBytes } from '@/core/io/encoding'
 import { profileDataset } from '@/core/io/profile'
 import { clearLabData } from '@/core/persist/lab'
+import { setPreferredMergeStrategy, type MergeStrategy } from '@/core/prepare'
 import { samples } from '@/data/samples'
 import { hashString, useRunStore, type CleaningRules } from './run'
 
@@ -17,7 +18,10 @@ export const useDataStore = defineStore('data', () => {
   const target = ref<string | null>(null)
   const features = ref<string[]>([])
   const timeColumn = ref<string | null>(null)
-  const mergeStrategy = ref<'mean'>('mean')
+  /** 合并策略：均值保留旧行为，求和用于同一时间点的并列计数 */
+  const mergeStrategy = ref<MergeStrategy>('mean')
+  /** 只读别名：界面按 merge 读取当前口径 */
+  const merge = computed<MergeStrategy>(() => mergeStrategy.value)
   const error = ref<string | null>(null)
 
   /** 数据内容标识（同步摘要），与文件名无关，刷新后仍能对齐 */
@@ -119,7 +123,8 @@ export const useDataStore = defineStore('data', () => {
     }
 
     if (parsed.headers.length === 0) {
-      error.value = '没有读到表头，请确认文件是逗号、分号或制表符分隔的文本。'
+      error.value =
+        '没有读到表头：文件可能是空文件，或第一行不是列名。请确认它是逗号、分号或制表符分隔的文本，第一行放列名；也可以先用内置示例跑通流程。'
       return
     }
     if (parsed.headers.length > MAX_COLS) {
@@ -134,6 +139,7 @@ export const useDataStore = defineStore('data', () => {
     const next = profileDataset(parsed, { name, encoding })
     dataset.value = next
     mergeStrategy.value = 'mean'
+    setPreferredMergeStrategy('mean')
     resetSelection(next)
     refreshIdentity()
     publish()
@@ -175,6 +181,7 @@ export const useDataStore = defineStore('data', () => {
       features.value = []
       timeColumn.value = null
       mergeStrategy.value = 'mean'
+      setPreferredMergeStrategy('mean')
       identity.value = null
       fingerprint.value = null
       publish()
@@ -182,8 +189,9 @@ export const useDataStore = defineStore('data', () => {
     }
 
     dataset.value = next
-    // 合并策略目前只有「同一时间点取均值」一种实现，恢复时固定回默认值
-    mergeStrategy.value = 'mean'
+    // 早期草稿没有 merge 字段或来自只支持均值的版本，恢复为均值
+    mergeStrategy.value = snapshot.merge === 'sum' ? 'sum' : 'mean'
+    setPreferredMergeStrategy(mergeStrategy.value)
     const names = new Set(next.headers)
     const numeric = new Set(
       next.columns.filter((column) => column.kind === 'number').map((column) => column.name),
@@ -222,6 +230,7 @@ export const useDataStore = defineStore('data', () => {
     features.value = []
     timeColumn.value = null
     mergeStrategy.value = 'mean'
+    setPreferredMergeStrategy('mean')
     error.value = null
     identity.value = null
     fingerprint.value = null
@@ -247,9 +256,11 @@ export const useDataStore = defineStore('data', () => {
     publish()
   }
 
-  function setMergeStrategy(next: 'mean'): void {
+  /** 切换合并策略：清洗规则指纹随之变化，run store 会中止在跑任务并清空旧结果 */
+  function setMergeStrategy(next: MergeStrategy): void {
     if (mergeStrategy.value === next) return
     mergeStrategy.value = next
+    setPreferredMergeStrategy(next)
     publish()
   }
 
@@ -259,6 +270,7 @@ export const useDataStore = defineStore('data', () => {
     features,
     timeColumn,
     mergeStrategy,
+    merge,
     error,
     identity,
     fingerprint,

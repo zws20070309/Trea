@@ -40,6 +40,8 @@ export function runForecast(
   const horizon = payload.horizon
   const train = values.slice(0, values.length - horizon)
   const actual = values.slice(values.length - horizon)
+  /** 沿用原始期号（1 起）：训练段与留出段共用同一条时间轴，留出段不从 1 重新编号 */
+  const timeline = actual.map((_, index) => train.length + index + 1)
   const last = train[train.length - 1] ?? 0
   const first = train[0] ?? last
   const mean = train.reduce((sum, value) => sum + value, 0) / Math.max(1, train.length)
@@ -101,17 +103,20 @@ export function runForecast(
     columns: ['RMSE', 'MAE'],
     rows,
     chart: {
-      xLabel: '留出期',
+      xLabel: '时间轴',
+      xUnit: '期',
       yLabel: `销量（${payload.unit}）`,
-      guide: { name: '真实值', points: actual },
+      guide: { name: '真实值', points: actual, x: timeline },
       series: runs.map((run) => ({
         name: run.name,
         points: run.forecast,
         colorVar: colorFor(run.id),
+        x: timeline,
       })),
     },
     notes: [
       `前 ${train.length} 期用于拟合，最后 ${horizon} 期只用于计算误差，不参与拟合。`,
+      `横坐标沿用原始期号（1–${values.length}），留出段从第 ${train.length + 1} 期开始，与训练段共用同一条时间坐标；图上只画留出段，训练段不重复绘制。`,
       'RMSE 对大幅偏差更敏感，MAE 更接近平均绝对误差；两者一起看，避免被单一大误差主导判断。',
       '序列为固定种子生成的合成数据，含线性趋势、12 期季节波动与随机噪声。',
     ],

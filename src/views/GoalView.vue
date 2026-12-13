@@ -263,7 +263,7 @@ function onSeedChange(event: Event): void {
         <p v-if="prepared" class="num mt-3 text-xs text-ink-subtle">
           样本 {{ prepared.y.length }}
           <span v-if="prepared.dropped > 0"> · 丢弃 {{ prepared.dropped }} 行缺失或无法解析</span>
-          <span v-if="prepared.merged > 0"> · 合并 {{ prepared.merged }} 个重复时间点（取均值）</span>
+          <span v-if="prepared.merged > 0"> · 合并 {{ prepared.merged }} 个重复时间点（{{ data.merge === 'sum' ? '求和' : '取均值' }}）</span>
           <span v-if="prepared.y.length > 5000"> · 已启用大样本降档</span>
         </p>
 

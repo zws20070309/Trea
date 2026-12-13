@@ -2,6 +2,7 @@ import type { Dataset } from '@/core/types'
 import type { RunResult } from '@/core/validation/run'
 import type { Verdict } from '@/core/verdict/decide'
 import type { Reason } from '@/core/verdict/reasons'
+import type { MergeStrategy } from '@/core/prepare'
 import type { RunRecord } from '@/stores/run'
 
 const DB_NAME = 'whitebox-lab'
@@ -20,8 +21,8 @@ export interface PersistedDraft {
   target: string | null
   features: string[]
   timeColumn: string | null
-  /** 同一时间点的合并策略；目前只有均值合并 */
-  merge?: 'mean'
+  /** 同一时间点的合并策略：均值或求和 */
+  merge?: MergeStrategy
   settings?: PersistedSettings | null
 }
 

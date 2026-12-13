@@ -9,12 +9,29 @@ export interface CompareRow {
   note?: string
 }
 
+export interface CompareChartSeries {
+  name: string
+  points: number[]
+  colorVar: string
+  /** 与 points 等长的显式横坐标（代数、期号、序号等）；缺省时按记录点序号定位 */
+  x?: number[]
+}
+
+export interface CompareChartGuide {
+  name: string
+  points: number[]
+  /** 与 points 等长的显式横坐标；与 series 共用同一坐标轴 */
+  x?: number[]
+}
+
 export interface CompareChartData {
   xLabel: string
+  /** 横坐标单位，例如「次」「期」「号」；有值时横轴标题显示为「xLabel（xUnit）」 */
+  xUnit?: string
   yLabel: string
-  series: { name: string; points: number[]; colorVar: string }[]
+  series: CompareChartSeries[]
   /** 参考线，例如预测任务里的真实值 */
-  guide?: { name: string; points: number[] }
+  guide?: CompareChartGuide
 }
 
 export interface CompareScatterData {
