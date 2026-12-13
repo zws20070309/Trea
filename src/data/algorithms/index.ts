@@ -74,6 +74,112 @@ export interface LearningPath {
   steps: { id: string; note: string }[]
 }
 
+export interface PathStopRef {
+  path: LearningPath
+  index: number
+  prev: string | null
+  next: string | null
+}
+
+/** 把 “路线 id + 算法 id” 还原成路线上的站次；query 里的 stop 只用来校验，位置以算法 id 为准 */
+export function pathStop(pathId: string, algorithmId: string): PathStopRef | null {
+  const path = learningPaths.find((item) => item.id === pathId)
+  if (!path) return null
+  const index = path.steps.findIndex((step) => step.id === algorithmId)
+  if (index < 0) return null
+  return {
+    path,
+    index,
+    prev: path.steps[index - 1]?.id ?? null,
+    next: path.steps[index + 1]?.id ?? null,
+  }
+}
+
+export interface PathStopProgress {
+  /** 看过：进入过详情页 */
+  seen: boolean
+  /** 完成操作：真的拖动过参数或走过动画 */
+  action: boolean
+  /** 能解释：能用自己的话说明这一步在做什么 */
+  explained: boolean
+}
+
+export type PathProgress = Record<string, PathStopProgress>
+
+const PATH_PROGRESS_KEY = 'whitebox:path-progress'
+
+const EMPTY_STOP: PathStopProgress = { seen: false, action: false, explained: false }
+
+function progressStorage(): Storage | null {
+  try {
+    if (typeof window === 'undefined') return null
+    return window.localStorage
+  } catch {
+    // 隐私模式/被策略禁用时 localStorage 会抛错：进度只是锦上添花，不能拖垮页面
+    return null
+  }
+}
+
+export function loadPathProgress(): PathProgress {
+  const storage = progressStorage()
+  if (!storage) return {}
+  try {
+    const raw = storage.getItem(PATH_PROGRESS_KEY)
+    if (!raw) return {}
+    const parsed: unknown = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return {}
+    const result: PathProgress = {}
+    for (const [id, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (!value || typeof value !== 'object') continue
+      const item = value as Record<string, unknown>
+      result[id] = {
+        seen: item.seen === true,
+        action: item.action === true,
+        explained: item.explained === true,
+      }
+    }
+    return result
+  } catch {
+    return {}
+  }
+}
+
+export function savePathProgress(progress: PathProgress): void {
+  const storage = progressStorage()
+  if (!storage) return
+  try {
+    storage.setItem(PATH_PROGRESS_KEY, JSON.stringify(progress))
+  } catch {
+    // 配额满时静默放弃，页面仍可继续使用
+  }
+}
+
+export function stopProgress(progress: PathProgress, id: string): PathStopProgress {
+  return progress[id] ?? EMPTY_STOP
+}
+
+export function markPathStop(id: string, patch: Partial<PathStopProgress>): PathProgress {
+  const progress = loadPathProgress()
+  const current = stopProgress(progress, id)
+  progress[id] = {
+    seen: patch.seen ?? current.seen,
+    action: patch.action ?? current.action,
+    explained: patch.explained ?? current.explained,
+  }
+  savePathProgress(progress)
+  return progress
+}
+
+export function clearPathProgress(): void {
+  const storage = progressStorage()
+  if (!storage) return
+  try {
+    storage.removeItem(PATH_PROGRESS_KEY)
+  } catch {
+    // 同上：清除失败不阻断页面
+  }
+}
+
 export const learningPaths: LearningPath[] = [
   {
     id: 'basics',

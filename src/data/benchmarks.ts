@@ -281,18 +281,69 @@ function parseIris(): { points: { x: number; y: number }[]; truth: number[] } {
 
 const IRIS = parseIris()
 
+/* ------------------------------- 销量 A 生成器 ------------------------------- */
+
+/** 生成器 ID 与版本：公式、噪声种子或取整规则变化时必须升版，旧记录按旧版本复现 */
+export const SALES_GENERATOR = 'sales-a'
+export const SALES_GENERATOR_VERSION = 'sales-a/1'
+export const SALES_DATA_ID = 'sales-60'
+export const SALES_DATA_SEED = 20260303
+export const SALES_MONTHS = 60
+export const SALES_DEFAULT_AMPLITUDE = 9.5
+export const SALES_SERIES_FORMULA = 'y_t = round_0.1(118 + 1.55t + A·sin(2πt/12) + 6(u_t − 0.5))'
+
+export interface SalesSeriesOptions {
+  /** 季节振幅 A；关闭季节只把 A 改为 0，噪声向量与其余参数不变 */
+  amplitude?: number
+  /** 噪声种子；每月按顺序取一个 u */
+  seed?: number
+  /** 期数，默认 60 */
+  length?: number
+}
+
+export interface SalesSeries {
+  values: number[]
+  /** 每月均匀随机数 u（未乘噪声幅度 6），用于核对“关闭季节沿用同一噪声” */
+  noise: number[]
+  amplitude: number
+  seed: number
+  generator: string
+  generatorVersion: string
+}
+
+/** 逐月生成销量 A；同一 seed 下改用不同 A 时噪声向量逐项相同 */
+export function generateSalesSeries(options: SalesSeriesOptions = {}): SalesSeries {
+  const amplitude = options.amplitude ?? SALES_DEFAULT_AMPLITUDE
+  const seed = options.seed ?? SALES_DATA_SEED
+  const length = options.length ?? SALES_MONTHS
+  if (!Number.isFinite(amplitude)) throw new RangeError('季节振幅 A 必须是有限数')
+  if (!Number.isInteger(length) || length < 1) throw new RangeError('序列期数必须是正整数')
+
+  const random = mulberry32(seed)
+  const values: number[] = []
+  const noise: number[] = []
+  for (let t = 1; t <= length; t++) {
+    const u = random()
+    noise.push(u)
+    const trend = 118 + 1.55 * t
+    const season = amplitude * Math.sin((2 * Math.PI * t) / 12)
+    const perturbation = (u - 0.5) * 6
+    values.push(Number((trend + season + perturbation).toFixed(1)))
+  }
+  return {
+    values,
+    noise,
+    amplitude,
+    seed,
+    generator: SALES_GENERATOR,
+    generatorVersion: SALES_GENERATOR_VERSION,
+  }
+}
+
 /* ---------------------------------- 预测 ---------------------------------- */
 
 function buildMonthlySeries(): number[] {
-  const random = mulberry32(20260303)
-  const values: number[] = []
-  for (let t = 1; t <= 60; t++) {
-    const trend = 118 + 1.55 * t
-    const season = 9.5 * Math.sin((2 * Math.PI * t) / 12)
-    const noise = (random() - 0.5) * 6
-    values.push(Number((trend + season + noise).toFixed(1)))
-  }
-  return values
+  return generateSalesSeries().values
 }
 
 /* --------------------------------- 数据集 --------------------------------- */

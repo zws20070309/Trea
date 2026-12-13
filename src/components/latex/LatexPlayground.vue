@@ -4,6 +4,8 @@ import katex from 'katex'
 import 'katex/dist/katex.min.css'
 import type { Preset } from '@/data/latex/syllabus'
 import { renderDocumentPreview } from '@/lib/latex-document'
+import type { ReportTableData } from '@/components/latex/report-table'
+import { diffAgainstReport, parseTableSource, renderTableHtml } from '@/components/latex/table-source'
 
 const props = withDefaults(
   defineProps<{
@@ -11,9 +13,17 @@ const props = withDefaults(
     /** 用于无障碍标签，说明这是哪一章的校样台 */
     chapterLabel: string
     defaultIndex?: number
+    /** 结果表数据：用于把校样台副本与第 04 章结果表逐格对照 */
+    baseline?: ReportTableData | null
+    /** 哪一个预设是结果表（默认第一个） */
+    baselineIndex?: number
+    /** 是否把当前源码同步给父组件（结果表的核对区要用） */
+    syncSource?: boolean
   }>(),
-  { defaultIndex: 0 },
+  { defaultIndex: 0, baseline: null, baselineIndex: 0, syncSource: false },
 )
+
+const emit = defineEmits<{ 'source-change': [value: string, presetIndex: number] }>()
 
 /** 源码（用户实际输入）与待渲染源码（防抖后）分开，避免每次按键都跑一遍 KaTeX */
 const source = ref(props.presets[props.defaultIndex]?.latex ?? '')
@@ -45,113 +55,10 @@ interface RenderResult {
   kind: 'katex' | 'table' | 'document' | 'error'
 }
 
-/** 转义单元格文本，避免 v-html 注入 */
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
-
-/** 清理单元格里的 LaTeX 命令：\text{X} 取 X，其余反斜杠命令去掉，保留纯文本 */
-function cleanCell(raw: string): string {
-  let s = raw.trim()
-  s = s.replace(/\\text\{([^}]*)\}/g, (_, g) => g)
-  s = s.replace(/\\[a-zA-Z]+/g, '')
-  return s.trim()
-}
-
-interface ParsedTable {
-  /** 列对齐：l / c / r */
-  cols: string[]
-  /** 表头行（第一条 \hline 之后） */
-  header: string[][]
-  /** 数据行（第二条 \hline 之后） */
-  rows: string[][]
-  hasTop: boolean
-  hasMid: boolean
-  hasBottom: boolean
-}
-
 /**
- * 解析 LaTeX array 环境。提取列对齐、按 \hline 分组为表头与数据行。
- * KaTeX 无法控制线宽，所以 table 模式用 HTML 渲染标准三线表。
+ * 表格源码统一交给 table-source 解析：array 练习与本站生成的 tabular / booktabs
+ * 使用同一套列对齐、表头与脚注规则，渲染成 HTML 三线表。
  */
-function parseArray(text: string): ParsedTable | null {
-  const begin = text.match(/\\begin\{array\}\{([^}]*)\}/)
-  if (!begin) return null
-  const colSpec = begin[1] ?? ''
-  const cols = colSpec.split('').filter((c) => 'lcr'.includes(c))
-
-  const endIdx = text.indexOf('\\end{array}')
-  if (endIdx === -1) return null
-  const body = text.slice(begin.index! + begin[0].length, endIdx)
-
-  // 按 \\ 分割行；String.raw 里的 \\ 是两个反斜杠字符
-  const rawLines = body.split(/\\\\/).map((l) => l.trim()).filter((l) => l.length > 0)
-
-  const header: string[][] = []
-  const rows: string[][] = []
-  let hlineCount = 0
-  let inHeader = false
-  let inData = false
-
-  for (const line of rawLines) {
-    // 处理 \hline：可能独占一行，也可能 \hline 后同行跟着内容（如 \hline 模型 & RMSE & MAE）
-    if (line === '\\hline' || line.startsWith('\\hline')) {
-      hlineCount++
-      // 去掉 \hline 前缀，保留同行剩余内容
-      const rest = line.replace(/^\\hline\s*/, '').trim()
-      if (hlineCount === 1) {
-        inHeader = true
-        if (rest) header.push(rest.split('&').map(cleanCell))
-      } else if (hlineCount === 2) {
-        inHeader = false
-        inData = true
-        if (rest) rows.push(rest.split('&').map(cleanCell))
-      } else if (rest) {
-        rows.push(rest.split('&').map(cleanCell))
-      }
-      continue
-    }
-    if (inHeader) header.push(line.split('&').map(cleanCell))
-    else if (inData) rows.push(line.split('&').map(cleanCell))
-  }
-
-  if (header.length === 0 && rows.length === 0) return null
-
-  return {
-    cols,
-    header,
-    rows,
-    hasTop: hlineCount >= 1,
-    hasMid: hlineCount >= 2,
-    hasBottom: hlineCount >= 3,
-  }
-}
-
-/** 用 HTML 渲染标准三线表：顶线/底线 1.5pt，栏目线 0.5pt */
-function renderThreeLine(parsed: ParsedTable): string {
-  const align = (col: string | undefined) =>
-    col === 'l' ? 'left' : col === 'r' ? 'right' : 'center'
-
-  const ths = parsed.header
-    .flat()
-    .map((cell, i) => `<th style="text-align:${align(parsed.cols[i])}">${escapeHtml(cell || '—')}</th>`)
-    .join('')
-
-  const trs = parsed.rows
-    .map(
-      (row) =>
-        `<tr>${row
-          .map((cell, i) => `<td style="text-align:${align(parsed.cols[i])}">${escapeHtml(cell || '—')}</td>`)
-          .join('')}</tr>`,
-    )
-    .join('')
-
-  return `<table class="pg-threeline"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`
-}
 
 /** KaTeX 不是完整 LaTeX 引擎，所以按模式分档：公式与表格交给 KaTeX，文档只给结构骨架 */
 const result = computed<RenderResult>(() => {
@@ -162,11 +69,12 @@ const result = computed<RenderResult>(() => {
     return { ok: true, html: renderDocumentPreview(text).html, message: '', kind: 'document' }
   }
 
-  // table 模式：优先解析为标准三线表（HTML 可控线宽），解析失败回退 KaTeX
-  if (mode.value === 'table') {
-    const parsed = parseArray(text)
+  // 表格：array 练习与本站导出的 tabular / booktabs 都先走结构化解析，
+  // 解析成功就用 HTML 三线表呈现，不再让 \toprule 落进 KaTeX 报“检查括号”
+  if (mode.value === 'table' || text.includes('\\begin{tabular}')) {
+    const parsed = parseTableSource(text)
     if (parsed && (parsed.header.length > 0 || parsed.rows.length > 0)) {
-      return { ok: true, html: renderThreeLine(parsed), message: '', kind: 'table' }
+      return { ok: true, html: renderTableHtml(parsed), message: '', kind: 'table' }
     }
   }
 
@@ -197,6 +105,23 @@ const result = computed<RenderResult>(() => {
 })
 
 const lineRows = computed(() => source.value.split('\n').map((_, i) => i + 1))
+
+/** 结果表副本的逐格差异：只有真正改过值或列名时才算“手改” */
+const baselineDiff = computed(() => {
+  if (!props.baseline) return null
+  if (activeIndex.value !== props.baselineIndex) return null
+  return diffAgainstReport(debounced.value, props.baseline)
+})
+
+const handEdited = computed(() => baselineDiff.value?.edited ?? false)
+
+watch(
+  [debounced, activeIndex],
+  ([value, index]) => {
+    if (props.syncSource) emit('source-change', value, index)
+  },
+  { immediate: true },
+)
 
 const editorEl = ref<HTMLTextAreaElement | null>(null)
 const gutterEl = ref<HTMLElement | null>(null)
@@ -322,6 +247,7 @@ function onSweepEnd(): void {
           <span v-if="mode === 'document'" class="pg-proof-note">
             按源码结构排出的样张；插图与文献条目是占位，完整文档需本地编译
           </span>
+          <span v-if="handEdited" class="pg-hand">手改 · {{ baselineDiff?.items.length }} 处</span>
         </p>
 
         <div
@@ -348,6 +274,33 @@ function onSweepEnd(): void {
 
       <div class="pg-sweep" :class="{ 'is-sweeping': sweeping }" aria-hidden="true" @animationend="onSweepEnd" />
     </div>
+
+    <p v-if="baseline && baselineDiff && !handEdited && result.ok" class="pg-match">
+      已与第 04 章结果表逐格核对：未发现手改。
+    </p>
+
+    <details v-if="baselineDiff && handEdited" class="pg-diff" open>
+      <summary>
+        手改副本 · 与原结果表不同 {{ baselineDiff.items.length }} 处
+        <span>只核对不改写；结果表本身保持原值</span>
+      </summary>
+      <table class="pg-diff-table">
+        <thead>
+          <tr>
+            <th>位置</th>
+            <th>原值</th>
+            <th>现值</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="(item, index) in baselineDiff.items" :key="`${item.position}-${index}`">
+            <td>{{ item.position }}</td>
+            <td class="num pg-was">{{ item.original }}</td>
+            <td class="num pg-now">{{ item.current }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </details>
 
     <p class="sr-only" role="status" aria-live="polite">{{ announce }}</p>
   </figure>
@@ -614,6 +567,17 @@ function onSweepEnd(): void {
   color: var(--color-ink-subtle);
 }
 
+/* 手改标记：只在副本与结果表不一致时出现 */
+.pg-hand {
+  padding: 2px 8px;
+  border: 1px solid var(--color-proof);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  color: var(--color-proof);
+}
+
 .pg-proof-inner {
   padding: 18px 16px;
   min-height: 280px;
@@ -674,6 +638,23 @@ function onSweepEnd(): void {
   border-bottom: 1.5pt solid var(--color-ink);
   font-size: 13px;
   line-height: 1.6;
+}
+
+.pg-table :deep(.pg-threeline caption) {
+  caption-side: top;
+  padding-bottom: 6px;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--color-ink-muted);
+  text-align: left;
+}
+
+.pg-table :deep(.pg-threeline .pg-note) {
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--color-ink-subtle);
+  text-align: left;
+  white-space: normal;
 }
 
 .pg-table :deep(.pg-threeline thead th) {
@@ -1008,6 +989,84 @@ function onSweepEnd(): void {
   line-height: 1.7;
   color: var(--color-proof);
   text-align: left;
+}
+
+.pg-match {
+  margin: 0;
+  padding: 8px 14px;
+  border-top: 1px solid var(--color-line);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--color-win);
+}
+
+.pg-diff {
+  border-top: 1px solid var(--color-proof);
+  background: var(--color-proof-soft);
+}
+
+.pg-diff summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+  padding: 9px 14px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-proof);
+  list-style: none;
+}
+
+.pg-diff summary::-webkit-details-marker {
+  display: none;
+}
+
+.pg-diff summary span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--color-ink-subtle);
+}
+
+.pg-diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.pg-diff-table th,
+.pg-diff-table td {
+  padding: 5px 14px;
+  border-top: 1px solid color-mix(in srgb, var(--color-proof) 22%, transparent);
+  text-align: left;
+  color: var(--color-ink-muted);
+}
+
+.pg-diff-table th {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-proof);
+}
+
+.pg-diff-table td.num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pg-was {
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--color-ink-subtle) 60%, transparent);
+}
+
+.pg-now {
+  color: var(--color-proof);
 }
 
 .pg-sweep {

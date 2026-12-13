@@ -38,7 +38,7 @@ import { brachistochroneCurve, straightLineCurve, travelTime } from '@/algorithm
 import { analyzeMatrixGame, noSaddleGameMatrix, saddleGameMatrix } from '@/algorithms/game'
 import { mm1Metrics } from '@/algorithms/queueing'
 import { sampleTransition, simulateMarkov, stationaryDistribution } from '@/algorithms/markov'
-import { logisticFixedPoints, logisticStability } from '@/algorithms/difference'
+import { logisticFixedPoints, logisticStability, detectPeriod } from '@/algorithms/difference'
 import { arimaForecast, autocorrelation, firstDifference, makeArimaSeries } from '@/algorithms/arima'
 import { makeAnovaGroups, oneWayAnova } from '@/algorithms/anova'
 import { fisherDiscriminant, makeTwoClassData } from '@/algorithms/discriminant'
@@ -46,6 +46,7 @@ import { factorAnalysis, makeFactorCorrelation } from '@/algorithms/factor'
 import { fuzzyClusterPoints, lambdaClusters, similarityMatrix, transitiveClosure } from '@/algorithms/fuzzycluster'
 import { logisticEquilibria } from '@/algorithms/ode'
 import { algorithmMap, algorithms, categories, learningPaths } from '@/data/algorithms'
+import { datasetById } from '@/data/benchmarks'
 import { vizRegistry } from '@/components/viz/registry'
 import katex from 'katex'
 
@@ -461,7 +462,7 @@ describe('教材拓展模型', () => {
     expect(firstDifference([1, 3, 6])).toEqual([2, 3])
     const series = makeArimaSeries(40, 0.6, 0.3)
     expect(series.values).toHaveLength(40)
-    expect(series.differences).toHaveLength(40)
+    expect(series.differences).toHaveLength(series.values.length - 1)
     expect(series.acf[0]).toBeCloseTo(1, 9)
     const forecast = arimaForecast(series.values, 0.6, 0.3, 6)
     expect(forecast.forecast).toHaveLength(6)
@@ -581,5 +582,38 @@ describe('算法图鉴完整性', () => {
         }
       }
     }
+  })
+})
+
+describe('一致性比率与长期行为的数值口径', () => {
+  // 与 AhpViz 的「价格 vs 距离」滑块一致：4 阶判断矩阵，把 a12 拉到 8.0
+  it('AHP 四阶矩阵在 8.0 边界上 CR≈0.1106，越过了 0.1 需要建议调整', () => {
+    const baseWeights = [0.45, 0.25, 0.18, 0.12]
+    const matrix = baseWeights.map((rowWeight) =>
+      baseWeights.map((columnWeight) => rowWeight / columnWeight),
+    )
+    matrix[0]![1] = 8
+    matrix[1]![0] = 1 / 8
+
+    const result = ahpWeights(matrix)
+    // RI(4) = 0.90 → CR = CI / 0.90；旧实现用 RI[n] 取到 1.12，把 CR 压成 0.0889 误判为通过
+    expect(result.ci).toBeCloseTo(0.0995, 4)
+    expect(result.cr).toBeCloseTo(0.1106, 4)
+    expect(result.cr).toBeGreaterThanOrEqual(0.1)
+  })
+
+  it('AHP 五阶供应商判断矩阵 CR≈0.0313', () => {
+    const payload = datasetById('supplier-mcdm')!.payload
+    if (payload.kind !== 'mcdm') throw new Error('供应商数据集应为 MCDM 载荷')
+    const result = ahpWeights(payload.ahp)
+    // RI(5) = 1.12；旧实现按 RI[5] = 1.24 计算，会给出偏小的 0.0283
+    expect(result.cr).toBeCloseTo(0.0313, 4)
+    expect(result.cr).toBeLessThan(0.1)
+  })
+
+  it('差分方程在 r=3.50 的长期轨道是 4 周期，不能笼统归为混沌', () => {
+    expect(detectPeriod(3.5).period).toBe(4)
+    // 4 周期窗口内取邻近参数也应是 4 周期
+    expect(detectPeriod(3.5, 0.2, { steps: 4096 }).period).toBe(4)
   })
 })

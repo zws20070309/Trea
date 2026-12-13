@@ -1,5 +1,6 @@
 import { mean } from '@/core/math/stats'
 import { tTwoSidedP } from '@/core/math/dist'
+import { pairLossSeries } from './resampledT'
 
 export interface DmResult {
   statistic: number
@@ -8,27 +9,44 @@ export interface DmResult {
   meanDiff: number
   bandwidth: number
   degenerate: boolean
+  /** 实际参与检验的配对时点数 */
+  matched: number
 }
 
 /**
  * Diebold-Mariano 检验（一步预测）。
  * 损失差分用 Newey-West 估计长期方差，带宽取 floor(4·(N/100)^(2/9))。
  *
+ * 配对只在同一目标时点内进行：键对不上就返回 null，不按位置错位相减。
  * 退化情形：差分全为 0 → p=1；方差为 0 但均值非 0 → 标记 degenerate，调用方不应据此判显著。
  */
-export function dieboldMariano(lossA: number[], lossB: number[]): DmResult | null {
-  const n = Math.min(lossA.length, lossB.length)
-  if (n < 3) return null
+export function dieboldMariano(
+  lossA: number[],
+  lossB: number[],
+  keysA?: string[],
+  keysB?: string[],
+): DmResult | null {
+  const paired = pairLossSeries({ losses: lossA, keys: keysA }, { losses: lossB, keys: keysB })
+  if (!paired) return null
 
-  const d: number[] = []
-  for (let i = 0; i < n; i++) d.push(lossA[i]! - lossB[i]!)
+  const d = paired.differences
+  const n = d.length
+  if (n < 3) return null
 
   const meanDiff = mean(d)
   let maxAbs = 0
   for (const value of d) maxAbs = Math.max(maxAbs, Math.abs(value))
 
   if (maxAbs <= 1e-15) {
-    return { statistic: 0, df: n - 1, p: 1, meanDiff: 0, bandwidth: 0, degenerate: false }
+    return {
+      statistic: 0,
+      df: n - 1,
+      p: 1,
+      meanDiff: 0,
+      bandwidth: 0,
+      degenerate: false,
+      matched: paired.matched,
+    }
   }
 
   const demeaned = d.map((value) => value - meanDiff)
@@ -54,6 +72,7 @@ export function dieboldMariano(lossA: number[], lossB: number[]): DmResult | nul
       meanDiff,
       bandwidth,
       degenerate: true,
+      matched: paired.matched,
     }
   }
 
@@ -65,5 +84,6 @@ export function dieboldMariano(lossA: number[], lossB: number[]): DmResult | nul
     meanDiff,
     bandwidth,
     degenerate: false,
+    matched: paired.matched,
   }
 }

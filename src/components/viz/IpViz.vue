@@ -5,6 +5,7 @@ import { readPalette } from './palette'
 import { useCanvasStage } from './useCanvasStage'
 import { useSimLoop } from './useSimLoop'
 import { sampleIpModel, solveIntegerLp } from '@/algorithms/ip'
+import { solveTwoVariableLp } from '@/algorithms/lp'
 import type { MetricItem } from './types'
 
 const palette = readPalette()
@@ -20,6 +21,70 @@ const model = computed(() => ({
   objective: { c1: 3, c2: c2.value },
 }))
 const result = computed(() => solveIntegerLp(model.value))
+
+function feasibleAt(x: number, y: number): boolean {
+  return model.value.constraints.every((constraint) => constraint.a * x + constraint.b * y <= constraint.c + 1e-9)
+}
+
+function objectiveAt(x: number, y: number): number {
+  return model.value.objective.c1 * x + model.value.objective.c2 * y
+}
+
+interface Candidate {
+  x: number
+  y: number
+  feasible: boolean
+  value: number
+}
+
+/** 松弛解、向下取整、四舍五入三个候选，与枚举得到的整数最优放在一起对比 */
+const rounding = computed(() => {
+  const lp = result.value.lp.best
+  if (!lp) return null
+  const build = (x: number, y: number): Candidate => ({
+    x,
+    y,
+    feasible: feasibleAt(x, y),
+    value: objectiveAt(x, y),
+  })
+  return {
+    floor: build(Math.floor(lp.x + 1e-9), Math.floor(lp.y + 1e-9)),
+    nearest: build(Math.round(lp.x), Math.round(lp.y)),
+    integral: Math.abs(lp.x - Math.round(lp.x)) < 1e-9 && Math.abs(lp.y - Math.round(lp.y)) < 1e-9,
+  }
+})
+
+/**
+ * 分枝定界只作讲解：这里真的去解两个子模型的线性松弛，得到左右两支的上界，
+ * 再和当前整数可行值比较，标出能不能剪枝。整数最优本身仍由格点枚举得到。
+ */
+const branch = computed(() => {
+  const lp = result.value.lp.best
+  const incumbent = result.value.best?.value ?? null
+  if (!lp) return null
+  const floorX = Math.floor(lp.x + 1e-9)
+  const ceilX = Math.ceil(lp.x - 1e-9)
+  if (ceilX - floorX < 1) return null
+  const objectives = model.value.objective
+  const left = solveTwoVariableLp(objectives, [
+    ...model.value.constraints,
+    { a: 1, b: 0, c: floorX },
+  ])
+  const right = solveTwoVariableLp(objectives, [
+    ...model.value.constraints,
+    { a: -1, b: 0, c: -ceilX },
+  ])
+  return {
+    floorX,
+    ceilX,
+    left,
+    right,
+    incumbent,
+    leftPruned: incumbent !== null && left.bestValue <= incumbent + 1e-9,
+    rightPruned: incumbent !== null && right.bestValue <= incumbent + 1e-9,
+  }
+})
+
 const frame = useSimLoop({ step, draw, interval: 1000 })
 const { playing, speed, done } = frame
 
@@ -40,8 +105,11 @@ const metrics = computed<MetricItem[]>(() => {
 function step(): boolean {
   if (stepIndex.value >= 4) {
     const lp = result.value.lp.best
+    const floorPoint = rounding.value?.floor
     narration.value = lp
-      ? `松弛解 (${lp.x.toFixed(2)}, ${lp.y.toFixed(2)}) 只是上界；取整后可能不可行。真正的最优整数解是 (${result.value.best?.x}, ${result.value.best?.y})，目标值 ${result.value.best?.value}。`
+      ? floorPoint
+        ? `松弛解 (${lp.x.toFixed(2)}, ${lp.y.toFixed(2)}) 目标值 ${result.value.lp.bestValue.toFixed(2)} 只是上界；直接取整得 (${floorPoint.x}, ${floorPoint.y})，目标值 ${floorPoint.value}${floorPoint.feasible ? '，虽然可行但不是最好' : '，而且不可行'}。枚举得到的最优整数解是 (${result.value.best?.x}, ${result.value.best?.y})，目标值 ${result.value.best?.value}。`
+        : `松弛解 (${lp.x.toFixed(2)}, ${lp.y.toFixed(2)}) 只是上界。枚举得到的最优整数解是 (${result.value.best?.x}, ${result.value.best?.y})，目标值 ${result.value.best?.value}。`
       : '这个整数问题没有可行解。'
     codeLine.value = 5
     return false
@@ -52,16 +120,19 @@ function step(): boolean {
     narration.value = '第 1 步：先解线性松弛。可行域是一个多边形，最优解落在顶点上——但它不一定是整数点。'
   } else if (stepIndex.value === 2) {
     codeLine.value = 2
-    narration.value = '第 2 步：把所有满足约束的整数格点标出来。整数最优只能从这些点里选，不能对小数解直接四舍五入。'
+    narration.value = '第 2 步：把所有满足约束的整数格点标出来。本页的整数最优就是在这些格点上逐个比较得到的（枚举），分枝定界只作讲解。'
   } else if (stepIndex.value === 3) {
-    const lp = result.value.lp.best
-    narration.value = lp
-      ? `第 3 步：分枝定界会围绕小数变量切一刀，例如把可行域分成 x ≤ ${Math.floor(lp.x)} 与 x ≥ ${Math.ceil(lp.x)} 两支，再用上界剪枝。`
-      : '第 3 步：分枝定界通过不断切分可行域来缩小搜索范围。'
+    const info = branch.value
+    narration.value = info
+      ? `第 3 步（讲解）：分枝定界围绕分数变量切一刀，左支 x ≤ ${info.floorX} 的松弛上界是 ${info.left.bestValue.toFixed(2)}，右支 x ≥ ${info.ceilX} 的上界是 ${info.right.bestValue.toFixed(2)}；与当前整数可行值 ${info.incumbent ?? '—'} 相比就能剪枝。`
+      : '第 3 步：松弛解已经是整数点，不需要分枝。'
     codeLine.value = 5
   } else {
     codeLine.value = 5
-    narration.value = `第 4 步：在所有整数格点中比较目标值，(${result.value.best?.x}, ${result.value.best?.y}) 取得最大值 ${result.value.best?.value}。`
+    const floorPoint = rounding.value?.floor
+    narration.value = floorPoint
+      ? `第 4 步：在所有整数格点中比较目标值，(${result.value.best?.x}, ${result.value.best?.y}) 取得最大值 ${result.value.best?.value}；向下取整只到 (${floorPoint.x}, ${floorPoint.y})，目标值 ${floorPoint.value}，所以不能直接把松弛解取整当答案。`
+      : `第 4 步：在所有整数格点中比较目标值，(${result.value.best?.x}, ${result.value.best?.y}) 取得最大值 ${result.value.best?.value}。`
   }
   return stepIndex.value < 4
 }
@@ -88,6 +159,10 @@ function setSpeed(value: number): void {
 }
 
 const { bindCanvas, context, size } = useCanvasStage(draw)
+
+function boundText(value: number): string {
+  return Number.isFinite(value) ? value.toFixed(2) : '不可行'
+}
 
 function draw(_alpha: number): void {
   const ctx = context()
@@ -162,8 +237,8 @@ function draw(_alpha: number): void {
   }
 
   if (stepIndex.value >= 3 && result.value.lp.best) {
-    const floorX = Math.floor(result.value.lp.best.x)
-    const ceilX = Math.ceil(result.value.lp.best.x)
+    const floorX = Math.floor(result.value.lp.best.x + 1e-9)
+    const ceilX = Math.ceil(result.value.lp.best.x - 1e-9)
     ctx.setLineDash([5, 5])
     ctx.strokeStyle = palette.danger
     ctx.lineWidth = 1.3
@@ -180,6 +255,8 @@ function draw(_alpha: number): void {
     ctx.font = '10px system-ui, sans-serif'
     ctx.fillText(`x ≤ ${floorX}`, px(floorX) - 26, top + 12)
     ctx.fillText(`x ≥ ${ceilX}`, px(ceilX) + 4, top + 12)
+    // 这两条线只是讲解用的分枝位置，本页的整数最优来自格点枚举
+    ctx.fillText('分枝位置（讲解）', px(floorX) - 58, top + 26)
   }
 
   if (stepIndex.value >= 1 && result.value.lp.best) {
@@ -191,6 +268,23 @@ function draw(_alpha: number): void {
     ctx.fillStyle = palette.brand
     ctx.font = '10px system-ui, sans-serif'
     ctx.fillText('LP 最优（分数）', px(result.value.lp.best.x) + 9, py(result.value.lp.best.y) - 8)
+  }
+
+  // 向下取整的格点：和整数最优放在同一张图里才能看出「取整会丢多少」
+  const floorPoint = rounding.value?.floor
+  if (stepIndex.value >= 4 && floorPoint) {
+    ctx.beginPath()
+    ctx.arc(px(floorPoint.x), py(floorPoint.y), 5.5, 0, Math.PI * 2)
+    ctx.strokeStyle = palette.danger
+    ctx.lineWidth = 1.8
+    ctx.stroke()
+    ctx.fillStyle = palette.danger
+    ctx.font = '10px system-ui, sans-serif'
+    ctx.fillText(
+      `取整 (${floorPoint.x}, ${floorPoint.y}) = ${floorPoint.value}${floorPoint.feasible ? '' : '（不可行）'}`,
+      px(floorPoint.x) + 8,
+      py(floorPoint.y) - 10,
+    )
   }
 
   if (stepIndex.value >= 4 && result.value.best) {
@@ -208,7 +302,7 @@ function draw(_alpha: number): void {
 <template>
   <VizFrame
     title="整数规划 · 松弛、格点与分枝"
-    subtitle="浅色多边形是松弛可行域；黑点是可行整数格点，绿色才是整数最优"
+    subtitle="浅色多边形是松弛可行域；黑点是可行整数格点，绿色才是整数最优。本页用格点枚举求整数最优，分枝定界只作讲解"
     stage-label="整数规划分枝定界动画"
     :narration="narration"
     :pseudocode="[
@@ -234,14 +328,57 @@ function draw(_alpha: number): void {
         :ref="bindCanvas"
         class="h-[330px] w-full sm:h-[420px] lg:h-[460px]"
         role="img"
-        aria-label="整数规划动画：线性松弛的分数最优点、可行整数格点与整数最优解。"
+        aria-label="整数规划动画：线性松弛的分数最优点、可行整数格点、向下取整点与整数最优解。"
       />
+
+      <div class="mt-3 rounded border border-line bg-paper-2 px-3 py-2 text-[11px] leading-relaxed text-ink-muted">
+        <p class="text-xs font-medium text-ink">求解方式与「取整」对照</p>
+        <p class="mt-1">
+          本页的整数最优先在格点上逐个比较（枚举）；分枝定界只作讲解，虚线位置与下面的分支上界来自对子模型的线性松弛。
+        </p>
+        <div class="num mt-2 grid gap-x-4 gap-y-0.5 sm:grid-cols-2">
+          <p>
+            松弛解 ({{ result.lp.best?.x.toFixed(2) ?? '—' }}, {{ result.lp.best?.y.toFixed(2) ?? '—' }})
+            → {{ Number.isFinite(result.lp.bestValue) ? result.lp.bestValue.toFixed(2) : '—' }}
+          </p>
+          <p v-if="rounding">
+            向下取整 ({{ rounding.floor.x }}, {{ rounding.floor.y }}) → {{ rounding.floor.value }}
+            {{ rounding.floor.feasible ? '' : '（不可行）' }}
+          </p>
+          <p v-if="rounding">
+            四舍五入 ({{ rounding.nearest.x }}, {{ rounding.nearest.y }}) → {{ rounding.nearest.value }}
+            {{ rounding.nearest.feasible ? '' : '（不可行）' }}
+          </p>
+          <p v-if="result.best">
+            整数最优 ({{ result.best.x }}, {{ result.best.y }}) → {{ result.best.value }}
+          </p>
+        </div>
+        <p v-if="rounding && result.best" class="mt-1">
+          <template v-if="!rounding.floor.feasible">
+            取整点甚至不可行；整数最优 ({{ result.best.x }}, {{ result.best.y }}) 只能靠枚举或分枝定界找到。
+          </template>
+          <template v-else-if="rounding.nearest.value < result.best.value">
+            取整只有 {{ rounding.nearest.value }}，比整数最优 {{ result.best.value }} 少
+            {{ result.best.value - rounding.nearest.value }}：不能把松弛解直接取整当答案。
+          </template>
+          <template v-else>
+            这个 c₂ 下取整恰好落在整数最优上，但这是巧合，换一个目标系数就会分开。
+          </template>
+        </p>
+        <p v-if="branch" class="num mt-1">
+          分枝（讲解）：左支 x ≤ {{ branch.floorX }} 的松弛上界 {{ boundText(branch.left.bestValue) }}
+          {{ branch.leftPruned ? '≤ 当前可行值，剪枝' : '仍可能更好，继续分枝' }}；
+          右支 x ≥ {{ branch.ceilX }} 的上界 {{ boundText(branch.right.bestValue) }}
+          {{ branch.rightPruned ? '≤ 当前可行值，剪枝' : '仍可能更好，继续分枝' }}。
+        </p>
+      </div>
     </template>
 
     <template #legend>
       <span class="flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-full border-2 border-brand" /> 松弛最优</span>
+      <span class="flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-full border-2 border-danger" /> 取整格点</span>
       <span class="flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-full bg-win" /> 整数最优</span>
-      <span>虚线是分枝切分的位置</span>
+      <span>虚线是分枝位置（讲解）</span>
     </template>
 
     <template #params>

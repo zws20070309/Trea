@@ -140,6 +140,14 @@ export function runOptimization(
   }
 
   const sorted = [...runs].sort((a, b) => a.length - b.length)
+  /** 并列名次：长度相同（容差 1e-9）的算法共享同一名次，下一名跳号 */
+  const rankAt = (index: number): number => {
+    let rank = 1
+    for (let i = 0; i < index; i++) {
+      if (sorted[i]!.length < sorted[index]!.length - 1e-9) rank++
+    }
+    return rank
+  }
   const colorFor = (id: string): string => {
     const index = dataset.algorithms.findIndex((algorithm) => algorithm.id === id)
     return ROW_COLORS[Math.max(0, index) % ROW_COLORS.length]!
@@ -150,7 +158,7 @@ export function runOptimization(
     return {
       id: run.id,
       name: run.name,
-      rank: index + 1,
+      rank: rankAt(index),
       colorVar: colorFor(run.id),
       cells: [
         run.length.toFixed(3),
@@ -162,8 +170,13 @@ export function runOptimization(
 
   const best = sorted[0]
   const improvement = best ? ((baseline.length - best.length) / baseline.length) * 100 : 0
+  const bestRuns = best
+    ? sorted.filter((run) => Math.abs(run.length - best.length) <= 1e-9)
+    : []
   const summary = best
-    ? `在同一张 14 点地图上，${best.name} 找到最短巡回 ${best.length.toFixed(3)}，比最近邻 + 2-opt 基线短 ${improvement.toFixed(1)}%。`
+    ? bestRuns.length > 1
+      ? `在同一张 14 点地图上，${bestRuns.map((run) => run.name).join('、')} 并列最短巡回 ${best.length.toFixed(3)}（长度相同按并列名次显示），比最近邻 + 2-opt 基线短 ${improvement.toFixed(1)}%。`
+      : `在同一张 14 点地图上，${best.name} 找到最短巡回 ${best.length.toFixed(3)}，比最近邻 + 2-opt 基线短 ${improvement.toFixed(1)}%。`
     : '请选择至少两个算法。'
 
   const series = runs

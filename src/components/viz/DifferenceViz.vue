@@ -4,7 +4,7 @@ import VizFrame from './VizFrame.vue'
 import { readPalette } from './palette'
 import { useCanvasStage } from './useCanvasStage'
 import { useSimLoop } from './useSimLoop'
-import { cobwebSegments, logisticMap, logisticOrbit, logisticStability } from '@/algorithms/difference'
+import { cobwebSegments, detectPeriod, logisticMap, logisticOrbit, logisticStability } from '@/algorithms/difference'
 import type { MetricItem } from './types'
 
 const palette = readPalette()
@@ -20,6 +20,14 @@ const narration = ref(
 const orbit = computed(() => logisticOrbit(r.value, start, TOTAL_STEPS))
 const segments = computed(() => cobwebSegments(r.value, start, TOTAL_STEPS))
 const stability = computed(() => logisticStability(r.value))
+/** 长轨道周期检测：短轨道只用来逐步讲解，判断文案一律引用长轨道结果 */
+const detection = computed(() => detectPeriod(r.value, start))
+/** 末段一个完整周期的点：直接标在蛛网图的对角线上，和底部点带相互印证 */
+const cyclePoints = computed(() => {
+  const period = detection.value.period
+  if (!period || period > 12) return []
+  return detection.value.recent.slice(-period)
+})
 const reveal = computed(() => {
   const schedule = [2, 4, 8, 12, 16, TOTAL_STEPS]
   return schedule[Math.min(stepIndex.value, schedule.length - 1)]!
@@ -29,9 +37,10 @@ const { playing, speed, done } = frame
 
 const behavior = computed(() => {
   if (r.value < 1) return '趋于 0'
-  if (r.value < 3) return '收敛到平衡点'
-  if (r.value < 3.45) return '周期振荡'
-  return '混沌'
+  const period = detection.value.period
+  if (period === null) return '该窗口未识别'
+  if (period === 1) return '收敛到平衡点'
+  return `周期 ${period} 振荡`
 })
 
 const metrics = computed<MetricItem[]>(() => [
@@ -41,12 +50,19 @@ const metrics = computed<MetricItem[]>(() => [
     label: '|f′(x*)|',
     value: stability.value[1] ? Math.abs(stability.value[1].derivative).toFixed(2) : '—',
   },
-  { label: '长期行为', value: behavior.value },
+  {
+    label: '长轨道周期',
+    value: detection.value.period === null ? '未识别' : String(detection.value.period),
+  },
 ])
 
 function step(): boolean {
   if (stepIndex.value >= 5) {
-    narration.value = `r=${r.value.toFixed(2)} 时，轨道表现为「${behavior.value}」。差分方程对参数非常敏感，同一个模型换一个 r 就可能从稳定变成混沌。`
+    const period = detection.value.period
+    narration.value =
+      period === null
+        ? `r=${r.value.toFixed(2)}：长轨道共 ${detection.value.steps} 代，丢弃前 ${detection.value.transient} 代过渡段后，按容差 ${detection.value.tolerance} 没有认出短周期。这只是「该窗口未识别」，不能据此断言混沌。`
+        : `r=${r.value.toFixed(2)}：长轨道共 ${detection.value.steps} 代，丢弃前 ${detection.value.transient} 代过渡段后，按容差 ${detection.value.tolerance} 检测到最小周期 ${period}。短轨道只负责讲解每一步，判断以长轨道读数为准。`
     codeLine.value = 5
     return false
   }
@@ -65,7 +81,7 @@ function step(): boolean {
     narration.value = `第 4 步：在非零平衡点处计算导数 |f′|=|r(1−2x*)|。当前值为 ${stability.value[1] ? Math.abs(stability.value[1].derivative).toFixed(2) : '—'}，小于 1 时稳定。`
   } else {
     codeLine.value = 4
-    narration.value = '第 5 步：从初值开始迭代，蛛网图在抛物线与对角线之间来回折，折线的收敛或发散就是稳定性的几何表现。'
+    narration.value = `第 5 步：短轨道（前 ${TOTAL_STEPS} 代）逐段画出蛛网折线，看清每一步怎么折；长期行为要看下方的长轨道读数：当前检测周期为 ${detection.value.period === null ? '未识别' : detection.value.period}。`
   }
   return stepIndex.value < 5
 }
@@ -104,7 +120,7 @@ function draw(_alpha: number): void {
   const left = 52
   const top = 30
   const width = stage.width - 86
-  const height = stage.height - 80
+  const height = stage.height - 118
   const px = (x: number): number => left + x * width
   const py = (y: number): number => top + (1 - y) * height
 
@@ -176,18 +192,65 @@ function draw(_alpha: number): void {
     ctx.stroke()
   })
 
+  // 末段一个周期的点直接叠在蛛网图上：与底部点带一起核对「重复的是这几个位置」
+  if (cyclePoints.value.length > 0) {
+    cyclePoints.value.forEach((value, index) => {
+      ctx.beginPath()
+      ctx.arc(px(value), py(value), 6, 0, Math.PI * 2)
+      ctx.strokeStyle = palette.series[1]!
+      ctx.lineWidth = 1.6
+      ctx.stroke()
+      ctx.fillStyle = palette.series[1]!
+      ctx.font = '9px system-ui, sans-serif'
+      ctx.fillText(String(index + 1), Math.min(px(value) + 8, left + width - 12), py(value) - 6)
+    })
+    ctx.fillStyle = palette.series[1]!
+    ctx.font = '9px system-ui, sans-serif'
+    ctx.textAlign = 'right'
+    ctx.fillText(
+      `末段 ${cyclePoints.value.length} 点循环（编号见圆环）`,
+      left + width - 4,
+      top + height - 6,
+    )
+    ctx.textAlign = 'left'
+  }
+
   ctx.fillStyle = palette.win
   ctx.font = '10px system-ui, sans-serif'
   ctx.fillText('绿圈：稳定平衡点', left + 12, top + 16)
   ctx.fillStyle = palette.danger
   ctx.fillText('红圈：不稳定平衡点', left + 12, top + 32)
+
+  // 长轨道末段：把最近若干代画成一条点带，重复位置一眼可数
+  const recent = detection.value.recent
+  const stripTop = top + height + 30
+  const stripHeight = 18
+  ctx.strokeStyle = palette.line
+  ctx.lineWidth = 1
+  ctx.strokeRect(left, stripTop, width, stripHeight)
+  recent.forEach((value, index) => {
+    const x = left + (index / Math.max(1, recent.length - 1)) * width
+    const y = stripTop + stripHeight - Math.min(1, Math.max(0, value)) * stripHeight
+    ctx.beginPath()
+    ctx.arc(x, y, 2, 0, Math.PI * 2)
+    ctx.fillStyle = palette.category.prediction
+    ctx.fill()
+  })
+  ctx.fillStyle = palette.muted
+  ctx.font = '10px system-ui, sans-serif'
+  ctx.fillText(
+    `长轨道末 ${recent.length} 代 · ${detection.value.period === null ? '最小周期：该窗口未识别' : `最小周期 ${detection.value.period}`} · 容差 ${detection.value.tolerance}`,
+    left,
+    stripTop + stripHeight + 24,
+  )
+  ctx.fillText(`r = ${r.value.toFixed(2)} · ${behavior.value}`, left + width - 130, top - 8)
 }
 </script>
 
 <template>
   <VizFrame
     title="差分方程 · 虫口模型与蛛网图"
-    subtitle="曲线是 x_{n+1}=r·x_n(1−x_n)，虚线是对角线；折线记录一代代迭代"
+    subtitle="曲线是 x_{n+1}=r·x_n(1−x_n)，虚线是对角线；折线记录短轨道，底部点带是长轨道末段"
     stage-label="差分方程蛛网图动画"
     :narration="narration"
     :pseudocode="[
@@ -213,7 +276,7 @@ function draw(_alpha: number): void {
         :ref="bindCanvas"
         class="h-[330px] w-full sm:h-[420px] lg:h-[460px]"
         role="img"
-        aria-label="差分方程动画：Logistic 抛物线、对角线与蛛网迭代折线。"
+        aria-label="差分方程动画：Logistic 抛物线、对角线与蛛网迭代折线，底部为长轨道末段点带与检测到的周期。"
       />
     </template>
 
@@ -221,6 +284,8 @@ function draw(_alpha: number): void {
       <span class="flex items-center gap-1.5"><span class="inline-block h-0.5 w-4 bg-cat-pred" /> 迭代函数</span>
       <span class="flex items-center gap-1.5"><span class="inline-block h-0.5 w-4 bg-brand" /> 蛛网折线</span>
       <span>交点越陡，越容易失稳</span>
+      <span>圆环 = 长轨道末段一个周期的点（编号顺序）</span>
+      <span>底部点带：丢弃过渡段后的长轨道末段，用来核对最小周期</span>
     </template>
 
     <template #params>
@@ -231,7 +296,8 @@ function draw(_alpha: number): void {
         <input v-model.number="r" type="range" min="0.6" max="3.9" step="0.05" class="mt-1 w-full accent-brand" />
       </label>
       <p class="text-[11px] leading-relaxed text-ink-subtle">
-        r 从 2.8 调到 3.2：平衡点由稳定转为振荡；再往上到 3.8 附近会进入混沌。初值固定为 0.2。
+        r=3.2 时是 2 周期；把 r 调到 3.50，长轨道（丢弃前 512 代、容差 1e-9）会检出 4 周期。
+        再往上，窗口里可能认不出短周期，那只说明「该窗口未识别」，不能据此证明混沌。初值固定为 0.2。
       </p>
     </template>
   </VizFrame>

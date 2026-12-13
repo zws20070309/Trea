@@ -146,6 +146,89 @@ describe('复现包', () => {
   })
 })
 
+/** 在临时目录里跑 evaluate.py，可选地篡改某个文件后再跑 */
+function runEvaluate(
+  files: ReturnType<typeof buildBundle>,
+  mutate?: (contents: Record<string, string>) => void,
+): { status: number | null; output: string } {
+  const dir = mkdtempSync(join(tmpdir(), 'whitebox-evaluate-'))
+  try {
+    const contents: Record<string, string> = {}
+    for (const file of files) contents[file.name] = file.content
+    mutate?.(contents)
+    for (const [name, content] of Object.entries(contents)) {
+      writeFileSync(join(dir, name), content, 'utf8')
+    }
+    const run = spawnSync('python', ['evaluate.py'], { cwd: dir, encoding: 'utf8' })
+    return { status: run.status, output: `${run.stdout ?? ''}${run.stderr ?? ''}` }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+function mutatePredictions(
+  contents: Record<string, string>,
+  rewrite: (header: string, rows: string[]) => string[],
+): void {
+  const [header, ...rows] = contents['predictions.csv']!.trim().split('\n')
+  contents['predictions.csv'] = `${rewrite(header!, rows).join('\n')}\n`
+}
+
+/** evaluate.py 通过时打印的结论文案，反例里绝不允许出现 */
+const SUCCESS_LINE = '三项描述性指标的复算差值均在'
+
+describe('Python 复算的反例：被改动的复现包必须报错', () => {
+  it.skipIf(!pythonAvailable)('predictions.csv 只剩表头（空预测）时应以非零码退出并说明原因', () => {
+    const { files } = fixture()
+    const { status, output } = runEvaluate(files, (contents) => {
+      mutatePredictions(contents, (header) => [header])
+    })
+    // 旧实现遍历空的预测分组，一行都不比对，直接打印「通过」
+    expect(output).not.toContain(SUCCESS_LINE)
+    expect(status, output).not.toBe(0)
+    expect(output).toMatch(/缺|空|不一致|失败|覆盖|行数|不匹配|FAIL/)
+  })
+
+  it.skipIf(!pythonAvailable)('predictions.csv 缺少 Mean 模型时不得跳过，应报错', () => {
+    const files = forecastFixture()
+    const { status, output } = runEvaluate(files, (contents) => {
+      mutatePredictions(contents, (header, rows) => [
+        header,
+        ...rows.filter((row) => !row.startsWith('mean,')),
+      ])
+    })
+    // 旧实现只遍历 predictions.csv 里出现过的模型，fold_metrics.csv 里的 mean 被静默忽略
+    expect(output).not.toContain(SUCCESS_LINE)
+    expect(status, output).not.toBe(0)
+    expect(output).toMatch(/mean|缺|不一致|失败|覆盖|模型|FAIL/)
+  })
+
+  it.skipIf(!pythonAvailable)('predictions.csv 整行重复时不得通过（行数/行号必须核对）', () => {
+    const { files } = fixture()
+    const { status, output } = runEvaluate(files, (contents) => {
+      mutatePredictions(contents, (header, rows) => [header, ...rows, ...rows])
+    })
+    // 每行都复制一份，RMSE / MAE / R² 的均值不变，旧实现照旧打印「通过」
+    expect(output).not.toContain(SUCCESS_LINE)
+    expect(status, output).not.toBe(0)
+    expect(output).toMatch(/重复|行|覆盖|不一致|失败|FAIL/)
+  })
+
+  it.skipIf(!pythonAvailable)('单行预测被改动（错真值）时必须报错', () => {
+    const { files } = fixture()
+    const { status, output } = runEvaluate(files, (contents) => {
+      mutatePredictions(contents, (header, rows) => {
+        const cells = rows[0]!.split(',')
+        cells[3] = String(Number(cells[3]) + 25)
+        return [header, cells.join(','), ...rows.slice(1)]
+      })
+    })
+    expect(output).not.toContain(SUCCESS_LINE)
+    expect(status, output).not.toBe(0)
+    expect(output).toMatch(/不一致|失败|FAIL/)
+  })
+})
+
 describe('Python 交叉复算', () => {
   it.skipIf(!pythonAvailable)('evaluate.py 与导出指标在 1e-9 内一致', () => {
     const { files } = fixture()

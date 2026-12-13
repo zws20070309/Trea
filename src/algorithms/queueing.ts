@@ -74,3 +74,38 @@ export function simulateMm1(
 
   return { events, horizon, averageWait, maxQueue }
 }
+
+export interface QueueSnapshot {
+  /** 系统中人数（排队 + 正在服务） */
+  system: number
+  /** 正在等待的人数 */
+  waiting: number
+  /** 正在服务的人数（0 或 1） */
+  inService: number
+}
+
+/** 时刻 t 的瞬时队长；它与稳态理论 L 不是同一个量 */
+export function queueAt(simulation: QueueSimulation, time: number): QueueSnapshot {
+  let system = 0
+  let waiting = 0
+  for (const event of simulation.events) {
+    if (event.arrival <= time && event.end > time) {
+      system++
+      if (event.start > time) waiting++
+    }
+  }
+  return { system, waiting, inService: system - waiting }
+}
+
+/**
+ * 时间平均队长：对 L(t) 在 [0, horizon] 上积分再除以 horizon。
+ * 每个顾客贡献的占用时长为 end − arrival，求和即为积分。
+ */
+export function timeAverageQueue(simulation: QueueSimulation): number {
+  const integral = simulation.events.reduce(
+    (sum, event) =>
+      sum + Math.max(0, Math.min(event.end, simulation.horizon) - event.arrival),
+    0,
+  )
+  return simulation.horizon > 0 ? integral / simulation.horizon : 0
+}

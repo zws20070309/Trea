@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { runComparison } from '@/core/validation/run'
+import { protocolFor } from '@/core/prepare'
+import { decide } from '@/core/verdict/decide'
 
 function linearSeries(n: number): { x: number[][]; y: number[] } {
   const x: number[][] = []
@@ -78,5 +80,54 @@ describe('对比运行器', () => {
     const naive = result.models.find((model) => model.familyId === 'naive')!
     expect(trend.loss).toBeLessThan(naive.loss)
     expect(result.lossSeries['naive']).toHaveLength(12)
+  })
+
+  /**
+   * 40 行里只有第 0 行有 z=1，其余 39 行 z=0：
+   * 一旦第 0 行被划进测试集，训练集里 z 列全为 0，设计矩阵秩亏，OLS 在该折抛错。
+   * 旧实现把失败折 catch 掉、用剩下的折求均值，覆盖率 80% 却照样判「明确胜出」。
+   */
+  it('OLS 有折跑不通时不得给出「明确胜出」，并要保留失败折与覆盖率', () => {
+    const n = 40
+    const x: number[][] = []
+    const y: number[] = []
+    for (let i = 0; i < n; i++) {
+      const z = i === 0 ? 1 : 0
+      x.push([i, z])
+      y.push(2 + 3 * i + 100 * z + Math.sin(i))
+    }
+    const protocol = protocolFor(n)
+    const result = runComparison({
+      mode: 'regression',
+      x,
+      y,
+      familyIds: ['ols', 'tree'],
+      repetitions: protocol.repetitions,
+      folds: protocol.folds,
+      seed: 20261213,
+      mainMetric: 'rmse',
+    })
+
+    const ols = result.models.find((model) => model.familyId === 'ols')!
+    const tree = result.models.find((model) => model.familyId === 'tree')!
+    const planned = protocol.repetitions * protocol.folds
+    // 每个重复恰好有一折把唯一带 z=1 的那一行划进测试集，因此失败折数 = 重复数
+    const failedExpected = protocol.repetitions
+
+    // 回归树不依赖 z 列，应当跑满全部折
+    expect(tree.folds).toHaveLength(planned)
+
+    // 覆盖率字段固定在 ModelRun 上：failedFolds / coverage（完成折 / 计划折）。
+    const coverage = ols as unknown as { failedFolds?: number; coverage?: number }
+    expect(coverage.failedFolds, '运行结果没有保留失败折数量').toBe(failedExpected)
+    expect(coverage.coverage, '运行结果没有保留覆盖率').toBeCloseTo(
+      (planned - failedExpected) / planned,
+      10,
+    )
+
+    const verdict = decide(result)
+    expect(verdict.state, verdict.headline).not.toBe('win')
+    expect(verdict.label).not.toBe('明确胜出')
+    expect(verdict.headline).toMatch(/覆盖|不足|无法比较|暂不/)
   })
 })

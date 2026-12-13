@@ -5,6 +5,17 @@ import { algorithms, categories, countOf } from '@/data/algorithms'
 
 type CategoryId = (typeof categories)[number]['id']
 
+/** 首页任务入口：用「我要做什么」代替算法分类名，降低第一次使用者的门槛 */
+const prompts: Record<CategoryId, string> = {
+  optimization: '我要在约束里找最好解',
+  evaluation: '我要给方案排序',
+  prediction: '我想推下个月',
+  clustering: '我不清楚数据分几组',
+  graph: '我要找最短路线',
+  simulation: '我想把随机情况跑很多次',
+  data: '我想先补齐并压缩数据',
+}
+
 const pinnedId = ref<CategoryId>(categories[0]!.id)
 const hoverId = ref<CategoryId | null>(null)
 const activeId = computed(() => hoverId.value ?? pinnedId.value)
@@ -392,8 +403,8 @@ onBeforeUnmount(() => {
           <CategoryGlyph :category="category.id" class="h-7 w-7" />
         </span>
         <span class="min-w-0 flex-1 text-left">
-          <span class="block text-sm font-medium text-ink">{{ category.label }}</span>
-          <span class="mt-0.5 block text-[10px] text-ink-subtle">{{ category.blurb }}</span>
+          <span class="block text-sm font-medium text-ink">{{ prompts[category.id] }}</span>
+          <span class="mt-0.5 block text-[10px] text-ink-subtle">{{ category.label }}</span>
         </span>
         <span class="num task-count">{{ countOf(category.id) }}</span>
       </button>
@@ -417,7 +428,8 @@ onBeforeUnmount(() => {
         </p>
         <div class="mt-3 flex items-start justify-between gap-4">
           <div>
-            <h3 class="text-[28px] font-semibold tracking-tight text-ink">{{ active.label }}</h3>
+            <h3 class="text-[28px] font-semibold tracking-tight text-ink">{{ prompts[active.id] }}</h3>
+            <p class="mt-1 text-[12px] text-ink-subtle">{{ active.label }} · {{ active.en }}</p>
             <p class="mt-2 max-w-[54ch] text-[14px] leading-relaxed text-ink-muted">
               {{ active.blurb }}
             </p>

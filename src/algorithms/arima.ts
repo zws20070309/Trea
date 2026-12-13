@@ -41,7 +41,8 @@ export function autocorrelation(series: number[], maxLag = 8): number[] {
 
 /**
  * 用 ARMA(1,1) 生成平稳扰动，再积分成带趋势的非平稳序列（d=1）。
- * φ、θ 是生成参数，动画里也用它们做预测，便于观察参数变化。
+ * 生成器内部有一个不可见的初值，但对外只暴露 48 个观测；
+ * `differences` 一律取这 48 个观测的一阶差分（47 个），与预测时使用的差分完全一致。
  */
 export function makeArimaSeries(
   count = 48,
@@ -68,7 +69,8 @@ export function makeArimaSeries(
     level += drift + stationary[index]!
     values.push(level)
   }
-  const differences = stationary.map((value) => value + drift)
+  // 只保留可观测的差分：48 个观测 → 47 个一阶差分
+  const differences = firstDifference(values)
 
   return {
     values,
@@ -80,10 +82,14 @@ export function makeArimaSeries(
 export interface ArimaForecast {
   /** 未来 h 步的点预测 */
   forecast: number[]
-  /** 预测区间半宽，随步长按 √h 放大 */
+  /** 随步长扩大的示意带半宽（按 1.96·σ̂·√h 计算，不是正式的 95% 预测区间） */
   band: number[]
   /** 残差标准差 */
   residualStd: number
+  /** 用于检验的一步残差（与 differences 等长） */
+  residuals: number[]
+  /** 残差自相关，用来和差分 ACF 分开标注 */
+  residualAcf: number[]
 }
 
 /**
@@ -127,5 +133,5 @@ export function arimaForecast(
     previousResidual = 0
   }
 
-  return { forecast, band, residualStd }
+  return { forecast, band, residualStd, residuals, residualAcf: autocorrelation(residuals, 8) }
 }

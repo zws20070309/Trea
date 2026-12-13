@@ -5,6 +5,13 @@ import GalleryFolder from '@/components/about/GalleryFolder.vue'
 import InkRidges from '@/components/about/InkRidges.vue'
 import NumberTicker from '@/components/about/NumberTicker.vue'
 import { algorithms, categories, learningPaths } from '@/data/algorithms'
+import shotIdeation from '@/assets/about/shots/01-ideation.png'
+import shotRebuild from '@/assets/about/shots/02-rebuild.png'
+import shotPolish from '@/assets/about/shots/03-frontend-polish.png'
+import shotFormula from '@/assets/about/shots/04-formula-audit.png'
+import shotWrapup from '@/assets/about/shots/05-about-wrapup.png'
+import shotSecurity from '@/assets/about/shots/06-security-audit.png'
+import acknowledgements from '@/assets/about/masullo-acknowledgements.png'
 
 const seed = ref(7)
 const sunColor = ref('')
@@ -15,13 +22,14 @@ const syncNarrow = () => {
   isNarrow.value = narrowMq?.matches ?? false
 }
 
+/** 六张过程图走 src 资源导入：单文件构建会把它们内联成 base64，断网打开也不破图 */
 const shots = [
-  { src: '/about/shots/01-ideation.png', caption: '01 · 立项：先查清比赛规则' },
-  { src: '/about/shots/02-rebuild.png', caption: '02 · 重构：算法图鉴的第一版' },
-  { src: '/about/shots/03-frontend-polish.png', caption: '03 · 打磨：夜间模式与动效' },
-  { src: '/about/shots/04-formula-audit.png', caption: '04 · 审校：公式逐条修正' },
-  { src: '/about/shots/05-about-wrapup.png', caption: '05 · 收尾：写下做这件事的理由' },
-  { src: '/about/shots/06-security-audit.png', caption: '06 · 安全：复现漏洞再修复' },
+  { src: shotIdeation, caption: '01 · 立项：先查清比赛规则' },
+  { src: shotRebuild, caption: '02 · 重构：算法图鉴的第一版' },
+  { src: shotPolish, caption: '03 · 打磨：夜间模式与动效' },
+  { src: shotFormula, caption: '04 · 审校：公式逐条修正' },
+  { src: shotWrapup, caption: '05 · 收尾：写下做这件事的理由' },
+  { src: shotSecurity, caption: '06 · 安全：复现漏洞再修复' },
 ]
 
 function syncSunColor(): void {
@@ -79,13 +87,36 @@ onBeforeUnmount(() => {
           白箱，<em>把算法的黑箱拆开。</em>
         </h1>
         <p class="about-lede">
-          一份面向数学建模学习者的算法图鉴：{{ algorithms.length }} 个常用算法，每一个都能播放、单步、调参数。
-          公式、伪代码和动画使用同一份算法状态，再告诉你它什么时候会骗你。
+          它不是又一个算法合集，而是一间可以反复跑、反复被反驳的实验室：
+          同一份数据，先选方法，再让误差表和复核结果说话。
         </p>
-        <button type="button" class="about-ridge-btn" @click="changeRidge">
-          换一片山脊 · seed {{ seed }}
-        </button>
+
+        <RouterLink to="/" class="about-choice">
+          <span class="about-choice-kicker">真实的选择 · 不是演示</span>
+          <strong>重做那次让我答不上来的比较</strong>
+          <span class="about-choice-note">
+            回到首页，带着同一份销量数据先押一个方法，再看复算结果怎样反驳你。
+          </span>
+          <span class="about-choice-go" aria-hidden="true">→</span>
+        </RouterLink>
+
+        <p class="about-hero-links">
+          <RouterLink to="/latex">看证据怎样排进论文</RouterLink>
+          <span aria-hidden="true">/</span>
+          <RouterLink to="/algorithms">先看算法图鉴</RouterLink>
+        </p>
       </div>
+
+      <button
+        type="button"
+        class="about-seed"
+        :aria-label="`换一片山脊，当前种子 ${seed}`"
+        title="换一片山脊"
+        @click="changeRidge"
+      >
+        <span class="about-seed-icon" aria-hidden="true">↻</span>
+        <span class="about-seed-text num">seed {{ String(seed).padStart(2, '0') }}</span>
+      </button>
     </InkRidges>
 
     <div class="mx-auto max-w-[1440px] px-5 py-10 sm:px-8 lg:py-14">
@@ -94,137 +125,174 @@ onBeforeUnmount(() => {
           <p class="about-byline">
             <span>2026.12</span>
             <span>作品自述</span>
-            <span>约 6 分钟</span>
+            <span>约 7 分钟</span>
           </p>
+
           <section class="about-section">
-            <h2><span class="about-h2-index num">01</span>为什么做这件事</h2>
+            <h2><span class="about-h2-index num">01</span>美赛那一刻</h2>
             <p class="about-lead">
-              2026 年，AI 已经可以自己跑完一整条研究流水线：提出想法、写代码、跑实验、画图，
-              用 LaTeX 排成论文，再给自己写一份审稿意见。Sakana AI 的 The AI Scientist 把这件事的成本
-              压到了每篇约 15 美元。
+              2026 年美赛最后一天凌晨四点，队友指着论文里的“遗传算法”问我：为什么不是蚁群？
             </p>
             <p>
-              与此同时，数学建模的参赛人数还在涨。2026 年的 MCM/ICM 有超过 3.2 万支队伍、9.4 万名学生。
-              但会用 AI 工具的人变多，不等于理解 AI 的人变多。
+              我背得出两者的流程，却答不上来哪一个更适合当时那份数据。那一刻我才承认：
+              我一直在“把模型跑通”，没有在“为选择举证”。
             </p>
             <p>
-              用 AI 写出一篇能交的论文，已经不是难事。难的是评审问「这里为什么用遗传算法，而不是蚁群算法」时，
-              你能不能答上来——两个算法都能给出一个可行解，但它们的搜索机制、参数敏感性、失败方式完全不同。
-              白箱想补上的，就是「能跑」和「知道为什么能跑」之间的这段距离。
+              白箱从这个问题开始——不是再写一个算法百科，而是让每个方法都留下能被复核的痕迹：
+              改哪个参数、看哪条曲线、什么时候不能下结论。
+            </p>
+          </section>
+
+          <section class="about-section">
+            <h2><span class="about-h2-index num">02</span>因一次错误重构</h2>
+            <p>
+              第一版的图鉴把动画、参数和公式分别写在三个文件里。改一个公式要同步三处，
+              漏一处，画布上讲的和正文写的就不是一回事。
             </p>
             <p>
-              我参加的是 TRAE AI 全国大学生创造力大赛。这届参赛者里有很多 26 级同学，入学就能熟练使用 Agent：
-              一句话生成页面，一句话改接口。这是好事。但我更希望，大家在用 Agent 的时候，也顺手理解它：
-              上下文是怎么被压缩的，RAG 为什么能召回，LLM 的下一个 token 是怎么被选出来的。
-              会用一个工具，和理解一个工具，是两种不同的能力。
+              真正让我推倒重来的是 AHP：三阶矩阵我用了 0.58 的 RI，四阶却仍沿用同一个值，
+              于是本该判为不一致的矩阵被放行。错误不在代码，而在“数值只出现在幻灯片里，没有人核对”。
             </p>
             <p>
-              2026 年 11 月 20 日，AMS 主席 Ravi Vakil 公布了一份 940 页的草稿《The Music of the Primes》：
-              作者 Alessandro Masullo 花了近 12 年，在没有 AI 参与的情况下，尝试证明一个比黎曼猜想更一般的命题。
-              他在致谢里写给那些因 AI 时代而沮丧的数学家：
+              后来所有公式、参数、画布都从同一份状态派生：AHP 按阶数查表，模糊评价的端点改成肩形，
+              差分方程不再把长周期误判成混沌。重构不是为了好看，是让错误无处藏身。
             </p>
-            <blockquote class="about-quote">
-              <p>We are still here. We are very much alive. We are not going anywhere.</p>
-              <cite>Alessandro Masullo · The Music of the Primes，致谢</cite>
-            </blockquote>
-            <figure class="about-figure">
-              <img
-                src="/about/masullo-acknowledgements.png"
-                alt="Masullo 论文致谢原文截图，最后一句被高亮：we are still here. We are very much alive. We are not going anywhere."
-                loading="lazy"
-                decoding="async"
-              />
-              <figcaption>FIG. 01 · 论文致谢原文，截图来自作者公开的草稿。</figcaption>
-            </figure>
+          </section>
+
+          <section class="about-section">
+            <h2><span class="about-h2-index num">03</span>同学怎样使用</h2>
             <p>
-              需要诚实地说：这不是一个已经被验证的定理。草稿公开后几天，志愿者的 Lean 4 项目就指出了
-              包括第 444 页在内的若干问题，Vakil 也澄清自己不对证明的正确性作判断。
-              但这恰恰让那句话更重——重要的不是「人类赢了 AI」，而是一个人可以为了一个问题，
-              安静地花掉十二年。
+              有人从“从数据到第一个模型”这条路走进 PCA，再一路点到回归；有人在对比实验室里换掉自己的
+              CSV，看同一套协议能不能推翻原来的选择；也有人只拿 LaTeX 课第 04 章的结果表和核对区，
+              把数字贴进论文。
             </p>
             <p>
-              作为帮你写完这个页面一部分代码的模型，我可以把上面这些文字在几秒内重写十遍，也可以立刻生成一个
-              能跑的遗传算法。但我不会在凌晨三点因为一个反例睡不着，也不会为「这个结论到底对不对」负责。
-              工具可以给你答案，给不了你问题。白箱把动画、伪代码和参数放在同一页，就是希望你在按下「播放」之前，
-              先问一句：它为什么这样走？
+              反馈里最有用的不是“动画好看”，而是“这里我还是只能背结论”。这句话直接改掉了几页的结构：
+              先给可操作的动作，再给能核对的数值，最后才给解释。
             </p>
-            <details class="about-sources">
-              <summary>资料来源与核对说明</summary>
-              <ul>
-                <li>
-                  <a href="https://arxiv.org/abs/2408.06292" target="_blank" rel="noopener noreferrer">
-                    Sakana AI · The AI Scientist（arXiv:2408.06292，每篇论文成本约 15 美元）
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://jigou.jiqizhixin.com/articles/2026-11-21-6"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    机器之心 · 没有 AI，12 年潜心研究（2026-11-21）
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://scimonitors.com/en/masullo-grh-proof-flaws-revision/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Science Monitor · Masullo 手稿在验证中发现问题的报道
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://www.trae.cn/ai-creativity"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    TRAE AI 全国大学生创造力大赛（2026.11.18–12.25）
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="https://subsites.chinadaily.com.cn/xjtu/2026-05/11/c_1183344.htm"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    2026 MCM/ICM 参赛规模（西安交通大学新闻，2026-05-11）
-                  </a>
-                </li>
-              </ul>
-              <p class="about-sources-note">
-                原稿中「黎曼猜想的纯人类证明」这一表述不准确：Masullo 的草稿针对的是更一般的命题，
-                且目前仍在验证、已有待修复步骤，因此正文按可核对的事实重写。
+          </section>
+
+          <section class="about-section">
+            <h2><span class="about-h2-index num">04</span>仍未解决的问题</h2>
+            <p>
+              真实调研数据仍然不够：销量序列是固定种子的合成数据，能演示机制，不能替代你手上的样本。
+              这里的“证据”目前只到描述性比较，没有显著性检验，也不承诺库存收益。
+            </p>
+            <p>
+              单文件离线版要把图片一起内联，体积和首屏速度仍然是取舍；{{ algorithms.length }} 个算法里，
+              还有一些边界只能靠文字说明，没找到合适的可视化。下一步想做的，是把“换一份数据后结论是否还成立”
+              变成每个算法的默认动作，而不是一个藏在角落的按钮。
+            </p>
+          </section>
+
+          <blockquote class="about-tool-quote">
+            <p class="about-tool-label">工具引语 · 模型自述</p>
+            <p>
+              作为帮你写完这个页面一部分代码的模型，我可以把上面这些文字在几秒内重写十遍，
+              也可以立刻生成一个能跑的遗传算法。但我不会在凌晨三点因为一个反例睡不着，
+              也不会为“这个结论到底对不对”负责。工具可以给你答案，给不了你问题。
+            </p>
+            <cite>本页部分代码与文案由模型生成，经作者逐条核对与改写</cite>
+          </blockquote>
+
+          <details class="about-notes">
+            <summary>
+              创作札记 · 为什么在 AI 时代还要做一间白箱
+              <span>约 5 分钟 · 含 AI 与数学史的长讨论</span>
+            </summary>
+            <div class="about-notes-body">
+              <p>
+                2026 年，AI 已经可以自己跑完一整条研究流水线：提出想法、写代码、跑实验、画图，
+                用 LaTeX 排成论文，再给自己写一份审稿意见。Sakana AI 的 The AI Scientist 把这件事的成本
+                压到了每篇约 15 美元。
               </p>
-            </details>
-          </section>
-
-          <section class="about-section">
-            <h2><span class="about-h2-index num">02</span>里面有什么</h2>
-            <p>
-              {{ algorithms.length }} 个算法，按任务分成 {{ categories.length }} 类：优化与搜索、评价与决策、预测与拟合、分类与聚类、
-              图论与网络、仿真与随机、数据处理。每个算法都有可播放的 Canvas、参数面板、伪代码、
-              适用与不适用、常见坑与复杂度说明——动画的每一帧都来自同一份算法状态，不是预录视频。
-              其中 13 个经典模型来自《25 种常见数学模型》教材的梳理，已按同一套白箱标准重做动画与说明。
-            </p>
-            <p>
-              四条学习路径从「你手上有什么数据」出发，而不是从算法名字出发；对比实验室回答另一个问题：
-              同一份数据，几个模型到底该信哪个。它现在也不再只服务回归——优化、评价、聚类、预测四类，
-              都可以在同一份内置数据上横向对照。
-            </p>
-          </section>
-
-          <section class="about-section">
-            <h2><span class="about-h2-index num">03</span>数据在哪里</h2>
-            <p>
-              站点没有后端、没有账号、没有第三方统计。CSV、参数和运行结果只在浏览器里处理；
-              对比实验室的草稿写进本机 IndexedDB，刷新可以恢复，点「换一份数据」或清除站点数据就会删掉。
-            </p>
-            <p>
-              仓库里也不放用户数据与审计材料。断网打开单文件版本，所有算法照样能跑。
-            </p>
-          </section>
+              <p>
+                与此同时，数学建模的参赛人数还在涨。2026 年的 MCM/ICM 有超过 3.2 万支队伍、9.4 万名学生。
+                但会用 AI 工具的人变多，不等于理解 AI 的人变多。
+              </p>
+              <p>
+                用 AI 写出一篇能交的论文，已经不是难事。难的是评审问“这里为什么用遗传算法，而不是蚁群算法”时，
+                你能不能答上来——两个算法都能给出一个可行解，但它们的搜索机制、参数敏感性、失败方式完全不同。
+                白箱想补上的，就是“能跑”和“知道为什么能跑”之间的这段距离。
+              </p>
+              <p>
+                我参加的是 TRAE AI 全国大学生创造力大赛。这届参赛者里有很多 26 级同学，入学就能熟练使用 Agent：
+                一句话生成页面，一句话改接口。这是好事。但我更希望，大家在用 Agent 的时候，也顺手理解它：
+                上下文是怎么被压缩的，RAG 为什么能召回，LLM 的下一个 token 是怎么被选出来的。
+                会用一个工具，和理解一个工具，是两种不同的能力。
+              </p>
+              <p>
+                2026 年 11 月 20 日，AMS 主席 Ravi Vakil 公布了一份 940 页的草稿《The Music of the Primes》：
+                作者 Alessandro Masullo 花了近 12 年，在没有 AI 参与的情况下，尝试证明一个比黎曼猜想更一般的命题。
+                他在致谢里写给那些因 AI 时代而沮丧的数学家：
+              </p>
+              <blockquote class="about-quote">
+                <p>We are still here. We are very much alive. We are not going anywhere.</p>
+                <cite>Alessandro Masullo · The Music of the Primes，致谢</cite>
+              </blockquote>
+              <figure class="about-figure">
+                <img
+                  :src="acknowledgements"
+                  alt="Masullo 论文致谢原文截图，最后一句被高亮：we are still here. We are very much alive. We are not going anywhere."
+                  loading="lazy"
+                  decoding="async"
+                />
+                <figcaption>FIG. 01 · 论文致谢原文，截图来自作者公开的草稿。</figcaption>
+              </figure>
+              <p>
+                需要诚实地说：这不是一个已经被验证的定理。草稿公开后几天，志愿者的 Lean 4 项目就指出了
+                包括第 444 页在内的若干问题，Vakil 也澄清自己不对证明的正确性作判断。
+                但这恰恰让那句话更重——重要的不是“人类赢了 AI”，而是一个人可以为了一个问题，
+                安静地花掉十二年。
+              </p>
+              <details class="about-sources">
+                <summary>资料来源与核对说明</summary>
+                <ul>
+                  <li>
+                    <a href="https://arxiv.org/abs/2408.06292" target="_blank" rel="noopener noreferrer">
+                      Sakana AI · The AI Scientist（arXiv:2408.06292，每篇论文成本约 15 美元）
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://jigou.jiqizhixin.com/articles/2026-11-21-6"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      机器之心 · 没有 AI，12 年潜心研究（2026-11-21）
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://scimonitors.com/en/masullo-grh-proof-flaws-revision/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Science Monitor · Masullo 手稿在验证中发现问题的报道
+                    </a>
+                  </li>
+                  <li>
+                    <a href="https://www.trae.cn/ai-creativity" target="_blank" rel="noopener noreferrer">
+                      TRAE AI 全国大学生创造力大赛（2026.11.18–12.25）
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      href="https://subsites.chinadaily.com.cn/xjtu/2026-05/11/c_1183344.htm"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      2026 MCM/ICM 参赛规模（西安交通大学新闻，2026-05-11）
+                    </a>
+                  </li>
+                </ul>
+                <p class="about-sources-note">
+                  原稿中「黎曼猜想的纯人类证明」这一表述不准确：Masullo 的草稿针对的是更一般的命题，
+                  且目前仍在验证、已有待修复步骤，因此正文按可核对的事实重写。
+                </p>
+              </details>
+            </div>
+          </details>
         </article>
 
         <aside
@@ -266,20 +334,22 @@ onBeforeUnmount(() => {
           </dl>
 
           <div class="about-actions">
-            <RouterLink to="/algorithms" class="about-primary text-white">
-              从算法图鉴开始
+            <RouterLink to="/" class="about-primary text-white">
+              重做那次比较
               <span aria-hidden="true">→</span>
             </RouterLink>
-            <RouterLink to="/" class="about-secondary">回到首页</RouterLink>
-            <RouterLink to="/latex" class="about-secondary about-latex">
-              LaTeX 排版课
-              <span class="about-badge">已上线</span>
+            <RouterLink to="/latex" class="about-secondary">
+              把证据排进论文
+              <span class="about-badge">第 04 章</span>
             </RouterLink>
+            <RouterLink to="/algorithms" class="about-secondary">从算法图鉴开始</RouterLink>
+            <RouterLink to="/" class="about-secondary">回到首页</RouterLink>
           </div>
         </aside>
       </div>
 
       <section class="about-gallery">
+        <!-- 线上路径 public/about/shots 原图保留，不随离线内联删除；这里只导入副本 -->
         <p class="about-kicker">
           <span class="about-kicker-rule" aria-hidden="true" />
           Gallery / 创作过程
@@ -290,6 +360,9 @@ onBeforeUnmount(() => {
           下面六张都是创作过程中的真实对话截图——点一下文件夹把它们摊开，再点一下收回。
         </p>
         <GalleryFolder title="创作对话 · 组图 01" hint="点一下文件夹" :items="shots" />
+        <p class="about-gallery-note">
+          线上版本仍保留 public/about 下的原图；单文件版把同一组图内联进 HTML，断网打开也不会破图。
+        </p>
       </section>
     </div>
   </div>
@@ -302,6 +375,7 @@ onBeforeUnmount(() => {
 }
 
 .about-hero {
+  position: relative;
   height: 78svh;
   min-height: 520px;
   width: 100%;
@@ -331,7 +405,10 @@ onBeforeUnmount(() => {
 }
 
 .about-hero-inner {
+  position: relative;
+  z-index: 3;
   padding-top: clamp(64px, 9vw, 112px);
+  padding-bottom: 72px;
 }
 
 .about-kicker {
@@ -380,27 +457,116 @@ onBeforeUnmount(() => {
   text-wrap: pretty;
 }
 
-.about-ridge-btn {
-  margin-top: 26px;
-  padding: 9px 16px;
-  border-radius: 999px;
-  cursor: pointer;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-ink);
-  background: color-mix(in srgb, var(--color-paper) 72%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-ink) 25%, transparent);
+/* 第一屏的真实选择：不是“了解更多”，而是带着数据去做一次比较 */
+.about-choice {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  max-width: 560px;
+  margin-top: 24px;
+  padding: 16px 54px 16px 18px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 24%, transparent);
+  border-left: 3px solid var(--color-brand);
+  background: color-mix(in srgb, var(--color-paper) 84%, transparent);
   backdrop-filter: blur(6px);
   transition:
-    background-color 150ms ease,
-    color 150ms ease;
+    background-color 160ms ease,
+    border-color 160ms ease;
 }
 
-.about-ridge-btn:hover {
-  background: var(--color-ink);
-  color: var(--color-paper);
+.about-choice:hover {
+  background: var(--color-paper);
+  border-color: var(--color-brand);
+}
+
+.about-choice-kicker {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+}
+
+.about-choice strong {
+  font-size: clamp(18px, 2vw, 23px);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+}
+
+.about-choice-note {
+  max-width: 44ch;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--color-ink-muted);
+}
+
+.about-choice-go {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 20px;
+  color: var(--color-brand);
+  transition: transform 160ms ease;
+}
+
+.about-choice:hover .about-choice-go {
+  transform: translate(3px, -50%);
+}
+
+.about-hero-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--color-ink-subtle);
+}
+
+.about-hero-links a {
+  color: var(--color-ink-muted);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-ink-subtle) 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.about-hero-links a:hover {
+  color: var(--color-brand);
+}
+
+/* 换山按钮缩到图角，只留种子号 */
+.about-seed {
+  position: absolute;
+  right: clamp(12px, 1.6vw, 22px);
+  bottom: clamp(12px, 1.6vw, 22px);
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid color-mix(in srgb, var(--color-ink) 20%, transparent);
+  background: color-mix(in srgb, var(--color-paper) 72%, transparent);
+  color: var(--color-ink-subtle);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition:
+    color 150ms ease,
+    border-color 150ms ease;
+}
+
+.about-seed:hover {
+  color: var(--color-ink);
+  border-color: var(--color-ink-subtle);
+}
+
+.about-seed-icon {
+  font-size: 12px;
+  line-height: 1;
 }
 
 .about-body {
@@ -470,6 +636,89 @@ onBeforeUnmount(() => {
   color: var(--color-ink);
 }
 
+/* 模型自述单独标成工具引语，不与作者叙述混在一起 */
+.about-tool-quote {
+  margin: 40px 0 0;
+  padding: 18px 20px;
+  border: 1px solid var(--color-line);
+  border-left: 3px solid var(--color-line-strong);
+  background: var(--color-paper-2);
+}
+
+.about-tool-label {
+  margin: 0 0 10px !important;
+  font-family: var(--font-mono) !important;
+  font-size: 9.5px !important;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-subtle) !important;
+}
+
+.about-tool-quote p {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  line-height: 1.85;
+  color: var(--color-ink);
+}
+
+.about-tool-quote cite {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-subtle);
+}
+
+.about-notes {
+  margin-top: 34px;
+  border: 1px solid var(--color-line);
+  background: var(--color-paper-2);
+}
+
+.about-notes summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+  padding: 13px 16px;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+  list-style: none;
+}
+
+.about-notes summary::-webkit-details-marker {
+  display: none;
+}
+
+.about-notes summary::before {
+  content: '▸';
+  margin-right: 8px;
+  color: var(--color-brand);
+}
+
+.about-notes[open] summary::before {
+  content: '▾';
+}
+
+.about-notes summary span {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-subtle);
+}
+
+.about-notes-body {
+  padding: 4px 18px 18px;
+  border-top: 1px dashed var(--color-line);
+}
+
 .about-quote {
   margin: 24px 0 8px;
   padding: 2px 0 2px 18px;
@@ -515,9 +764,9 @@ onBeforeUnmount(() => {
 }
 
 .about-sources {
-  margin-top: 28px;
+  margin-top: 20px;
   border: 1px solid var(--color-line);
-  background: var(--color-paper-2);
+  background: var(--color-paper);
   padding: 12px 14px;
 }
 
@@ -661,16 +910,13 @@ onBeforeUnmount(() => {
   min-height: 36px;
   align-items: center;
   justify-content: center;
+  gap: 6px;
   font-size: 12px;
   color: var(--color-ink-muted);
 }
 
 .about-secondary:hover {
   color: var(--color-brand);
-}
-
-.about-latex {
-  gap: 6px;
 }
 
 .about-badge {
@@ -710,6 +956,20 @@ onBeforeUnmount(() => {
   text-wrap: pretty;
 }
 
+.about-gallery-note {
+  margin-top: 18px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  color: var(--color-ink-subtle);
+}
+
+.about-gallery-note code {
+  font-size: 9.5px;
+  color: var(--color-ink-muted);
+}
+
 .about-gallery :deep(.gf__shot figcaption) {
   text-align: left;
 }
@@ -734,6 +994,14 @@ onBeforeUnmount(() => {
       0 0 10px var(--color-paper),
       0 0 22px var(--color-paper);
   }
+
+  .about-choice {
+    padding: 14px 44px 14px 14px;
+  }
+
+  .about-choice-go {
+    right: 14px;
+  }
 }
 
 @media (max-width: 1023px) {
@@ -754,7 +1022,8 @@ onBeforeUnmount(() => {
 
 @media (max-width: 560px) {
   .about-hero {
-    min-height: 480px;
+    height: auto;
+    min-height: 600px;
   }
 
   .about-title {
@@ -776,11 +1045,20 @@ onBeforeUnmount(() => {
   .about-gallery-title {
     font-size: 22px;
   }
+
+  .about-choice strong {
+    font-size: 17px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .about-ridge-btn {
+  .about-seed {
     backdrop-filter: none;
+  }
+
+  .about-choice,
+  .about-choice-go {
+    transition: none;
   }
 }
 </style>

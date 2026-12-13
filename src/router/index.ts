@@ -76,6 +76,8 @@ const router = createRouter({
   ],
   scrollBehavior: (to, from, savedPosition) => {
     if (savedPosition) return savedPosition
+    // 从详情返回图鉴时由页面自己恢复滚动位置（restore=1），路由不要再把页面拉回顶部
+    if (to.query.restore) return false
     if (to.hash) return { el: to.hash, top: 84, behavior: 'smooth' }
     if (to.path === from.path) return false
     return { top: 0 }

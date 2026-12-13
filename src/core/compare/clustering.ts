@@ -139,9 +139,23 @@ export function runClustering(
   }))
 
   const best = sorted[0]
+  const dbscanRun = runs.find((run) => run.id === 'dbscan')
   const summary = best
-    ? `在 Iris 的 150 个花瓣样本上，${best.name} 的轮廓系数最高（${best.silhouette.toFixed(3)}）；DBSCAN 识别出 ${runs.find((run) => run.id === 'dbscan')?.clusters ?? 0} 个簇、${runs.find((run) => run.id === 'dbscan')?.noise ?? 0} 个噪声点。`
+    ? `在 Iris 的 150 个花瓣样本上，${best.name} 的轮廓系数最高（${best.silhouette.toFixed(3)}）。${
+        dbscanRun
+          ? `本次选中的 DBSCAN 识别出 ${dbscanRun.clusters} 个簇、${dbscanRun.noise} 个噪声点。`
+          : ''
+      }`
     : '请选择至少两个聚类算法。'
+
+  const notes = [
+    '轮廓系数在全部非噪声点上取平均，越接近 1 说明簇内越紧、簇间越远；噪声点不参与计算。',
+    'K-means 必须把所有点归入某一簇；DBSCAN 允许把低密度点标为噪声；层次聚类不依赖随机初始化。',
+    '数据为 UCI Iris 的花瓣长/宽两维，versicolor 与 virginica 本身就有重叠，任何方法都无法完全分开。',
+  ]
+  if (dbscanRun && dbscanRun.clusters < 2) {
+    notes.push('DBSCAN 在本次参数下只有 0 或 1 个簇：轮廓系数记作 0，这不代表聚类有效。')
+  }
 
   return {
     summary,
@@ -155,10 +169,6 @@ export function runClustering(
         colorVar: colorFor(run.id),
       })),
     },
-    notes: [
-      '轮廓系数在全部非噪声点上取平均，越接近 1 说明簇内越紧、簇间越远；噪声点不参与计算。',
-      'K-means 必须把所有点归入某一簇；DBSCAN 允许把低密度点标为噪声；层次聚类不依赖随机初始化。',
-      '数据为 UCI Iris 的花瓣长/宽两维，versicolor 与 virginica 本身就有重叠，任何方法都无法完全分开。',
-    ],
+    notes,
   }
 }

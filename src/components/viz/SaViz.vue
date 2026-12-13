@@ -15,6 +15,108 @@ const landscapeId = ref<LandscapeId>('rastrigin')
 const params = reactive({ temperature: 8, cooling: 0.99, stepSize: 0.4 })
 
 const landscape = computed(() => landscapes.find((item) => item.id === landscapeId.value)!)
+
+/** 对照用的低温；高温直接取参数里的初始温度 T₀ */
+const LOW_TEMPERATURE = 0.4
+/** 对照用的抽样值：与地形、温度都无关，学生可以自己改 */
+const sampleU = ref(0.37)
+const PROBE_TARGET = 2
+
+interface Probe {
+  base: Point
+  baseEnergy: number
+  candidate: Point
+  candidateEnergy: number
+  delta: number
+  /** 沿上升方向二分不出足够差值时，说明这个地形在该点附近没有更差的候选 */
+  found: boolean
+}
+
+/**
+ * 固定一个「较差候选」：先找能量上升最快的方向，再沿这个方向二分到 ΔE ≈ 2。
+ * 这样高温与低温面对的是同一个 ΔE 和同一个 u，只有 T 不同。
+ */
+const probe = computed<Probe>(() => {
+  const evaluate = landscape.value.evaluate
+  const domain = landscape.value.domain
+  const base = { x: -domain * 0.3, y: domain * 0.28 }
+  const baseEnergy = evaluate(base.x, base.y)
+  let angle = 0
+  let steepest = -Infinity
+  for (let index = 0; index < 24; index++) {
+    const direction = (index / 24) * Math.PI * 2
+    const radius = domain * 0.06
+    const delta =
+      evaluate(base.x + Math.cos(direction) * radius, base.y + Math.sin(direction) * radius) -
+      baseEnergy
+    if (delta > steepest) {
+      steepest = delta
+      angle = direction
+    }
+  }
+  const reach = (radius: number): { x: number; y: number; energy: number; delta: number } => {
+    const x = base.x + Math.cos(angle) * radius
+    const y = base.y + Math.sin(angle) * radius
+    const energy = evaluate(x, y)
+    return { x, y, energy, delta: energy - baseEnergy }
+  }
+  const far = reach(domain * 0.42)
+  let picked = far
+  if (far.delta > PROBE_TARGET) {
+    let low = 0
+    let high = domain * 0.42
+    for (let index = 0; index < 40; index++) {
+      const mid = (low + high) / 2
+      if (reach(mid).delta < PROBE_TARGET) low = mid
+      else high = mid
+    }
+    picked = reach((low + high) / 2)
+  }
+  return {
+    base,
+    baseEnergy,
+    candidate: { x: picked.x, y: picked.y },
+    candidateEnergy: picked.energy,
+    delta: picked.delta,
+    found: picked.delta > 1e-6,
+  }
+})
+
+function acceptProbability(delta: number, temperature: number): number {
+  return delta <= 0 ? 1 : Math.exp(-delta / Math.max(1e-9, temperature))
+}
+
+interface ComparisonRow {
+  label: string
+  temperature: number
+  ratio: number
+  probability: number
+  accepted: boolean
+}
+
+/** 同一个 ΔE、同一个抽样 u，只换温度：两行给出接受还是拒绝 */
+const comparison = computed<ComparisonRow[]>(() => {
+  const delta = probe.value.delta
+  const temperatures = [
+    { label: `高温 T₀ = ${params.temperature.toFixed(1)}`, temperature: params.temperature },
+    { label: `低温 T = ${LOW_TEMPERATURE.toFixed(1)}`, temperature: LOW_TEMPERATURE },
+  ]
+  return temperatures.map((item) => {
+    const probability = acceptProbability(delta, item.temperature)
+    return {
+      label: item.label,
+      temperature: item.temperature,
+      ratio: delta / Math.max(1e-9, item.temperature),
+      probability,
+      accepted: delta <= 0 || sampleU.value < probability,
+    }
+  })
+})
+
+/** 温度计旁的实时读数：用同一个 ΔE 算出当前温度下的接受概率 */
+const liveProbability = computed(() =>
+  probe.value.found ? acceptProbability(probe.value.delta, temperature.value) : 1,
+)
 let solver = createSolver()
 
 function createSolver(): SimulatedAnnealing {
@@ -57,7 +159,7 @@ const metrics = computed<MetricItem[]>(() => [
 
 function step(): boolean {
   if (steps.value >= MAX_STEPS || solver.temperature < 0.01) {
-    narration.value = `温度降到 ${solver.temperature.toFixed(3)}，搜索基本停止。历史最优能量 ${solver.bestEnergy.toFixed(2)}，位于 (${solver.best.x.toFixed(2)}, ${solver.best.y.toFixed(2)})。`
+    narration.value = `温度降到 ${solver.temperature.toFixed(3)}，搜索基本停止。历史最优能量 ${solver.bestEnergy.toFixed(2)}，位于 (${solver.best.x.toFixed(2)}, ${solver.best.y.toFixed(2)})。温度计旁的 p接 用同一个固定候选（ΔE = ${probe.value.delta.toFixed(2)}）算出，T 越小，接受更差解的几率越小。`
     codeLine.value = 9
     return false
   }
@@ -294,6 +396,33 @@ function draw(alpha: number): void {
     height,
   }
 
+  // 对照用的固定候选：主图上标出来，才能把 ΔE 和地形对上
+  if (probe.value.found) {
+    const basePoint = toPixel(probe.value.base, area, domain)
+    const candidatePoint = toPixel(probe.value.candidate, area, domain)
+    ctx.beginPath()
+    ctx.moveTo(basePoint.x, basePoint.y)
+    ctx.lineTo(candidatePoint.x, candidatePoint.y)
+    ctx.strokeStyle = palette.lineStrong
+    ctx.lineWidth = 1.4
+    ctx.setLineDash([4, 3])
+    ctx.stroke()
+    ctx.setLineDash([])
+    ctx.beginPath()
+    ctx.arc(basePoint.x, basePoint.y, 4, 0, Math.PI * 2)
+    ctx.strokeStyle = palette.lineStrong
+    ctx.lineWidth = 1.4
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(candidatePoint.x, candidatePoint.y, 5, 0, Math.PI * 2)
+    ctx.strokeStyle = palette.category.optimization
+    ctx.lineWidth = 1.8
+    ctx.stroke()
+    ctx.fillStyle = palette.subtle
+    ctx.font = '9px system-ui, sans-serif'
+    ctx.fillText('对照候选', candidatePoint.x + 7, candidatePoint.y + 3)
+  }
+
   if (trail.value.length > 1) {
     for (let index = 1; index < trail.value.length; index++) {
       const a = toPixel(trail.value[index - 1]!, area, domain)
@@ -363,6 +492,16 @@ function draw(alpha: number): void {
   ctx.font = '10px system-ui, sans-serif'
   ctx.textAlign = 'right'
   ctx.fillText(`T = ${temperature.value.toFixed(3)}`, stage.width - pad.right, 24)
+  // 温度计旁边直接给出同一个固定候选的接受概率，学生可以用 ΔE/T 手算核对
+  ctx.fillText(`ΔE = ${probe.value.delta.toFixed(2)}（固定候选）`, barX - 8, 10)
+  ctx.fillStyle = palette.category.optimization
+  ctx.fillText(
+    probe.value.found
+      ? `p接 = exp(−ΔE/T) = ${liveProbability.value.toFixed(3)}`
+      : 'ΔE ≤ 0：必然接受',
+    barX - 8,
+    24,
+  )
   ctx.textAlign = 'left'
 
   const sparkX = pad.left
@@ -401,7 +540,7 @@ function draw(alpha: number): void {
 <template>
   <VizFrame
     title="模拟退火 · 在坏路与好路之间做选择"
-    subtitle="颜色越深能量越低，细线是能量等值线；空心圈是当前解，绿色菱形是历史最优"
+    subtitle="颜色越深能量越低，细线是能量等值线；空心圈是当前解，绿色菱形是历史最优。温度计旁是固定候选的接受概率"
     stage-label="模拟退火二维地形动画"
     :narration="narration"
     :pseudocode="[
@@ -433,6 +572,32 @@ function draw(alpha: number): void {
         role="img"
         aria-label="模拟退火在多峰函数上的搜索动画：底色与等值线表示能量高低，折线是搜索轨迹，空心圈是当前解，绿色菱形是历史最优。"
       />
+
+      <div class="mt-3 rounded border border-line bg-paper-2 px-3 py-2 text-[11px] leading-relaxed text-ink-muted">
+        <p class="text-xs font-medium text-ink">固定候选的接受决定（同一个候选、同一个随机数）</p>
+        <p class="num mt-1">
+          参考解 ({{ probe.base.x.toFixed(2) }}, {{ probe.base.y.toFixed(2) }}) 的 E = {{ probe.baseEnergy.toFixed(2) }}；
+          候选解 ({{ probe.candidate.x.toFixed(2) }}, {{ probe.candidate.y.toFixed(2) }}) 的 E = {{ probe.candidateEnergy.toFixed(2) }}；
+          ΔE = {{ probe.delta.toFixed(2) }}，抽样 u = {{ sampleU.toFixed(2) }}
+        </p>
+        <div class="mt-2 grid gap-1.5 sm:grid-cols-2">
+          <div
+            v-for="row in comparison"
+            :key="row.label"
+            class="rounded border border-line bg-paper px-2 py-1"
+          >
+            <p class="text-ink">{{ row.label }}</p>
+            <p class="num mt-0.5">−ΔE/T = {{ row.ratio.toFixed(2) }}</p>
+            <p class="num">p = exp(−{{ probe.delta.toFixed(2) }}/{{ row.temperature.toFixed(2) }}) = {{ row.probability.toFixed(3) }}</p>
+            <p class="mt-0.5" :class="row.accepted ? 'text-win' : 'text-ink-subtle'">
+              u = {{ sampleU.toFixed(2) }} {{ row.accepted ? '<' : '≥' }} {{ row.probability.toFixed(3) }} → {{ row.accepted ? '接受候选' : '拒绝候选' }}
+            </p>
+          </div>
+        </div>
+        <p v-if="!probe.found" class="mt-1 text-ink-subtle">
+          这个地形在该参考点附近找不到更差的候选（ΔE ≤ 0），于是高温和低温都会直接接受。
+        </p>
+      </div>
     </template>
 
     <template #legend>
@@ -447,6 +612,9 @@ function draw(alpha: number): void {
       </span>
       <span class="flex items-center gap-1.5">
         <span class="inline-block h-0.5 w-4 bg-ink" /> 搜索轨迹
+      </span>
+      <span class="flex items-center gap-1.5">
+        <span class="inline-block h-0.5 w-4 border-t border-dashed border-line-strong" /> 固定候选对（ΔE）
       </span>
     </template>
 
@@ -478,6 +646,15 @@ function draw(alpha: number): void {
           <span>邻域步长</span><span class="num">{{ params.stepSize.toFixed(2) }}</span>
         </span>
         <input v-model.number="params.stepSize" type="range" min="0.1" max="0.8" step="0.05" class="mt-1 w-full accent-brand" />
+      </label>
+      <label class="block text-xs">
+        <span class="flex justify-between text-ink-muted">
+          <span>对照抽样值 u</span><span class="num">{{ sampleU.toFixed(2) }}</span>
+        </span>
+        <input v-model.number="sampleU" type="range" min="0" max="1" step="0.01" class="mt-1 w-full accent-brand" />
+        <span class="mt-1 block text-[11px] leading-relaxed text-ink-subtle">
+          改变 u 不会影响轨迹，只改下方对照：u 落在 p 左侧就接受，落在右侧就拒绝。
+        </span>
       </label>
     </template>
   </VizFrame>

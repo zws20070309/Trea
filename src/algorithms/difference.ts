@@ -53,3 +53,45 @@ export function cobwebSegments(r: number, start: number, steps: number): CobwebS
   }
   return segments
 }
+
+export interface PeriodDetection {
+  /** 长轨道上检测到的最小重复周期；窗口内认不出短周期时为 null，不能据此断言混沌 */
+  period: number | null
+  /** 计算所用的总代数 */
+  steps: number
+  /** 丢弃的过渡段代数 */
+  transient: number
+  /** 判定两个值「相同」的绝对容差 */
+  tolerance: number
+  /** 长轨道末段，画图时用来核对重复位置 */
+  recent: number[]
+}
+
+/**
+ * 周期检测：先丢弃过渡段，再在长轨道上按容差寻找最小重复周期。
+ * 找不到短周期只说明「这个窗口没有认出规律」，不等于混沌。
+ */
+export function detectPeriod(
+  r: number,
+  start = 0.2,
+  options: { steps?: number; transient?: number; tolerance?: number; maxPeriod?: number } = {},
+): PeriodDetection {
+  const steps = options.steps ?? 2048
+  const transient = options.transient ?? 512
+  const tolerance = options.tolerance ?? 1e-9
+  const maxPeriod = options.maxPeriod ?? 64
+  const orbit = logisticOrbit(r, start, steps)
+  const tail = orbit.slice(Math.min(transient, Math.max(0, orbit.length - 1)))
+  let period: number | null = null
+  for (let candidate = 1; candidate <= maxPeriod && period === null; candidate++) {
+    let repeated = true
+    for (let index = candidate; index < tail.length; index++) {
+      if (Math.abs(tail[index]! - tail[index - candidate]!) > tolerance) {
+        repeated = false
+        break
+      }
+    }
+    if (repeated) period = candidate
+  }
+  return { period, steps, transient, tolerance, recent: orbit.slice(-48) }
+}

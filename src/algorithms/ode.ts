@@ -34,6 +34,12 @@ export interface Equilibrium {
   stable: boolean
 }
 
+/** Logistic 方程的解析解：N(t)=K/(1+(K/N₀−1)e^{−rt})，N₀=0 时恒为 0 */
+export function logisticExact(r: number, k: number, initial: number, t: number): number {
+  if (initial <= 0) return 0
+  return k / (1 + (k / initial - 1) * Math.exp(-r * t))
+}
+
 /** 一维自治方程 dx/dt=f(x) 的平衡点与稳定性：f′(x*)<0 稳定，f′(x*)>0 不稳定 */
 export function logisticEquilibria(r: number, k: number): Equilibrium[] {
   return [

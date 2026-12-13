@@ -1,7 +1,16 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, type ComponentPublicInstance } from 'vue'
 import { RouterLink } from 'vue-router'
-import { algorithmMap, categoryOf, learningPaths } from '@/data/algorithms'
+import {
+  algorithmMap,
+  categoryOf,
+  clearPathProgress,
+  learningPaths,
+  loadPathProgress,
+  stopProgress,
+  type LearningPath,
+  type PathProgress,
+} from '@/data/algorithms'
 
 const accents = [
   'var(--color-cat-data)',
@@ -11,9 +20,59 @@ const accents = [
 ]
 
 const activeIndex = ref(0)
+const progress = ref<PathProgress>({})
 const reduced =
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 let observer: IntersectionObserver | null = null
+
+const uniqueStops = computed(() => {
+  const ids = new Set<string>()
+  for (const route of learningPaths) {
+    for (const step of route.steps) ids.add(step.id)
+  }
+  return [...ids]
+})
+
+const seenStops = computed(
+  () => uniqueStops.value.filter((id) => stopProgress(progress.value, id).seen).length,
+)
+
+const hasProgress = computed(() =>
+  Object.values(progress.value).some((state) => state.seen || state.action || state.explained),
+)
+
+interface RouteCounts {
+  seen: number
+  action: number
+  explained: number
+  total: number
+}
+
+function countsOf(route: LearningPath): RouteCounts {
+  let seen = 0
+  let action = 0
+  let explained = 0
+  for (const step of route.steps) {
+    const state = stopProgress(progress.value, step.id)
+    if (state.seen) seen++
+    if (state.action) action++
+    if (state.explained) explained++
+  }
+  return { seen, action, explained, total: route.steps.length }
+}
+
+function percentOf(count: number, total: number): number {
+  return total === 0 ? 0 : Math.round((count / total) * 100)
+}
+
+function stateOf(id: string) {
+  return stopProgress(progress.value, id)
+}
+
+function clearProgress(): void {
+  clearPathProgress()
+  progress.value = {}
+}
 
 function scrollTo(id: string): void {
   const target = document.getElementById(id)
@@ -31,6 +90,7 @@ function bindSection(id: string) {
 const sections = new Map<string, HTMLElement>()
 
 onMounted(() => {
+  progress.value = loadPathProgress()
   if (typeof IntersectionObserver === 'undefined') return
   observer = new IntersectionObserver(
     (entries) => {
@@ -74,6 +134,28 @@ function startOf(index: number): string {
         <p class="atlas-bar-note">
           顺序按前置概念排列，不按难度；比赛里可以按题目直接跳到任意一站。
         </p>
+      </div>
+
+      <div class="atlas-progress">
+        <div class="atlas-progress-head">
+          <p class="atlas-progress-label">本机进度</p>
+          <p class="atlas-progress-num num">
+            看过 {{ seenStops }} / {{ uniqueStops.length }} 个方法
+          </p>
+        </div>
+        <div
+          class="atlas-progress-track"
+          role="img"
+          :aria-label="`本机已看过 ${seenStops} 个方法，共 ${uniqueStops.length} 个`"
+        >
+          <span :style="{ width: `${percentOf(seenStops, uniqueStops.length)}%` }" />
+        </div>
+        <div class="atlas-progress-foot">
+          <p>进度只存在本机，换设备或清除浏览器数据后不会保留。</p>
+          <button v-if="hasProgress" type="button" class="atlas-progress-clear" @click="clearProgress">
+            清除本机进度
+          </button>
+        </div>
       </div>
 
       <div class="atlas-bar-grid">
@@ -186,9 +268,34 @@ function startOf(index: number): string {
 
           <p class="route-desc">{{ route.description }}</p>
 
+          <div class="route-progress">
+            <div class="route-progress-head">
+              <span>本机进度</span>
+              <span class="num">
+                看过 {{ countsOf(route).seen }}/{{ countsOf(route).total }} · 操作
+                {{ countsOf(route).action }} · 能解释 {{ countsOf(route).explained }}
+              </span>
+            </div>
+            <div
+              class="route-progress-track"
+              role="img"
+              :aria-label="`${route.title}：看过 ${countsOf(route).seen} 站，共 ${countsOf(route).total} 站`"
+            >
+              <span
+                :style="{
+                  width: `${percentOf(countsOf(route).seen, countsOf(route).total)}%`,
+                  background: 'var(--accent)',
+                }"
+              />
+            </div>
+          </div>
+
           <ol class="route-steps">
             <li v-for="(step, stepIndex) in route.steps" :key="step.id">
-              <RouterLink :to="`/algorithms/${step.id}`" class="route-step">
+              <RouterLink
+                :to="{ path: `/algorithms/${step.id}`, query: { fromPath: route.id, stop: String(stepIndex) } }"
+                class="route-step"
+              >
                 <span class="route-step-num num">{{ String(stepIndex + 1).padStart(2, '0') }}</span>
                 <span class="route-step-main">
                   <span class="route-step-top">
@@ -202,6 +309,16 @@ function startOf(index: number): string {
                   </span>
                   <span class="route-step-note">{{ step.note }}</span>
                 </span>
+                <span class="route-step-state" aria-hidden="true">
+                  <span class="route-state-dot" :class="{ 'is-on': stateOf(step.id).seen }" />
+                  <span class="route-state-dot" :class="{ 'is-on': stateOf(step.id).action }" />
+                  <span class="route-state-dot" :class="{ 'is-on': stateOf(step.id).explained }" />
+                </span>
+                <span class="sr-only">
+                  看过：{{ stateOf(step.id).seen ? '是' : '否' }}；完成操作：{{
+                    stateOf(step.id).action ? '是' : '否'
+                  }}；能解释：{{ stateOf(step.id).explained ? '是' : '否' }}
+                </span>
                 <span class="route-step-arrow" aria-hidden="true">→</span>
               </RouterLink>
             </li>
@@ -211,7 +328,10 @@ function startOf(index: number): string {
             <span class="route-foot-note">
               从 <strong>{{ startOf(index) }}</strong> 开始，按顺序走完整条路线。
             </span>
-            <RouterLink :to="`/algorithms/${route.steps[0]?.id ?? ''}`" class="route-foot-cta">
+            <RouterLink
+              :to="{ path: `/algorithms/${route.steps[0]?.id ?? ''}`, query: { fromPath: route.id, stop: '0' } }"
+              class="route-foot-cta"
+            >
               进入第一站
               <span aria-hidden="true">→</span>
             </RouterLink>
@@ -267,6 +387,68 @@ function startOf(index: number): string {
   line-height: 1.6;
   color: var(--color-ink-subtle);
   text-wrap: pretty;
+}
+
+.atlas-progress {
+  margin-top: 12px;
+  border-top: 1px solid var(--color-line);
+  padding-top: 10px;
+}
+
+.atlas-progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.atlas-progress-label {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-ink-subtle);
+}
+
+.atlas-progress-num {
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+.atlas-progress-track {
+  margin-top: 6px;
+  height: 4px;
+  background: var(--color-paper-3);
+  overflow: hidden;
+}
+
+.atlas-progress-track span {
+  display: block;
+  height: 100%;
+  background: var(--color-brand);
+  transition: width 300ms ease;
+}
+
+.atlas-progress-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 6px;
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--color-ink-subtle);
+}
+
+.atlas-progress-clear {
+  min-height: 28px;
+  font-size: 10px;
+  color: var(--color-brand);
+}
+
+.atlas-progress-clear:hover {
+  text-decoration: underline;
 }
 
 .atlas-bar-grid {
@@ -521,6 +703,34 @@ function startOf(index: number): string {
   border-top: 1px solid var(--color-line);
 }
 
+.route-progress {
+  margin-top: 14px;
+}
+
+.route-progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  color: var(--color-ink-subtle);
+}
+
+.route-progress-track {
+  margin-top: 5px;
+  height: 3px;
+  background: var(--color-paper-3);
+  overflow: hidden;
+}
+
+.route-progress-track span {
+  display: block;
+  height: 100%;
+  transition: width 300ms ease;
+}
+
 .route-steps li {
   min-width: 0;
   border-bottom: 1px solid var(--color-line);
@@ -537,7 +747,7 @@ function startOf(index: number): string {
 
 .route-step {
   display: grid;
-  grid-template-columns: 26px minmax(0, 1fr) 14px;
+  grid-template-columns: 26px minmax(0, 1fr) auto 14px;
   gap: 10px;
   align-items: start;
   padding: 11px 12px 11px 10px;
@@ -607,6 +817,24 @@ function startOf(index: number): string {
   transition:
     opacity 220ms ease,
     transform 220ms ease;
+}
+
+.route-step-state {
+  display: flex;
+  gap: 3px;
+  margin-top: 5px;
+}
+
+.route-state-dot {
+  width: 4px;
+  height: 4px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 50%;
+}
+
+.route-state-dot.is-on {
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 .route-step:hover .route-step-arrow {

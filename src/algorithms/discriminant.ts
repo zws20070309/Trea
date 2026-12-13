@@ -37,6 +37,9 @@ export interface FisherResult {
   projected0: number[]
   projected1: number[]
   accuracy: number
+  /** 类内散度矩阵是否接近奇异 */
+  degenerate: boolean
+  scatterDeterminant: number
 }
 
 /**
@@ -63,7 +66,11 @@ export function fisherDiscriminant(points: LabeledPoint[]): FisherResult {
     scatter[1]![1]! += dy * dy
   }
 
-  const inverse = invert(scatter) ?? [
+  const determinant = scatter[0]![0]! * scatter[1]![1]! - scatter[0]![1]! * scatter[1]![0]!
+  const inverted = invert(scatter)
+  const degenerate = !inverted || Math.abs(determinant) < 1e-10
+  // 退化时不能声称用了 S_w⁻¹；回退到「沿均值差方向」，并在界面里说明
+  const inverse = inverted ?? [
     [1, 0],
     [0, 1],
   ]
@@ -101,6 +108,8 @@ export function fisherDiscriminant(points: LabeledPoint[]): FisherResult {
     projected0,
     projected1,
     accuracy: correct / Math.max(1, points.length),
+    degenerate,
+    scatterDeterminant: determinant,
   }
 }
 

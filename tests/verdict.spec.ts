@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RunResult } from '@/core/validation/run'
+import { runComparison } from '@/core/validation/run'
 import { combinationReference, decide } from '@/core/verdict/decide'
 import { buildReasons } from '@/core/verdict/reasons'
 import { runSensitivity } from '@/core/verdict/sensitivity'
@@ -65,19 +66,20 @@ function makeResult(
 const BASE = [1, 1.02, 0.98, 1.01, 0.99, 1.0, 1.01, 0.99, 1.02, 0.98]
 
 describe('三态判定', () => {
-  it('差距大且显著 → 明确胜出', () => {
+  it('差距大且显著 → 观察改善超过门槛', () => {
     const verdict = decide(makeResult({ a: BASE, b: BASE.map((value) => value * 2) }))
     expect(verdict.state).toBe('win')
-    expect(verdict.label).toBe('明确胜出')
+    expect(verdict.label).toBe('观察改善超过门槛')
     expect(verdict.effect).toBeGreaterThan(0.4)
     expect(verdict.credibleIds).toEqual(['a'])
   })
 
-  it('显著但差距小于实用阈值 → 实用等价', () => {
+  it('显著但差距小于事前门槛 → 观察改善未达门槛', () => {
     const verdict = decide(
       makeResult({ a: BASE, b: BASE.map((value) => value * 1.008 + 0.001) }),
     )
     expect(verdict.state).toBe('equivalent')
+    expect(verdict.label).toBe('观察改善未达门槛')
     expect(verdict.effect).toBeLessThan(0.05)
   })
 
@@ -144,6 +146,45 @@ describe('解释规则', () => {
     const reasons = buildReasons({ result, verdict, x: [], y: [] })
     expect(reasons.some((reason) => reason.id === 'R2')).toBe(true)
     expect(reasons.find((reason) => reason.id === 'R2')?.severity).toBe('medium')
+  })
+})
+
+describe('候选独立性', () => {
+  /**
+   * 内层超参搜索的随机流目前由 runComparison 里一个全局 foldSeed 按「家族 × 折」顺序消费，
+   * 多选一个排在前面的家族就会把 kNN 拿到的种子整体错位：同一份数据、同一个 seed，
+   * kNN 的逐折 RMSE 却变了。种子应当由「全局种子 + 重复号 + 外折号」派生，与选中哪些家族无关。
+   */
+  it('多选一个 OLS 家族不改变 kNN 的逐折 RMSE 与导出预测', () => {
+    const x: number[][] = []
+    const y: number[] = []
+    for (let i = 0; i < 40; i++) {
+      x.push([i, Math.sin(i)])
+      y.push(2 + 3 * i + 0.4 * Math.sin(i * 1.7))
+    }
+    const base = {
+      mode: 'regression' as const,
+      x,
+      y,
+      repetitions: 2,
+      folds: 5,
+      seed: 42,
+      mainMetric: 'rmse' as const,
+    }
+    const withoutOls = runComparison({ ...base, familyIds: ['knn', 'tree'] })
+    const withOls = runComparison({ ...base, familyIds: ['ols', 'knn', 'tree'] })
+
+    const knnA = withoutOls.models.find((model) => model.familyId === 'knn')!
+    const knnB = withOls.models.find((model) => model.familyId === 'knn')!
+    expect(withoutOls.models).toHaveLength(2)
+    expect(withOls.models).toHaveLength(3)
+
+    expect(knnB.folds.map((fold) => fold.rmse)).toEqual(knnA.folds.map((fold) => fold.rmse))
+    expect(withOls.exportBlock?.indices).toEqual(withoutOls.exportBlock?.indices)
+    expect(withOls.exportBlock?.predictions['knn']).toEqual(
+      withoutOls.exportBlock?.predictions['knn'],
+    )
+    expect(withOls.lossSeries['knn']).toEqual(withoutOls.lossSeries['knn'])
   })
 })
 

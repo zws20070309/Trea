@@ -4,9 +4,9 @@ import type { Dataset, ParsedCsv } from '@/core/types'
 import { parseCsv } from '@/core/io/csv'
 import { decodeCsvBytes } from '@/core/io/encoding'
 import { profileDataset } from '@/core/io/profile'
-import { clearLabSnapshot } from '@/core/persist/lab'
+import { clearLabData } from '@/core/persist/lab'
 import { samples } from '@/data/samples'
-import { useRunStore } from './run'
+import { hashString, useRunStore, type CleaningRules } from './run'
 
 export const MAX_ROWS = 20000
 export const MAX_COLS = 30
@@ -17,7 +17,14 @@ export const useDataStore = defineStore('data', () => {
   const target = ref<string | null>(null)
   const features = ref<string[]>([])
   const timeColumn = ref<string | null>(null)
+  const mergeStrategy = ref<'mean'>('mean')
   const error = ref<string | null>(null)
+
+  /** 数据内容标识（同步摘要），与文件名无关，刷新后仍能对齐 */
+  const identity = ref<string | null>(null)
+  /** 原始数据 SHA-256；不支持 Web Crypto 或尚未算完时为 null */
+  const fingerprint = ref<string | null>(null)
+  let fingerprintToken = 0
 
   const numericColumns = computed(
     () => dataset.value?.columns.filter((column) => column.kind === 'number') ?? [],
@@ -36,6 +43,60 @@ export const useDataStore = defineStore('data', () => {
   const selectedFeatures = computed(
     () => features.value.filter((name) => name !== target.value),
   )
+
+  /** 冻结进运行记录的清洗规则 */
+  const cleaningRules = computed<CleaningRules>(() => ({
+    target: target.value,
+    features: [...features.value],
+    timeColumn: timeColumn.value,
+    merge: mergeStrategy.value,
+  }))
+
+  /** 清洗指纹：目标列、特征列顺序、时间列与合并策略的摘要 */
+  const cleaningFingerprint = computed(() => hashString(JSON.stringify(cleaningRules.value)))
+
+  /** 把当前数据与清洗规则推给 run store：一旦变化就中止任务并清空结果 */
+  function publish(): void {
+    useRunStore().setCurrentData({
+      id: identity.value ?? '',
+      data: fingerprint.value,
+      cleaning: cleaningFingerprint.value,
+      rules: cleaningRules.value,
+      name: dataset.value?.name ?? '未命名数据',
+      rowCount: dataset.value?.rowCount ?? 0,
+    })
+  }
+
+  async function digest(canonical: string, token: number): Promise<void> {
+    const subtle = globalThis.crypto?.subtle
+    if (!subtle) return
+    try {
+      const buffer = await subtle.digest('SHA-256', new TextEncoder().encode(canonical))
+      // 指纹异步返回：编号已经变化就丢弃，避免旧摘要盖到新数据上
+      if (token !== fingerprintToken) return
+      fingerprint.value = Array.from(new Uint8Array(buffer), (byte) =>
+        byte.toString(16).padStart(2, '0'),
+      ).join('')
+      publish()
+    } catch {
+      if (token === fingerprintToken) fingerprint.value = null
+    }
+  }
+
+  /** 数据内容变化时重算标识与指纹（文件名不参与，内容相同即视为同一份数据） */
+  function refreshIdentity(): void {
+    const token = ++fingerprintToken
+    const current = dataset.value
+    if (!current) {
+      identity.value = null
+      fingerprint.value = null
+      return
+    }
+    const canonical = JSON.stringify({ headers: current.headers, rows: current.rows })
+    identity.value = hashString(canonical)
+    fingerprint.value = null
+    void digest(canonical, token)
+  }
 
   function resetSelection(next: Dataset): void {
     const numeric = next.columns.filter((column) => column.kind === 'number')
@@ -72,8 +133,10 @@ export const useDataStore = defineStore('data', () => {
 
     const next = profileDataset(parsed, { name, encoding })
     dataset.value = next
+    mergeStrategy.value = 'mean'
     resetSelection(next)
-    useRunStore().invalidate()
+    refreshIdentity()
+    publish()
   }
 
   function loadText(text: string, name = '粘贴的数据'): void {
@@ -101,18 +164,26 @@ export const useDataStore = defineStore('data', () => {
     target: string | null
     features: string[]
     timeColumn: string | null
+    merge?: string
   }): void {
     error.value = null
+    fingerprintToken++
     const next = snapshot.dataset
     if (!next) {
       dataset.value = null
       target.value = null
       features.value = []
       timeColumn.value = null
+      mergeStrategy.value = 'mean'
+      identity.value = null
+      fingerprint.value = null
+      publish()
       return
     }
 
     dataset.value = next
+    // 合并策略目前只有「同一时间点取均值」一种实现，恢复时固定回默认值
+    mergeStrategy.value = 'mean'
     const names = new Set(next.headers)
     const numeric = new Set(
       next.columns.filter((column) => column.kind === 'number').map((column) => column.name),
@@ -121,6 +192,8 @@ export const useDataStore = defineStore('data', () => {
       snapshot.target && numeric.has(snapshot.target) ? snapshot.target : null
     if (!targetName) {
       resetSelection(next)
+      refreshIdentity()
+      publish()
       return
     }
 
@@ -130,27 +203,35 @@ export const useDataStore = defineStore('data', () => {
     )
     if (features.value.length === 0 && !snapshot.timeColumn) {
       resetSelection(next)
+      refreshIdentity()
+      publish()
       return
     }
     timeColumn.value =
       snapshot.timeColumn && names.has(snapshot.timeColumn) ? snapshot.timeColumn : null
+    refreshIdentity()
+    publish()
   }
 
   function clear(): void {
-    // 立即删除草稿，避免用户点「换一份数据」后马上刷新又恢复旧数据
-    void clearLabSnapshot()
+    // 立即删除草稿与对应的完成记录，避免用户点「换一份数据」后马上刷新又恢复旧结果
+    void clearLabData()
+    fingerprintToken++
     dataset.value = null
     target.value = null
     features.value = []
     timeColumn.value = null
+    mergeStrategy.value = 'mean'
     error.value = null
-    useRunStore().invalidate()
+    identity.value = null
+    fingerprint.value = null
+    publish()
   }
 
   function setTarget(name: string | null): void {
     target.value = name
     features.value = features.value.filter((feature) => feature !== name)
-    useRunStore().invalidate()
+    publish()
   }
 
   function toggleFeature(name: string): void {
@@ -158,12 +239,18 @@ export const useDataStore = defineStore('data', () => {
     features.value = features.value.includes(name)
       ? features.value.filter((feature) => feature !== name)
       : [...features.value, name]
-    useRunStore().invalidate()
+    publish()
   }
 
   function setTimeColumn(name: string | null): void {
     timeColumn.value = name
-    useRunStore().invalidate()
+    publish()
+  }
+
+  function setMergeStrategy(next: 'mean'): void {
+    if (mergeStrategy.value === next) return
+    mergeStrategy.value = next
+    publish()
   }
 
   return {
@@ -171,7 +258,11 @@ export const useDataStore = defineStore('data', () => {
     target,
     features,
     timeColumn,
+    mergeStrategy,
     error,
+    identity,
+    fingerprint,
+    cleaningFingerprint,
     numericColumns,
     dateColumns,
     isTimeSeries,
@@ -185,5 +276,6 @@ export const useDataStore = defineStore('data', () => {
     setTarget,
     toggleFeature,
     setTimeColumn,
+    setMergeStrategy,
   }
 })

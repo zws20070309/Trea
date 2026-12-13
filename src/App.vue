@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, watch } from 'vue'
 import AppShell from './components/layout/AppShell.vue'
-import { loadLabSnapshot, saveLabSnapshot } from './core/persist/lab'
+import { loadDraft, loadRunRecord, saveDraft, saveRunRecord } from './core/persist/lab'
 import { useDataStore } from './stores/data'
-import { useRunStore, type RunSnapshot } from './stores/run'
+import { useRunStore } from './stores/run'
 import { useSettingsStore } from './stores/settings'
 
 const data = useDataStore()
@@ -22,50 +22,51 @@ function scheduleSave(): void {
   if (!hydrated) return
   window.clearTimeout(saveTimer)
   saveTimer = window.setTimeout(() => {
-    const result = run.result
-    const verdict = run.verdict
-    const hasRun = !run.stale && result !== null && verdict !== null
-    void saveLabSnapshot(
+    // 草稿：只存数据与选列，永远不含结论
+    void saveDraft(
       plain({
-        version: 1,
+        version: 2,
         savedAt: new Date().toISOString(),
         dataset: data.dataset,
         target: data.target,
         features: data.features,
         timeColumn: data.timeColumn,
+        merge: data.mergeStrategy,
         settings: {
           mainMetric: settings.mainMetric,
           delta: settings.delta,
           seed: settings.seed,
         },
-        run: hasRun
-          ? {
-              result,
-              verdict,
-              reasons: run.reasons,
-              snapshot: run.snapshot,
-            }
-          : null,
       }),
     )
+    // 完成记录：只有与当前数据、清洗规则、设置一致的运行才写入，单独存档
+    if (run.canExport && run.record && run.result && run.verdict) {
+      void saveRunRecord(
+        plain({
+          version: 2,
+          savedAt: new Date().toISOString(),
+          record: run.record,
+          result: run.result,
+          verdict: run.verdict,
+          reasons: run.reasons,
+        }),
+      )
+    }
   }, 500)
 }
 
 onMounted(async () => {
-  const snapshot = await loadLabSnapshot()
-  if (snapshot) {
-    data.hydrate(snapshot)
-    if (snapshot.settings) settings.hydrate(snapshot.settings)
-    run.hydrate(
-      snapshot.run
-        ? {
-            result: snapshot.run.result,
-            verdict: snapshot.run.verdict,
-            reasons: snapshot.run.reasons,
-            snapshot: (snapshot.run.snapshot as RunSnapshot | null) ?? null,
-          }
-        : null,
-    )
+  const [draft, persisted] = await Promise.all([loadDraft(), loadRunRecord()])
+
+  if (draft) {
+    data.hydrate(draft)
+    if (draft.settings) settings.hydrate(draft.settings)
+  }
+
+  // 恢复完成记录前先校验版本与三类指纹；不一致就要求重算，不自动变成可下载结论
+  const restored = run.restore(draft ? persisted : null)
+  if (draft?.legacy && !restored) {
+    run.requireRerun('本机草稿来自旧版本，缺少可信运行信息；请重新运行后再导出。')
   }
 
   hydrated = true
@@ -75,11 +76,12 @@ onMounted(async () => {
       () => data.target,
       () => data.features,
       () => data.timeColumn,
+      () => data.mergeStrategy,
       () => settings.mainMetric,
       () => settings.delta,
       () => settings.seed,
-      () => run.result,
-      () => run.stale,
+      () => run.record,
+      () => run.canExport,
     ],
     scheduleSave,
   )

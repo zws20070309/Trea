@@ -43,10 +43,15 @@ export function straightLineCurve(endY = 1, endX = 1, samples = 32): Variational
 }
 
 /**
- * 沿折线累加下滑时间。每一小段的 y 按线性变化，
- * 对 1/√y 做解析积分，避免起点 y=0 附近用中点近似带来的系统偏差。
+ * 沿折线逐段累加下滑时间，返回与 points 对齐的累计时间：
+ * 第 k 项是「从起点走到第 k 个点」共用掉的时间，用来按同一时钟推进小球。
+ * 每一小段的 y 按线性变化，对 1/√y 做解析积分，避免起点 y=0 附近用中点近似带来的系统偏差。
  */
-export function travelTime(points: VariationalPoint[], gravity = 9.8): number {
+export function cumulativeTravelTimes(
+  points: VariationalPoint[],
+  gravity = 9.8,
+): number[] {
+  const cumulative = [0]
   let total = 0
   for (let index = 1; index < points.length; index++) {
     const previous = points[index - 1]!
@@ -61,6 +66,12 @@ export function travelTime(points: VariationalPoint[], gravity = 9.8): number {
       total +=
         (distance / (Math.sqrt(2 * gravity) * delta)) * 2 * (Math.sqrt(y1) - Math.sqrt(y0))
     }
+    cumulative.push(total)
   }
-  return total
+  return cumulative
+}
+
+export function travelTime(points: VariationalPoint[], gravity = 9.8): number {
+  const cumulative = cumulativeTravelTimes(points, gravity)
+  return cumulative[cumulative.length - 1] ?? 0
 }

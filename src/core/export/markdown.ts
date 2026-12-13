@@ -1,6 +1,7 @@
 import type { RunResult } from '@/core/validation/run'
 import { combinationReference, type Verdict } from '@/core/verdict/decide'
 import type { Reason } from '@/core/verdict/reasons'
+import { RECOMPUTE_AGGREGATION, RECOMPUTE_SCOPE, unitSummary } from './recompute'
 
 export type Tone = 'strict' | 'concise' | 'plain'
 
@@ -25,6 +26,18 @@ function severityText(severity: 'high' | 'medium' | 'low'): string {
   if (severity === 'high') return '高风险'
   if (severity === 'medium') return '中风险'
   return '低风险'
+}
+
+/** 导出块的示例折真值是否为常量；R² 此时结构化为「不适用」，不伪造数值 */
+function hasConstantTruth(result: RunResult): boolean {
+  const values = result.exportBlock?.yTrue
+  if (!values || values.length === 0) return false
+  return values.every((value) => value === values[0])
+}
+
+function r2Cell(result: RunResult, value: number): string {
+  if (Number.isFinite(value)) return num(value)
+  return hasConstantTruth(result) ? '不适用（真值常量）' : '—'
 }
 
 /** 文件名来自用户上传，写入 Markdown 前必须转义，避免图片/链接/标题注入 */
@@ -85,8 +98,15 @@ export function renderMarkdown(
   lines.push(`- 模式：${modeLabel}`)
   lines.push(`- 协议：${protocol}`)
   lines.push(`- 样本量：${result.n}`)
+  lines.push(`- 候选模型数：${result.models.length}（${result.models.map((model) => model.familyLabel).join('、')}）`)
   lines.push(`- 主指标：${result.mainMetric.toUpperCase()}`)
-  lines.push('- 聚合口径：先算每折指标，再对折取均值（mean_of_fold_metrics）')
+  lines.push(`- 聚合口径：先算每折指标，再对折取均值（${RECOMPUTE_AGGREGATION}）`)
+  lines.push(
+    `- 指标单位：${unitSummary(result.mode)}；R² 在真值常量时不适用`,
+  )
+  lines.push(
+    `- 复算评测键：model × row_id，范围 ${RECOMPUTE_SCOPE.replace(',', ', ')}（示例折）；完整排名见 fold_metrics.csv`,
+  )
   lines.push(`- 显著性水平：α=${verdict.alpha}`)
   lines.push(`- 实用等价阈值：δ=${Math.round(verdict.delta * 100)}%`)
   lines.push(`- 随机种子：${result.seed}`)
@@ -127,7 +147,7 @@ export function renderMarkdown(
       ? ` | ${num(model.summary.mase)} | ${model.summary.mape === null ? '—' : `${model.summary.mape.toFixed(2)}%`}`
       : ''
     lines.push(
-      `| ${model.familyLabel} | ${model.candidateLabel} | ${num(model.summary.rmse)} | ${num(model.summary.mae)}${extras} | ${num(model.summary.r2)} | ${num(model.loss)} | ${model.params} |`,
+      `| ${model.familyLabel} | ${model.candidateLabel} | ${num(model.summary.rmse)} | ${num(model.summary.mae)}${extras} | ${r2Cell(result, model.summary.r2)} | ${num(model.loss)} | ${model.params} |`,
     )
   }
   const combo = combinationReference(result)
@@ -172,7 +192,7 @@ export function renderMarkdown(
   lines.push('2. **嵌套模型**：Naive 与 Drift 等嵌套比较下，Diebold-Mariano 检验偏保守，结果仅供参考。')
   lines.push('3. **独立同分布假设**：解释模式默认样本独立；分组或重复测量数据不适用随机 K 折。')
   lines.push('4. **时序定参**：Holt 的超参在初始窗口定参后固定，可能略微低估其自适应能力。')
-  lines.push('5. **复现边界**：`evaluate.py` 只从 `predictions.csv` 重算导出折（repeat=0, fold=0）的 RMSE / MAE / R²，不重跑模型。')
+  lines.push('5. **复现边界**：`evaluate.py` 只从 `predictions.csv` 重算导出折（repeat=0, fold=0）的 RMSE / MAE / R²，不重跑模型、不做跨语言重新训练；复现包默认不含原始数据。')
   lines.push('')
   return lines.join('\n')
 }

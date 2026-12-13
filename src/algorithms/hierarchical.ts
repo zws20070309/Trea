@@ -107,3 +107,40 @@ export function labelsAfterMerges(pointCount: number, merges: Merge[], count: nu
     return label
   })
 }
+
+export interface MergeLinkage {
+  single: number
+  average: number
+  complete: number
+  pairs: number
+}
+
+/**
+ * 展开某次合并的两个子簇，在原始点上重算三种连接距离。
+ * 树状图只记录了合并高度，这里用成员列表复原「平均连接」到底平均了什么。
+ */
+export function mergeLinkage(
+  points: Point[],
+  merges: Merge[],
+  mergeIndex: number,
+): MergeLinkage | null {
+  const merge = merges[mergeIndex]
+  if (!merge) return null
+  const membersOf = (id: number): number[] =>
+    id < points.length ? [id] : (merges[id - points.length]?.members ?? [])
+  const left = membersOf(merge.left)
+  const right = membersOf(merge.right)
+  const distances: number[] = []
+  for (const i of left) {
+    for (const j of right) {
+      distances.push(Math.hypot(points[i]!.x - points[j]!.x, points[i]!.y - points[j]!.y))
+    }
+  }
+  if (distances.length === 0) return null
+  return {
+    single: Math.min(...distances),
+    average: distances.reduce((sum, value) => sum + value, 0) / distances.length,
+    complete: Math.max(...distances),
+    pairs: distances.length,
+  }
+}

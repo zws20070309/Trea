@@ -75,3 +75,55 @@ describe('同一份数据上的算法对比', () => {
     expect(outcome.chart?.guide?.points).toHaveLength(12)
   })
 })
+
+describe('对比表格的名次与摘要只描述本次选中的算法', () => {
+  it('TSP 巡回长度相同的算法必须并列同一名次', () => {
+    const dataset = datasetById('tsp-14')!
+    const outcome = runBenchmark(dataset, ['aco', 'ga', 'sa', 'baseline'], 20261202)
+
+    // 按巡回长度分组，长度相同的行名次必须一致
+    const rankByLength = new Map<string, number[]>()
+    for (const row of outcome.rows) {
+      const length = row.cells[0]!
+      const ranks = rankByLength.get(length) ?? []
+      ranks.push(row.rank ?? 0)
+      rankByLength.set(length, ranks)
+    }
+    const ties = [...rankByLength.values()].filter((ranks) => ranks.length > 1)
+    expect(ties.length, '这组数据里应当出现同值巡回，否则用例失效').toBeGreaterThan(0)
+    for (const ranks of ties) {
+      expect(new Set(ranks).size, `同值巡回被排成了不同名次：${ranks.join(' / ')}`).toBe(1)
+    }
+
+    // 不同长度之间名次必须严格递增，且从 1 开始
+    const distinct = [...rankByLength.entries()]
+      .map(([length, ranks]) => ({ length: Number(length), rank: ranks[0]! }))
+      .sort((a, b) => a.length - b.length)
+    expect(distinct[0]!.rank).toBe(1)
+    for (let i = 1; i < distinct.length; i++) {
+      expect(distinct[i]!.rank).toBeGreaterThan(distinct[i - 1]!.rank)
+    }
+  })
+
+  it('取消 DBSCAN 后摘要不再提 DBSCAN', () => {
+    const dataset = datasetById('iris-petal')!
+    const outcome = runBenchmark(dataset, ['kmeans', 'hierarchical'], 20261202)
+    expect(outcome.rows.map((row) => row.id)).not.toContain('dbscan')
+    // 旧实现把「DBSCAN 识别出 0 个簇、0 个噪声点」写死在摘要里
+    expect(outcome.summary).not.toContain('DBSCAN')
+  })
+
+  it('取消熵权法后参照列改为跟踪实际选中的基准方法', () => {
+    const dataset = datasetById('supplier-mcdm')!
+    const outcome = runBenchmark(dataset, ['equal-topsis', 'ahp-topsis'], 7)
+
+    // 摘要只描述本次选中的方法
+    expect(outcome.summary).not.toContain('熵权')
+
+    // 参照列不能再叫「与熵权版 ρ」，也不能整列都是「基准」
+    expect(outcome.columns[3]).not.toContain('熵权')
+    expect(outcome.columns[3]).toContain('等权')
+    const numeric = outcome.rows.filter((row) => Number.isFinite(Number(row.cells[3])))
+    expect(numeric, '参照方法以外的方法都应给出 ρ').toHaveLength(outcome.rows.length - 1)
+  })
+})

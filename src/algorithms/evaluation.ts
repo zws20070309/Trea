@@ -4,11 +4,17 @@ export interface AhpResult {
   ci: number
   cr: number
   normalized: number[][]
+  /** 本次按阶数查到的 RI；n ≤ 2 或 n > 10 时没有对应值，为 NaN */
+  ri: number
 }
 
+/** 随机一致性指标 RI，下标为 n−1：3/4/5 阶分别是 0.58/0.90/1.12，10 阶以上不提供 */
 const RI = [0, 0, 0.58, 0.9, 1.12, 1.24, 1.32, 1.41, 1.45, 1.49]
 
-/** 列归一化后按行求平均，得到权重；再计算 λmax、CI 与 CR */
+/**
+ * 列归一化后按行求平均，得到近似权重（只遍历矩阵，O(n²)，不做特征分解）；
+ * 再用 (Aw)_i/w_i 的均值估计 λmax，除以按阶数查到的 RI 得到 CR。n ≤ 2 不需要一致性检验。
+ */
 export function ahpWeights(matrix: number[][]): AhpResult {
   const n = matrix.length
   const columnSums = new Array<number>(n).fill(0)
@@ -34,9 +40,11 @@ export function ahpWeights(matrix: number[][]): AhpResult {
   }
   lambdaMax /= Math.max(1, n)
   const ci = n > 1 ? (lambdaMax - n) / (n - 1) : 0
-  const cr = n > 2 ? ci / Math.max(1e-12, RI[n] ?? 1.49) : 0
+  const ri = n >= 3 && n <= RI.length ? RI[n - 1]! : Number.NaN
+  // n ≤ 2 不需要一致性检验，CR 记 0；表外阶数没有 RI 参考值，CR 记 NaN
+  const cr = n <= 2 ? 0 : Number.isFinite(ri) ? ci / Math.max(1e-12, ri) : Number.NaN
 
-  return { weights, lambdaMax, ci, cr, normalized }
+  return { weights, lambdaMax, ci, cr, normalized, ri }
 }
 
 export interface EntropyResult {
@@ -188,9 +196,29 @@ export function topsis(
 
 export const fuzzyLevels = ['很差', '较差', '一般', '较好', '很好']
 
-export function triangularMembership(x: number, center: number, width = 20): number {
-  const distance = Math.abs(x - center)
-  return Math.max(0, 1 - distance / width)
+/** 五个评语等级的中心：等距 20，因此相邻三角恰好衔接 */
+export const fuzzyCenters = [10, 30, 50, 70, 90]
+export const fuzzyWidth = 20
+
+/**
+ * 肩形隶属函数：分数越高越好，所以最低档在 0–10 饱和、最高档在 90–100 饱和，
+ * 中间三档是对称三角。宽度等于中心间距，同一分数对五档的隶属度之和恒为 1，
+ * 端点不会再因为行和不足 1 而被归一化削弱。
+ */
+export function fuzzyMembership(score: number, levelIndex: number): number {
+  const center = fuzzyCenters[levelIndex]
+  if (center === undefined) return 0
+  if (levelIndex === 0) {
+    return score <= center ? 1 : Math.max(0, 1 - (score - center) / fuzzyWidth)
+  }
+  if (levelIndex === fuzzyCenters.length - 1) {
+    return score >= center ? 1 : Math.max(0, 1 - (center - score) / fuzzyWidth)
+  }
+  return Math.max(0, 1 - Math.abs(score - center) / fuzzyWidth)
+}
+
+export function fuzzyMemberships(score: number): number[] {
+  return fuzzyCenters.map((_, levelIndex) => fuzzyMembership(score, levelIndex))
 }
 
 export interface FuzzyResult {
@@ -201,19 +229,21 @@ export interface FuzzyResult {
 }
 
 export function fuzzyEvaluate(scores: number[], weights: number[]): FuzzyResult {
-  const centers = [10, 30, 50, 70, 90]
-  const memberships = scores.map((score) =>
-    centers.map((center) => triangularMembership(score, center)),
-  )
-  const aggregated = centers.map((_, levelIndex) =>
-    memberships.reduce(
+  const memberships = scores.map((score) => fuzzyMemberships(score))
+  // 各因素先在自己这一行归一，再按权重合成，避免某一因素的量纲或饱和影响其他因素
+  const rows = memberships.map((row) => {
+    const sum = row.reduce((total, value) => total + value, 0)
+    return sum > 0 ? row.map((value) => value / sum) : row
+  })
+  const aggregated = fuzzyCenters.map((_, levelIndex) =>
+    rows.reduce(
       (sum, row, index) => sum + row[levelIndex]! * (weights[index] ?? 1),
       0,
     ),
   )
   const total = aggregated.reduce((sum, value) => sum + value, 0)
   const normalized = total > 0 ? aggregated.map((value) => value / total) : aggregated
-  const score = normalized.reduce((sum, value, index) => sum + value * centers[index]!, 0)
+  const score = normalized.reduce((sum, value, index) => sum + value * fuzzyCenters[index]!, 0)
   let level = 0
   normalized.forEach((value, index) => {
     if (value > normalized[level]!) level = index

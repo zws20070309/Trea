@@ -106,8 +106,17 @@ export function runEvaluation(
     }
   }
 
-  const baseline = methods.find((method) => method.id === 'entropy-topsis')
+  const baseline = methods.find((method) => method.id === 'entropy-topsis') ?? methods[0]
   const baselineRanks = baseline ? rankOf(baseline.ranking) : []
+  const baselineLabel = !baseline
+    ? '与基准 ρ'
+    : baseline.id === 'entropy-topsis'
+      ? '与熵权版 ρ'
+      : baseline.id === 'equal-topsis'
+        ? '与等权版 ρ'
+        : baseline.id === 'ahp-topsis'
+          ? '与 AHP 版 ρ'
+          : '与模糊版 ρ'
 
   const rows: CompareRow[] = methods.map((method, index) => ({
     id: method.id,
@@ -117,7 +126,7 @@ export function runEvaluation(
       method.top,
       method.weightLabel,
       method.ranking.map((item) => alternatives[item]).join(' › '),
-      baseline && method.id !== 'entropy-topsis'
+      baseline && method.id !== baseline.id
         ? spearman(baselineRanks, rankOf(method.ranking)).toFixed(2)
         : '基准',
     ],
@@ -148,7 +157,7 @@ export function runEvaluation(
 
   return {
     summary,
-    columns: ['首选方案', '权重来源', '完整排序', '与熵权版 ρ'],
+    columns: ['首选方案', '权重来源', '完整排序', baselineLabel],
     rows,
     notes,
   }
