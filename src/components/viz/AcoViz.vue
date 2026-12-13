@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, shallowRef, watch } from 'vue'
 import VizFrame from './VizFrame.vue'
 import { readPalette } from './palette'
 import { plotArea, useCanvasStage } from './useCanvasStage'
@@ -11,6 +11,11 @@ import type { MetricItem } from './types'
 const MAX_ITERATIONS = 40
 const QUICK_GENERATIONS = [0, 1, 5, 7, 40]
 const cities = makeCities(14, 20261201)
+
+/** 指南 6.1 的 β 对照：除 β 以外全部固定，两次求解各走各自的随机流 */
+const COMPARE_BETAS = [3, 4] as const
+const COMPARE_ANTS = 12
+const COMPARE_SEED = 20261201
 
 const params = reactive({
   ants: 12,
@@ -31,6 +36,37 @@ function createSolver(): AcoSolver {
 }
 
 let solver = createSolver()
+
+interface CompareRun {
+  beta: number
+  /** 跑满 40 代的求解器：切换对照时直接接管回放，不再抽一次随机数 */
+  solver: AcoSolver
+  /** 该 β 的 40 代完整记录，结构与单实例 history 一致 */
+  iterations: AcoIteration[]
+  /** 每一代的历史最优，下标就是代数；第 0 项是最近邻基准 */
+  curve: number[]
+}
+
+interface SingleSnapshot {
+  solver: AcoSolver
+  baseline: number
+  history: AcoIteration[]
+  generation: number
+  selectedAnt: number
+  microStep: number
+  done: boolean
+  narration: string
+  codeLine: number
+}
+
+const compareMode = ref(false)
+const compareBeta = ref<number>(COMPARE_BETAS[0])
+/** 两条对照曲线一次算好，之后只做回放，不参与深度响应式 */
+const compareRuns = shallowRef<CompareRun[] | null>(null)
+/** 进入对照前的单实例状态：退出时原样还回去 */
+let singleSnapshot: SingleSnapshot | null = null
+/** 退出对照时正在还原状态：这时换回选中蚂蚁不能顺手把微步挪到整代 */
+let restoringSingle = false
 
 const baseline = ref(solver.bestLength)
 /** 每一代的完整记录：路线、抽样、信息素快照都在里面，回放时不再重算 */
@@ -82,18 +118,113 @@ const visibleTour = computed(() => {
   return tour.slice(0, Math.min(tour.length, microStep.value + 2))
 })
 const generationOptions = computed(() => [0, ...history.value.map((item) => item.iteration)])
+/** 对照模式固定 12 只蚂蚁；单实例仍按滑块 */
+const antCount = computed(() => (compareMode.value ? COMPARE_ANTS : params.ants))
 
-const metrics = computed<MetricItem[]>(() => [
-  { label: '迭代', value: `${generation.value} / ${MAX_ITERATIONS}` },
-  { label: '历史最优', value: bestLength.value.toFixed(3) },
-  { label: '本代最短', value: currentBest.value === null ? '未运行' : currentBest.value.toFixed(3) },
-  { label: '最近邻基准', value: baseline.value.toFixed(3) },
-  { label: '蚂蚁 / 城市', value: `${params.ants} / ${cities.length}` },
-  {
-    label: '微步',
-    value: record.value ? `${Math.min(microStep.value + 1, Math.max(1, antChoices.value.length))} / ${antChoices.value.length}` : '—',
-  },
-])
+function compareRunOf(beta: number): CompareRun | null {
+  return compareRuns.value?.find((run) => run.beta === beta) ?? null
+}
+
+/** 第 0–40 代的“历史最优”曲线（第 0 点是最近邻基准），全部来自真实求解结果 */
+const compareChart = computed(() => {
+  if (!compareMode.value) return null
+  const third = compareRunOf(3)
+  const fourth = compareRunOf(4)
+  if (!third || !fourth) return null
+
+  const width = 340
+  const height = 172
+  const left = 34
+  const right = 8
+  const top = 12
+  const bottom = 26
+  const plotWidth = width - left - right
+  const plotHeight = height - top - bottom
+  const values = [...third.curve, ...fourth.curve]
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = Math.max(1e-9, max - min)
+  const x = (value: number): number => left + (value / MAX_ITERATIONS) * plotWidth
+  const y = (value: number): number => top + (1 - (value - min) / span) * plotHeight
+  const path = (curve: number[]): string =>
+    curve.map((value, index) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`).join(' ')
+
+  return {
+    width,
+    height,
+    left,
+    right: width - right,
+    top,
+    bottom: height - bottom,
+    path3: path(third.curve),
+    path4: path(fourth.curve),
+    yTicks: [max, (max + min) / 2, min].map((value) => ({ value, y: y(value) })),
+    xTicks: [0, 10, 20, 30, 40].map((value) => ({ value, x: x(value) })),
+    markers: QUICK_GENERATIONS.map((value) => ({
+      generation: value,
+      x: x(value),
+      y3: y(third.curve[value] ?? min),
+      y4: y(fourth.curve[value] ?? min),
+    })),
+    divergenceX: x(1),
+  }
+})
+
+/** 第 0/1/5/7/40 代的历史最优对照表，领先一列直接读两条曲线的差值 */
+const compareRows = computed(() => {
+  if (!compareMode.value) return []
+  const third = compareRunOf(3)
+  const fourth = compareRunOf(4)
+  if (!third || !fourth) return []
+  return QUICK_GENERATIONS.map((value) => {
+    const b3 = third.curve[value] ?? Number.NaN
+    const b4 = fourth.curve[value] ?? Number.NaN
+    const gap = b3 - b4
+    return {
+      generation: value,
+      b3,
+      b4,
+      leader: Math.abs(gap) < 5e-4 ? '持平' : gap > 0 ? 'β=4' : 'β=3',
+    }
+  })
+})
+
+/** 文案里的数值也直接取自两条曲线，避免和表格、图和说法不一致 */
+const compareFacts = computed(() => {
+  const third = compareRunOf(3)
+  const fourth = compareRunOf(4)
+  if (!third || !fourth) return null
+  return {
+    gen1B3: third.curve[1] ?? Number.NaN,
+    gen1B4: fourth.curve[1] ?? Number.NaN,
+    gen7B3: third.curve[7] ?? Number.NaN,
+    gen7B4: fourth.curve[7] ?? Number.NaN,
+    finalB3: third.curve[MAX_ITERATIONS] ?? Number.NaN,
+    finalB4: fourth.curve[MAX_ITERATIONS] ?? Number.NaN,
+  }
+})
+
+const metrics = computed<MetricItem[]>(() => {
+  const items: MetricItem[] = [
+    { label: '迭代', value: `${generation.value} / ${MAX_ITERATIONS}` },
+    { label: '历史最优', value: bestLength.value.toFixed(3) },
+    { label: '本代最短', value: currentBest.value === null ? '未运行' : currentBest.value.toFixed(3) },
+    { label: '最近邻基准', value: baseline.value.toFixed(3) },
+    { label: '蚂蚁 / 城市', value: `${antCount.value} / ${cities.length}` },
+    {
+      label: '微步',
+      value: record.value ? `${Math.min(microStep.value + 1, Math.max(1, antChoices.value.length))} / ${antChoices.value.length}` : '—',
+    },
+  ]
+  if (compareMode.value) {
+    const facts = compareFacts.value
+    items.push(
+      { label: 'β=3 终局', value: facts ? facts.finalB3.toFixed(3) : '—' },
+      { label: 'β=4 终局', value: facts ? facts.finalB4.toFixed(3) : '—' },
+    )
+  }
+  return items
+})
 
 function intervalText(choice: AcoChoice, index: number): string {
   const low = index > 0 ? (choice.cumulative[index - 1] ?? 0) : 0
@@ -113,7 +244,7 @@ function antLength(tour: number[]): number {
 function viewGeneration(value: number): void {
   frame.pause()
   generation.value = Math.max(0, Math.min(Math.round(value), history.value.length))
-  selectedAnt.value = Math.min(selectedAnt.value, Math.max(0, params.ants - 1))
+  selectedAnt.value = Math.min(selectedAnt.value, Math.max(0, antCount.value - 1))
   microStep.value = maxMicro.value
   done.value = generation.value >= MAX_ITERATIONS && history.value.length >= MAX_ITERATIONS
   const item = record.value
@@ -121,7 +252,7 @@ function viewGeneration(value: number): void {
   narration.value =
     generation.value === 0
       ? `第 0 代：信息素均匀，还没有抽样；基准是最近邻 ${baseline.value.toFixed(3)}。第 1 代起才有概率带。`
-      : `回放第 ${generation.value} 代：${params.ants} 只蚂蚁从各自真实起点出发；本代最短 ${currentBest.value?.toFixed(3)}，历史最优 ${bestLength.value.toFixed(3)}${item?.improved ? '，刷新了最优路径' : ''}。用「微步」逐次核对选中蚂蚁的抽样值、累积区间与命中项。`
+      : `回放第 ${generation.value} 代：${antCount.value} 只蚂蚁从各自真实起点出发；本代最短 ${currentBest.value?.toFixed(3)}，历史最优 ${bestLength.value.toFixed(3)}${item?.improved ? '，刷新了最优路径' : ''}。用「微步」逐次核对选中蚂蚁的抽样值、累积区间与命中项。`
   frame.drawNow()
 }
 
@@ -138,10 +269,10 @@ function step(): boolean {
   const item = solver.step()
   history.value.push(item)
   generation.value = item.iteration
-  selectedAnt.value = Math.min(selectedAnt.value, Math.max(0, params.ants - 1))
+  selectedAnt.value = Math.min(selectedAnt.value, Math.max(0, antCount.value - 1))
   microStep.value = maxMicro.value
   codeLine.value = item.improved ? 7 : 6
-  narration.value = `第 ${item.iteration} 代：${params.ants} 只蚂蚁按 τ^α·η^β 选边；本代最短 ${Math.min(...item.lengths).toFixed(3)}，历史最优 ${item.bestLength.toFixed(3)}${item.improved ? '，刷新了最优路径' : ''}。选中蚂蚁的路线闭合回起点，微步可查看每一次抽样的 u 与累积区间。`
+  narration.value = `第 ${item.iteration} 代：${antCount.value} 只蚂蚁按 τ^α·η^β 选边；本代最短 ${Math.min(...item.lengths).toFixed(3)}，历史最优 ${item.bestLength.toFixed(3)}${item.improved ? '，刷新了最优路径' : ''}。选中蚂蚁的路线闭合回起点，微步可查看每一次抽样的 u 与累积区间。`
   return item.iteration < MAX_ITERATIONS
 }
 
@@ -154,7 +285,7 @@ function fastForward(): void {
     history.value = [...history.value, ...produced]
   }
   generation.value = Math.min(MAX_ITERATIONS, history.value.length)
-  selectedAnt.value = Math.min(selectedAnt.value, Math.max(0, params.ants - 1))
+  selectedAnt.value = Math.min(selectedAnt.value, Math.max(0, antCount.value - 1))
   microStep.value = maxMicro.value
   codeLine.value = 8
   done.value = generation.value >= MAX_ITERATIONS
@@ -164,6 +295,11 @@ function fastForward(): void {
 
 function reset(): void {
   frame.pause()
+  // 对照模式下「重置」只重置当前 β 的回放，不能把单实例求解器换回来
+  if (compareMode.value) {
+    focusCompareRun(compareBeta.value, 1)
+    return
+  }
   solver = createSolver()
   baseline.value = solver.bestLength
   history.value = []
@@ -176,6 +312,108 @@ function reset(): void {
   frame.drawNow()
 }
 
+/* ---------- β 对照：同一地图与种子，只把 β 从 3 换成 4 ---------- */
+
+/** 两条 AcoSolver 各跑满 40 代；固定 12 蚁、α=1、ρ=0.25、Q=120、种子 20261201 */
+function buildCompareRuns(): CompareRun[] {
+  return COMPARE_BETAS.map((beta) => {
+    const runner = new AcoSolver(cities, {
+      ants: COMPARE_ANTS,
+      alpha: 1,
+      beta,
+      rho: 0.25,
+      q: 120,
+      seed: COMPARE_SEED,
+    })
+    const curve = [runner.bestLength]
+    const iterations: AcoIteration[] = []
+    for (let i = 0; i < MAX_ITERATIONS; i++) {
+      const item = runner.step()
+      iterations.push(item)
+      curve.push(item.bestLength)
+    }
+    return { beta, solver: runner, iterations, curve }
+  })
+}
+
+/**
+ * 把某条 β 曲线接到现有回放上：路线、抽样、概率带、微步都读它自己算好的记录，
+ * 不再抽一次随机数，所以对照里的第 1 代与单实例同一份随机流完全对得上。
+ */
+function focusCompareRun(beta: number, target = 1): void {
+  const run = compareRunOf(beta)
+  if (!run) return
+  compareBeta.value = run.beta
+  solver = run.solver
+  baseline.value = run.curve[0] ?? run.solver.bestLength
+  history.value = run.iterations
+  viewGeneration(target)
+  if (compareMode.value && compareNarration.value) {
+    narration.value = `${compareNarration.value} 当前查看 β=${run.beta} 第 ${generation.value} 代：微步与概率带都读这一代自己的抽样记录，不会重抽随机数。`
+  }
+}
+
+function enterCompare(): void {
+  if (compareMode.value) return
+  frame.pause()
+  if (!compareRuns.value) compareRuns.value = buildCompareRuns()
+  singleSnapshot = {
+    solver,
+    baseline: baseline.value,
+    history: history.value,
+    generation: generation.value,
+    selectedAnt: selectedAnt.value,
+    microStep: microStep.value,
+    done: done.value,
+    narration: narration.value,
+    codeLine: codeLine.value,
+  }
+  compareMode.value = true
+  focusCompareRun(compareBeta.value, 1)
+}
+
+/** 一键恢复单实例：把进入对照前的求解器、历史与回放位置原样放回 */
+function exitCompare(): void {
+  if (!compareMode.value) return
+  frame.pause()
+  compareMode.value = false
+  const saved = singleSnapshot
+  singleSnapshot = null
+  if (saved) {
+    restoringSingle = true
+    solver = saved.solver
+    baseline.value = saved.baseline
+    history.value = saved.history
+    generation.value = saved.generation
+    selectedAnt.value = saved.selectedAnt
+    microStep.value = saved.microStep
+    done.value = saved.done
+    narration.value = saved.narration
+    codeLine.value = saved.codeLine
+    // watch(selectedAnt) 是异步回调：等它跑完再放开，微步才不会被改成整代
+    void nextTick(() => {
+      restoringSingle = false
+      microStep.value = saved.microStep
+      frame.drawNow()
+    })
+  }
+  frame.drawNow()
+}
+
+const compareNarration = computed(() => {
+  const facts = compareFacts.value
+  if (!facts) return ''
+  return `β 对照：同一张地图、12 只蚂蚁、α=1、ρ=0.25、Q=120、同一求解种子，只把 β 从 3 换成 4。第 1 代 β=4 领先（${facts.gen1B4.toFixed(3)} < ${facts.gen1B3.toFixed(3)}），第 7 代 β=3 反超（${facts.gen7B3.toFixed(3)} < ${facts.gen7B4.toFixed(3)}），终局按这组固定条件：β=3 停在 ${facts.finalB3.toFixed(3)}，β=4 停在 ${facts.finalB4.toFixed(3)}。`
+})
+
+/** 第 1 代点选一只蚂蚁：沿用同一份记录，只换查看对象 */
+function pickCompareAnt(index: number): void {
+  if (!compareMode.value) return
+  selectedAnt.value = index
+  if (generation.value !== 1) viewGeneration(1)
+  else frame.drawNow()
+}
+
 watch(
   params,
   () => {
@@ -185,6 +423,7 @@ watch(
 )
 
 watch(selectedAnt, () => {
+  if (restoringSingle) return
   microStep.value = maxMicro.value
   frame.drawNow()
 })
@@ -436,7 +675,7 @@ function draw(alpha: number): void {
 <template>
   <VizFrame
     title="蚁群算法 · 信息素如何找到短路径"
-    subtitle="首帧是最近邻基准；每代所有蚂蚁各构造一圈，路线闭合回起点。选中蚂蚁后可微步查看每次选边的概率带、累积区间与命中项"
+    subtitle="首帧是最近邻基准；每代所有蚂蚁各构造一圈，路线闭合回起点。选中蚂蚁后可微步查看每次选边的概率带、累积区间与命中项；开启「β 对照」可并排看 β=3 与 β=4 的历史最优曲线"
     stage-label="蚁群算法路径动画"
     :narration="narration"
     :pseudocode="[
@@ -468,9 +707,163 @@ function draw(alpha: number): void {
         aria-label="蚁群算法在 14 个城市上的路径动画：细线表示信息素强度，深色折线是当前最优路径，橙色小点表示沿闭合路线移动的蚂蚁，蓝色圆圈是选中蚂蚁的真实起点；底部两条概率带显示抽样 u、累积区间和命中项。"
       />
 
+      <div
+        v-if="compareMode && compareChart"
+        class="mt-3 rounded border border-line bg-paper-2 px-3 py-3 text-[11px] leading-relaxed text-ink-muted"
+      >
+        <p class="text-xs font-medium text-ink">β 对照 · 历史最优长度（第 0–40 代）</p>
+        <p class="mt-0.5 text-ink-subtle">
+          固定条件：同图 14 城（seed 20261201）· 12 蚁 · α=1 · ρ=0.25 · Q=120 · 求解种子 20261201，只把 β 从 3 换成 4。
+        </p>
+        <svg
+          class="mt-2 block h-auto w-full max-w-full"
+          :viewBox="`0 0 ${compareChart.width} ${compareChart.height}`"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="β=3 与 β=4 两条历史最优长度曲线：第 0 代同为最近邻基准 3.787；第 1 代 β=4 更低，第 7 代起 β=3 更低。"
+        >
+          <line
+            v-for="tick in compareChart.yTicks"
+            :key="`y-${tick.value}`"
+            :x1="compareChart.left"
+            :x2="compareChart.right"
+            :y1="tick.y"
+            :y2="tick.y"
+            stroke="var(--color-line)"
+            stroke-width="1"
+          />
+          <line
+            v-for="tick in compareChart.xTicks"
+            :key="`x-${tick.value}`"
+            :x1="tick.x"
+            :x2="tick.x"
+            :y1="compareChart.top"
+            :y2="compareChart.bottom"
+            stroke="var(--color-line)"
+            stroke-width="1"
+          />
+          <line
+            :x1="compareChart.divergenceX"
+            :x2="compareChart.divergenceX"
+            :y1="compareChart.top"
+            :y2="compareChart.bottom"
+            stroke="var(--color-line-strong)"
+            stroke-width="1"
+            stroke-dasharray="3 3"
+          />
+          <polyline
+            :points="compareChart.path4"
+            fill="none"
+            stroke="var(--color-s2)"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+          <polyline
+            :points="compareChart.path3"
+            fill="none"
+            stroke="var(--color-s1)"
+            stroke-width="1.8"
+            stroke-linejoin="round"
+            stroke-linecap="round"
+          />
+          <circle
+            v-for="marker in compareChart.markers"
+            :key="`m4-${marker.generation}`"
+            :cx="marker.x"
+            :cy="marker.y4"
+            r="2.2"
+            fill="var(--color-s2)"
+          />
+          <circle
+            v-for="marker in compareChart.markers"
+            :key="`m3-${marker.generation}`"
+            :cx="marker.x"
+            :cy="marker.y3"
+            r="2.2"
+            fill="var(--color-s1)"
+          />
+          <text
+            v-for="tick in compareChart.yTicks"
+            :key="`yt-${tick.value}`"
+            :x="compareChart.left - 4"
+            :y="tick.y + 3"
+            text-anchor="end"
+            font-size="8"
+            fill="var(--color-ink-subtle)"
+          >
+            {{ tick.value.toFixed(2) }}
+          </text>
+          <text
+            v-for="tick in compareChart.xTicks"
+            :key="`xt-${tick.value}`"
+            :x="tick.x"
+            :y="compareChart.height - 8"
+            text-anchor="middle"
+            font-size="8"
+            fill="var(--color-ink-subtle)"
+          >
+            {{ tick.value }}
+          </text>
+          <text
+            :x="compareChart.left - 4"
+            :y="compareChart.height - 8"
+            text-anchor="end"
+            font-size="8"
+            fill="var(--color-ink-subtle)"
+          >
+            代
+          </text>
+        </svg>
+        <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          <span class="flex items-center gap-1.5">
+            <span class="inline-block h-0.5 w-4" style="background: var(--color-s1)" /> β=3
+          </span>
+          <span class="flex items-center gap-1.5">
+            <span class="inline-block h-0.5 w-4" style="background: var(--color-s2)" /> β=4
+          </span>
+          <span class="text-ink-subtle">竖虚线 = 第 1 代分岔；圆点标出表里的五个代数</span>
+        </div>
+
+        <table class="mt-2 w-full table-fixed border-collapse text-left text-[11px]">
+          <caption class="sr-only">第 0/1/5/7/40 代历史最优长度对照</caption>
+          <thead>
+            <tr class="text-ink-subtle">
+              <th scope="col" class="w-[70px] pb-1 font-normal">代</th>
+              <th scope="col" class="pb-1 font-normal">β=3</th>
+              <th scope="col" class="pb-1 font-normal">β=4</th>
+              <th scope="col" class="w-[44px] pb-1 font-normal">领先</th>
+            </tr>
+          </thead>
+          <tbody class="num">
+            <tr v-for="row in compareRows" :key="row.generation" class="border-t border-line">
+              <td class="py-1 text-ink-muted">第 {{ row.generation }} 代</td>
+              <td class="py-1 text-ink">{{ row.b3.toFixed(3) }}</td>
+              <td class="py-1 text-ink">{{ row.b4.toFixed(3) }}</td>
+              <td class="py-1 text-ink-muted">{{ row.leader }}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <p v-if="compareFacts" class="mt-2 text-ink">
+          第 1 代 β=4 领先（{{ compareFacts.gen1B4.toFixed(3) }} &lt;
+          {{ compareFacts.gen1B3.toFixed(3) }}），第 7 代 β=3 反超（{{ compareFacts.gen7B3.toFixed(3) }}
+          &lt; {{ compareFacts.gen7B4.toFixed(3) }}），终局按这组固定条件：β=3 停在
+          {{ compareFacts.finalB3.toFixed(3) }}，β=4 停在 {{ compareFacts.finalB4.toFixed(3) }}。
+        </p>
+        <p class="mt-1">
+          整代更新：同一代 12 只蚂蚁共用「代初」的同一份信息素快照，各自独立抽样；先跑完的蚂蚁不会把信息素留给同代其他蚂蚁，
+          挥发与 Q/L 沉积都要等这一代 12 条路线全部走完再一起做。所以第 1 代的分岔只由 β 决定，不是「谁先跑完谁先留痕」。
+        </p>
+        <p class="mt-1">
+          两条曲线用同一个求解种子：同一只蚂蚁、同一次选边消耗的是同一条 [0,1) 随机数 r，只是 Σw 不同，
+          r 落进的累积区间就不同——β 改的是权重比例，对照里没有重抽随机数。换城市数、蚂蚁数或 ρ，谁赢不一定。
+        </p>
+      </div>
+
       <div class="mt-3 rounded border border-line bg-paper-2 px-3 py-2 text-[11px] leading-relaxed text-ink-muted">
         <p class="text-xs font-medium text-ink">
-          第 {{ generation }} 代 · 蚂蚁 {{ selectedAnt + 1 }} 的抽样记录
+          第 {{ generation }} 代 · 蚂蚁 {{ selectedAnt + 1 }} 的抽样记录<template v-if="compareMode">（β={{ compareBeta }} 对照）</template>
         </p>
         <template v-if="record">
           <p class="num mt-1">
@@ -528,6 +921,71 @@ function draw(alpha: number): void {
     </template>
 
     <template #params>
+      <div class="rounded border border-line bg-paper px-3 py-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs text-ink-muted">β 对照（β=3 vs β=4）</span>
+          <button
+            type="button"
+            role="switch"
+            :aria-checked="compareMode"
+            class="inline-flex min-h-9 items-center rounded border px-3 text-[11px] transition-colors duration-150"
+            :class="
+              compareMode
+                ? 'border-brand bg-brand-soft text-brand'
+                : 'border-line-strong text-ink hover:bg-paper-3'
+            "
+            @click="compareMode ? exitCompare() : enterCompare()"
+          >
+            {{ compareMode ? '恢复单实例' : '开启对照' }}
+          </button>
+        </div>
+        <p class="mt-1 text-[11px] leading-relaxed text-ink-subtle">
+          {{
+            compareMode
+              ? '对照固定 12 蚁、α=1、ρ=0.25、Q=120、同种子，参数滑块暂时收起；恢复后单实例的代数回放、微步与选中蚂蚁都还在。'
+              : '默认关闭，单实例交互不变。开启后同一地图、同一求解种子，只把 β 从 3 换成 4，各跑 40 代。'
+          }}
+        </p>
+      </div>
+      <div v-if="compareMode" class="rounded border border-line bg-paper px-3 py-2">
+        <p class="text-xs font-medium text-ink">第 1 代分岔</p>
+        <div class="mt-1 grid grid-cols-2 gap-1">
+          <button
+            v-for="beta in COMPARE_BETAS"
+            :key="beta"
+            type="button"
+            class="inline-flex min-h-9 items-center justify-center rounded border px-1 text-[11px] transition-colors duration-150"
+            :class="
+              beta === compareBeta
+                ? 'border-brand bg-brand-soft text-brand'
+                : 'border-line-strong text-ink hover:bg-paper-3'
+            "
+            @click="focusCompareRun(beta, 1)"
+          >
+            β={{ beta }} 第 1 代
+          </button>
+        </div>
+        <p class="mt-2 text-[11px] leading-relaxed text-ink-subtle">
+          点选一只蚂蚁：主图、概率带与微步切到 β={{ compareBeta }} 这一代自己的抽样记录，不重抽随机数。
+        </p>
+        <div class="mt-1 grid grid-cols-6 gap-1">
+          <button
+            v-for="index in COMPARE_ANTS"
+            :key="index"
+            type="button"
+            class="inline-flex min-h-9 items-center justify-center rounded border text-[11px] transition-colors duration-150"
+            :class="
+              selectedAnt + 1 === index
+                ? 'border-brand bg-brand-soft text-brand'
+                : 'border-line-strong text-ink hover:bg-paper-3'
+            "
+            :aria-pressed="selectedAnt + 1 === index"
+            @click="pickCompareAnt(index - 1)"
+          >
+            {{ index }}
+          </button>
+        </div>
+      </div>
       <label class="block text-xs">
         <span class="text-ink-muted">代（回放）</span>
         <select
@@ -565,7 +1023,7 @@ function draw(alpha: number): void {
           v-model.number="selectedAnt"
           class="mt-1 min-h-11 w-full rounded border border-line-strong bg-paper px-2 text-xs"
         >
-          <option v-for="index in params.ants" :key="index" :value="index - 1">蚂蚁 {{ index }}</option>
+          <option v-for="index in antCount" :key="index" :value="index - 1">蚂蚁 {{ index }}</option>
         </select>
       </label>
       <label v-if="record" class="block text-xs">
@@ -589,7 +1047,7 @@ function draw(alpha: number): void {
           显示整代路线
         </button>
       </label>
-      <label class="block text-xs">
+      <label v-if="!compareMode" class="block text-xs">
         <span class="flex justify-between text-ink-muted">
           <span>蚂蚁数 m</span><span class="num">{{ params.ants }}</span>
         </span>
@@ -602,7 +1060,7 @@ function draw(alpha: number): void {
           class="mt-1 w-full accent-brand"
         />
       </label>
-      <label class="block text-xs">
+      <label v-if="!compareMode" class="block text-xs">
         <span class="flex justify-between text-ink-muted">
           <span>信息素权重 α</span><span class="num">{{ params.alpha.toFixed(1) }}</span>
         </span>
@@ -615,7 +1073,7 @@ function draw(alpha: number): void {
           class="mt-1 w-full accent-brand"
         />
       </label>
-      <label class="block text-xs">
+      <label v-if="!compareMode" class="block text-xs">
         <span class="flex justify-between text-ink-muted">
           <span>启发式权重 β</span><span class="num">{{ params.beta.toFixed(1) }}</span>
         </span>
@@ -628,7 +1086,7 @@ function draw(alpha: number): void {
           class="mt-1 w-full accent-brand"
         />
       </label>
-      <label class="block text-xs">
+      <label v-if="!compareMode" class="block text-xs">
         <span class="flex justify-between text-ink-muted">
           <span>挥发率 ρ</span><span class="num">{{ params.rho.toFixed(2) }}</span>
         </span>

@@ -5,9 +5,13 @@ import { DEFAULT_EXPERIMENT_SPEC } from '@/core/experiments/spec'
 import {
   estimateYoyIncrement,
   runExperiment,
+  runPairedNoiseExperiment,
   runSeasonToggleExperiment,
+  type PairedNoiseExperiment,
 } from '@/core/experiments/runner'
 import { buildEvidence, type EvidenceRow } from '@/core/experiments/evidence'
+import NoiseDrawer from './NoiseDrawer.vue'
+import ReplenishmentCompare from './ReplenishmentCompare.vue'
 import SalesChart from './SalesChart.vue'
 
 type Stage = 'prior' | 'revealed' | 'aligned' | 'incremented'
@@ -19,27 +23,45 @@ const LINE_DEFS = [
   { id: 'holt', short: 'Holt', color: 'var(--color-s3)', dash: '2 3' },
 ] as const
 
-/** 主实验：A=9.5、种子 20260303、第 48 月末一次订货；所有数字都由这一份冻结配置算出 */
+/** 主实验：A=9.5、种子 20260303、第 48 月末一次订货；噪声抽屉可临时回放其他种子 */
 const run = runExperiment(DEFAULT_EXPERIMENT_SPEC)
-const train = run.train
-const months = run.months
-const actual = run.actual
-const delta = estimateYoyIncrement(train)
-const lastYearValues = train.slice(train.length - 12)
+const activeSeed = ref(run.seed)
+const paired = shallowRef<PairedNoiseExperiment | null>(null)
+const activePair = computed(() =>
+  activeSeed.value === run.seed
+    ? null
+    : (paired.value?.perSeed.find((entry) => entry.seed === activeSeed.value) ?? null),
+)
+const activeRun = computed(() => activePair.value?.seasonal ?? run)
+const train = computed(() => activeRun.value.train)
+const months = computed(() => activeRun.value.months)
+const actual = computed(() => activeRun.value.actual)
+const delta = computed(() => estimateYoyIncrement(train.value))
+const lastYearValues = computed(() => train.value.slice(train.value.length - 12))
 
-const lines = LINE_DEFS.map((definition) => {
-  const model = run.models.find((entry) => entry.modelId === definition.id)
-  return {
-    ...definition,
-    name: model?.name ?? definition.short,
-    rmse: model?.rmse ?? null,
-    model,
-    points: model?.points.map((point) => point.predicted) ?? [],
-  }
-})
+const lines = computed(() =>
+  LINE_DEFS.map((definition) => {
+    const model = activeRun.value.models.find((entry) => entry.modelId === definition.id)
+    return {
+      ...definition,
+      name: model?.name ?? definition.short,
+      rmse: model?.rmse ?? null,
+      model,
+      points: model?.points.map((point) => point.predicted) ?? [],
+    }
+  }),
+)
 
-const lastYearRmse = run.models.find((model) => model.modelId === 'last-year')?.rmse ?? null
-const yoyRmse = run.models.find((model) => model.modelId === 'yoy-increment')?.rmse ?? null
+const lastYearRmse = computed(
+  () => activeRun.value.models.find((model) => model.modelId === 'last-year')?.rmse ?? null,
+)
+const yoyRmse = computed(
+  () => activeRun.value.models.find((model) => model.modelId === 'yoy-increment')?.rmse ?? null,
+)
+const olsRmse = computed(
+  () => activeRun.value.models.find((model) => model.modelId === 'ols-trend')?.rmse ?? null,
+)
+const seedReplay = computed(() => activeSeed.value !== run.seed)
 
 const stage = ref<Stage>('prior')
 const guess = ref<Guess | null>(null)
@@ -52,14 +74,14 @@ const reducedMotion =
 
 const revealed = computed(() => stage.value !== 'prior')
 const copyValues = computed(() =>
-  stage.value === 'aligned' || stage.value === 'incremented' ? lastYearValues : null,
+  stage.value === 'aligned' || stage.value === 'incremented' ? lastYearValues.value : null,
 )
-const increment = computed(() => (stage.value === 'incremented' ? delta : 0))
-const selectedIndex = computed(() => Math.max(0, months.indexOf(selectedMonth.value)))
-const selectedActual = computed(() => actual[selectedIndex.value] ?? Number.NaN)
+const increment = computed(() => (stage.value === 'incremented' ? delta.value : 0))
+const selectedIndex = computed(() => Math.max(0, months.value.indexOf(selectedMonth.value)))
+const selectedActual = computed(() => actual.value[selectedIndex.value] ?? Number.NaN)
 
 const chartLines = computed(() =>
-  lines.map((line) => ({
+  lines.value.map((line) => ({
     id: line.id,
     short: line.short,
     color: line.color,
@@ -81,24 +103,33 @@ function signed(value: number | undefined, digits = 2): string {
 }
 
 function pointOf(lineId: string, month: number) {
-  const line = lines.find((entry) => entry.id === lineId)
-  const index = months.indexOf(month)
+  const line = lines.value.find((entry) => entry.id === lineId)
+  const index = months.value.indexOf(month)
   if (!line || index < 0) return null
   return line.model?.points[index] ?? null
 }
 
 const errors52 = computed(() =>
-  lines.map((line) => signed(pointOf(line.id, 52)?.signedError)).join(' / '),
+  lines.value.map((line) => signed(pointOf(line.id, 52)?.signedError)).join(' / '),
 )
+
+const month52Phrase = computed(() => {
+  const errors = lines.value.map((line) => pointOf(line.id, 52)?.signedError ?? Number.NaN)
+  if (errors.every((value) => Number.isFinite(value) && value > 0)) return '三条线都低估'
+  if (errors.every((value) => Number.isFinite(value) && value < 0)) return '三条线都高估'
+  return '三条线方向不一致'
+})
 
 const guessVerdict = computed(() => {
   if (guess.value === null || guess.value === 'unsure') {
-    return '没先选也可以：三条线在第 52 月都低估了。'
+    return `没先选也可以：第 52 月${month52Phrase.value}。`
   }
-  const line = lines.find((entry) => entry.id === guess.value)
+  const line = lines.value.find((entry) => entry.id === guess.value)
   const point = pointOf(guess.value, 52)
   if (!line || !point) return ''
-  return `你选了 ${line.short}：第 52 月它低估了 ${fmt(point.signedError, 2)} 件。`
+  const verb =
+    point.signedError > 0 ? '低估' : point.signedError < 0 ? '高估' : '正好命中'
+  return `你选了 ${line.short}：第 52 月它${verb} ${fmt(Math.abs(point.signedError), 2)} 件。`
 })
 
 const chartCaption = computed(() =>
@@ -109,6 +140,9 @@ const chartCaption = computed(() =>
 
 const liveMessage = computed(() => {
   if (stage.value === 'prior') return ''
+  if (seedReplay.value) {
+    return `已回放噪声种子 ${activeSeed.value} 的一次实验：主图与读数已切换到该种子。`
+  }
   if (seasonOn.value) return '已切换到关闭季节的两组成绩，并排显示 A=9.5 与 A=0。'
   if (stage.value === 'revealed') return '已揭晓第 49–60 月实测值，月份读数与逐月误差已出现。'
   if (stage.value === 'aligned') return '已把第 37–48 月的真实销量对齐到第 49–60 月。'
@@ -116,14 +150,14 @@ const liveMessage = computed(() => {
 })
 
 const rmseSummary = computed(() =>
-  lines.map((line) => `${line.short} ${fmt(line.rmse, 3)}`).join(' · '),
+  lines.value.map((line) => `${line.short} ${fmt(line.rmse, 3)}`).join(' · '),
 )
 
 const titleLines = computed<[string, string]>(() => {
   if (seasonOn.value) return ['关掉旺季，', '优势就没了']
   if (stage.value === 'revealed') return ['第 52 月，', '三条线都低估了']
   if (stage.value === 'aligned') return ['去年同月，', '只补了形状']
-  if (stage.value === 'incremented') return ['补上增长，', `误差降到 ${fmt(yoyRmse, 3)}`]
+  if (stage.value === 'incremented') return ['补上增长，', `误差降到 ${fmt(yoyRmse.value, 3)}`]
   return ['同一份销量，', '三条线，信谁？']
 })
 
@@ -133,23 +167,27 @@ const stageIntro = computed(() => {
     return `三条线在第 52 月都低估：${errors52.value} 件。它们一起漏掉了旺季。`
   }
   if (stage.value === 'aligned') {
-    return `第 37–48 月的真实销量整体右移 12 个月，RMSE ${fmt(lastYearRmse, 3)} 件：只复制了季节形状，没有增长。`
+    return `第 37–48 月的真实销量整体右移 12 个月，RMSE ${fmt(lastYearRmse.value, 3)} 件：只复制了季节形状，没有增长。`
   }
   if (seasonOn.value) {
-    return `A 从 9.5 改成 0 后，Holt 以 ${fmt(bestSeasonOff.value?.rmse, 3)} 件成为七法最低；新对照二 ${fmt(yoySeasonOff.value, 3)} 件，几乎没变。`
+    return `A 从 9.5 改成 0 后，${bestSeasonOff.value?.name ?? '—'} 以 ${fmt(bestSeasonOff.value?.rmse, 3)} 件成为七法最低；新对照二 ${fmt(yoySeasonOff.value, 3)} 件。`
   }
-  return `每个点同时上移 Δ = ${fmt(delta, 2)} 件，RMSE 降到 ${fmt(yoyRmse, 3)} 件；移动的是同一组真实数据。`
+  return `每个点同时上移 Δ = ${fmt(delta.value, 2)} 件，RMSE 降到 ${fmt(yoyRmse.value, 3)} 件；移动的是同一组真实数据。`
 })
 
 const primaryLabel = computed(() => {
   if (seasonOn.value) return '恢复 A=9.5'
   if (stage.value === 'prior') return '揭开后 12 个月'
   if (stage.value === 'revealed') return '把去年同月对齐'
-  if (stage.value === 'aligned') return `加上平均同比增量（${fmt(delta, 2)} 件）`
+  if (stage.value === 'aligned') return `加上平均同比增量（${fmt(delta.value, 2)} 件）`
   return '关闭季节波动'
 })
 
 const evidence = computed(() => {
+  const entry = activePair.value
+  if (entry) {
+    return buildEvidence({ seasonal: entry.seasonal, seasonOff: entry.seasonOff })
+  }
   const result = season.value
   if (!result) return null
   return buildEvidence({ seasonal: result.seasonal, seasonOff: result.seasonOff })
@@ -177,7 +215,7 @@ const bestSeasonal = computed(() => bestOf(evidence.value?.table.rows ?? [], 'se
 const bestSeasonOff = computed(() => bestOf(evidence.value?.table.rows ?? [], 'seasonOffRmse'))
 
 const selectedRows = computed(() =>
-  lines.map((line) => {
+  lines.value.map((line) => {
     const point = line.model?.points[selectedIndex.value]
     return {
       id: line.id,
@@ -197,7 +235,7 @@ const direction = computed(() => {
 
 const errorExtent = computed(() => {
   let max = 1
-  for (const line of lines) {
+  for (const line of lines.value) {
     for (const point of line.model?.points ?? []) {
       max = Math.max(max, Math.abs(point.signedError))
     }
@@ -212,22 +250,22 @@ function barY(error: number | undefined): number {
 }
 
 function errorLabel(month: number): string {
-  const index = months.indexOf(month)
-  const parts = lines.map(
+  const index = months.value.indexOf(month)
+  const parts = lines.value.map(
     (line) => `${line.short} ${signed(line.model?.points[index]?.signedError)} 件`,
   )
-  return `第 ${month} 月，实测 ${fmt(actual[index], 1)} 件，误差 ${parts.join('，')}`
+  return `第 ${month} 月，实测 ${fmt(actual.value[index], 1)} 件，误差 ${parts.join('，')}`
 }
 
 function selectMonth(month: number): void {
-  if (!revealed.value || !months.includes(month)) return
+  if (!revealed.value || !months.value.includes(month)) return
   selectedMonth.value = month
 }
 
 function stepMonth(step: number): void {
-  const index = months.indexOf(selectedMonth.value)
-  const next = Math.min(months.length - 1, Math.max(0, index + step))
-  const month = months[next]
+  const index = months.value.indexOf(selectedMonth.value)
+  const next = Math.min(months.value.length - 1, Math.max(0, index + step))
+  const month = months.value[next]
   if (month !== undefined) selectedMonth.value = month
 }
 
@@ -249,7 +287,7 @@ function advance(): void {
     stage.value = 'incremented'
     return
   }
-  if (!season.value) season.value = runSeasonToggleExperiment()
+  if (!activePair.value && !season.value) season.value = runSeasonToggleExperiment()
   seasonOn.value = true
 }
 
@@ -257,6 +295,22 @@ function reset(): void {
   stage.value = 'prior'
   seasonOn.value = false
   selectedMonth.value = 52
+  activeSeed.value = run.seed
+}
+
+function loadPaired(): void {
+  if (!paired.value) paired.value = runPairedNoiseExperiment()
+}
+
+function applySeed(seed: number): void {
+  if (seed === activeSeed.value) return
+  activeSeed.value = seed
+  seasonOn.value = false
+}
+
+function restoreDefaultSeed(): void {
+  activeSeed.value = run.seed
+  seasonOn.value = false
 }
 
 const guessOptions: { value: Guess; label: string }[] = [
@@ -323,6 +377,22 @@ const guessOptions: { value: Guess; label: string }[] = [
           <template v-if="revealed">
             <p class="mt-3 text-sm leading-relaxed text-ink">{{ guessVerdict }}</p>
             <p class="num mt-2 text-xs text-ink-subtle">12 期 RMSE（件）：{{ rmseSummary }}</p>
+            <p
+              v-if="seedReplay"
+              class="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-[11.5px] leading-relaxed text-ink-muted"
+            >
+              <span>
+                正在回放种子 {{ activeSeed }}：新对照二 {{ fmt(yoyRmse, 3) }} 件 · OLS
+                {{ fmt(olsRmse, 3) }} 件。
+              </span>
+              <button
+                type="button"
+                class="text-brand underline decoration-line-strong underline-offset-4"
+                @click="restoreDefaultSeed"
+              >
+                恢复默认种子 {{ run.seed }}
+              </button>
+            </p>
           </template>
         </div>
 
@@ -397,7 +467,9 @@ const guessOptions: { value: Guess; label: string }[] = [
           </div>
 
           <p v-if="revealed" class="mt-2 text-[12px] leading-relaxed text-ink-muted">
-            第 52 月：三条线都低估（实际 − 预测 = {{ errors52 }} 件）；点第 57 月，方向反过来。
+            第 52 月：{{ month52Phrase }}（实际 − 预测 = {{ errors52 }} 件）；{{
+              seedReplay ? '点第 57 月可核对方向。' : '点第 57 月，方向反过来。'
+            }}
           </p>
 
           <div v-if="revealed" class="mt-3 border border-line bg-paper-2 p-3">
@@ -583,7 +655,8 @@ const guessOptions: { value: Guess; label: string }[] = [
 
           <div class="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
             <p class="text-[11px] leading-relaxed text-ink-subtle">
-              合成销量 · 固定种子 20260303 · 第 1–48 月全部参与拟合，第 49–60 月真值先冻结、后评分。
+              合成销量 · 固定种子 {{ activeSeed }}{{ seedReplay ? '（抽屉回放）' : '' }} · 第 1–48
+              月全部参与拟合，第 49–60 月真值先冻结、后评分。
             </p>
             <RouterLink
               to="/algorithms"
@@ -652,9 +725,22 @@ const guessOptions: { value: Guess; label: string }[] = [
           </tbody>
         </table>
         <p class="mt-2 text-[11px] leading-relaxed text-ink-subtle">
-          单位：件，RMSE 越小越好。这是单条序列的单次结果，不是 30 个种子的平均；也不构成显著性结论。
+          单位：件，RMSE 越小越好。这是单条序列的单次结果，不是 30 个种子的平均；30
+          个种子的重复性见下方“换一批噪声”，也不构成显著性结论。
         </p>
       </section>
+
+      <NoiseDrawer
+        v-if="stage === 'incremented'"
+        :paired="paired"
+        :active-seed="activeSeed"
+        :default-seed="run.seed"
+        @open="loadPaired"
+        @select-seed="applySeed"
+        @reset-seed="restoreDefaultSeed"
+      />
+
+      <ReplenishmentCompare v-if="stage === 'incremented'" />
     </div>
   </section>
 </template>
