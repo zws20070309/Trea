@@ -8,7 +8,13 @@ import {
   generateSalesSeries,
   type SeriesPayload,
 } from '@/data/benchmarks'
-import { DEFAULT_EXPERIMENT_SPEC, EXPERIMENT_MODELS, SEASON_OFF_SPEC, createExperimentSpec } from '@/core/experiments/spec'
+import {
+  DEFAULT_EXPERIMENT_SPEC,
+  EXPERIMENT_MODELS,
+  ROLLING_EXPERIMENT_SPEC,
+  SEASON_OFF_SPEC,
+  createExperimentSpec,
+} from '@/core/experiments/spec'
 import type { ExperimentModelId } from '@/core/experiments/spec'
 import {
   PAIRED_SEEDS,
@@ -295,6 +301,128 @@ describe('年初一次订货 / 每月补货', () => {
     expect(ols?.rankChanged).toBe(true)
     expect(naive?.rmseChange).toBeLessThan(0)
     expect(ols?.rmseChange).toBeGreaterThan(0)
+  })
+})
+
+describe('T04 改未来真值不影响已冻结预测', () => {
+  const truth = generateSalesSeries().values
+
+  /** 从第 fromMonth 期起只改未来真值；第 1…fromMonth−1 期（训练/历史）逐项保持原值 */
+  function patchFutureTruth(
+    values: number[],
+    fromMonth: number,
+    shift: (month: number) => number,
+  ): number[] {
+    return values.map((value, index) =>
+      index + 1 >= fromMonth ? value + shift(index + 1) : value,
+    )
+  }
+
+  function pointsOf(run: ExperimentRun, id: ExperimentModelId) {
+    const model = run.models.find((entry) => entry.modelId === id)
+    expect(model, `应有模型 ${id}`).toBeDefined()
+    return new Map(model!.points.map((point) => [point.month, point]))
+  }
+
+  it('annual：第 49–60 月真值改变后七法预测逐点不变，RMSE 只随真值重算', () => {
+    const original = runExperiment(DEFAULT_EXPERIMENT_SPEC, truth)
+    expect(original.actual).toEqual(truth.slice(48, 60))
+    const patchedTruth = patchFutureTruth(truth, 49, (month) => 40 + (month - 48) ** 2)
+    const patched = runExperiment(DEFAULT_EXPERIMENT_SPEC, patchedTruth)
+
+    expect(patched.spec.specId).toBe(original.spec.specId)
+    expect(patched.months).toEqual(original.months)
+    expect(patched.train).toEqual(original.train)
+    expect(patched.train).toEqual(truth.slice(0, 48))
+    expect(patched.actual).not.toEqual(original.actual)
+
+    for (const model of original.models) {
+      const other = patched.models.find((entry) => entry.modelId === model.modelId)
+      expect(other, `应有模型 ${model.modelId}`).toBeDefined()
+
+      const frozen = model.points.map((point) => point.predicted)
+      expect(frozen).toHaveLength(12)
+      expect(other!.points.map((point) => point.predicted)).toEqual(frozen)
+
+      // 预测只由第 1–48 月训练段决定：同一训练段重算得到逐位相同的 12 期预测
+      const again = forecastModel(model.modelId, original.train, 12, model.hyperparams)
+      expect(again.ok).toBe(true)
+      if (again.ok) expect(again.forecast).toEqual(frozen)
+
+      // 指标随真值变化：同一份预测配上新真值重算 RMSE
+      expect(other!.points.map((point) => point.actual)).toEqual(patched.actual)
+      const manualRmse = Math.sqrt(
+        other!.points.reduce((sum, point) => sum + (point.actual - point.predicted) ** 2, 0) /
+          other!.points.length,
+      )
+      expect(other!.rmse).not.toBeNull()
+      expect(other!.rmse).toBeCloseTo(manualRmse, 12)
+      expect(Math.abs(other!.rmse! - model.rmse!)).toBeGreaterThan(1e-9)
+    }
+
+    // 同一生成参数却改动了真值：可以并排看数，但不能声称「可对照」
+    const comparison = compareExperimentRuns(original, patched)
+    expect(comparison.sameTruth).toBe(false)
+    expect(comparison.comparable).toBe(false)
+    expect(comparison.differences.join('｜')).toContain('同一生成参数下评测真值不同')
+    for (const row of comparison.rows) {
+      const before = original.models.find((model) => model.modelId === row.modelId)
+      const after = patched.models.find((model) => model.modelId === row.modelId)
+      expect(row.status).toBe('ok')
+      expect(row.rmseA).toBeCloseTo(before!.rmse!, 12)
+      expect(row.rmseB).toBeCloseTo(after!.rmse!, 12)
+      expect(row.delta).toBeCloseTo(after!.rmse! - before!.rmse!, 12)
+    }
+  })
+
+  it('rolling：每个预测只用当时可见数据，改第 t 月之后的真值不动第 49–t 月既有预测', () => {
+    const original = runExperiment(ROLLING_EXPERIMENT_SPEC, truth)
+    expect(original.mode).toBe('rolling')
+    expect(original.months[0]).toBe(49)
+    expect(original.months[11]).toBe(60)
+
+    // 第 t 月的单步预测可以只用第 1…t−1 月重算出来：当时看不到第 t 月及以后的真值
+    for (const model of original.models) {
+      for (const point of model.points) {
+        const visible = forecastModel(
+          model.modelId,
+          truth.slice(0, point.month - 1),
+          1,
+          model.hyperparams,
+        )
+        expect(visible.ok, `${model.modelId} 第 ${point.month} 月应可用历史窗口拟合`).toBe(true)
+        if (visible.ok) expect(point.predicted).toBe(visible.forecast[0])
+      }
+    }
+
+    for (const cut of [49, 52, 55, 58]) {
+      const patched = runExperiment(
+        ROLLING_EXPERIMENT_SPEC,
+        patchFutureTruth(truth, cut + 1, (month) => (month - cut) * 30),
+      )
+      expect(patched.actual).not.toEqual(original.actual)
+
+      for (const model of original.models) {
+        const after = pointsOf(patched, model.modelId)
+        for (const point of model.points) {
+          if (point.month > cut) continue
+          expect(after.get(point.month)?.predicted, `${model.modelId} 第 ${point.month} 月`).toBe(
+            point.predicted,
+          )
+        }
+      }
+
+      // 末值对照：第 cut+1 月仍只用第 cut 月及更早的数据，第 cut+2 月才会读到被改动的真值
+      const naiveBefore = pointsOf(original, 'naive')
+      const naiveAfter = pointsOf(patched, 'naive')
+      expect(naiveAfter.get(cut + 1)?.predicted).toBe(naiveBefore.get(cut + 1)?.predicted)
+      expect(naiveAfter.get(cut + 2)?.predicted).not.toBe(naiveBefore.get(cut + 2)?.predicted)
+
+      // 预测前缀冻结，但指标按新真值重算
+      const naiveModelBefore = original.models.find((model) => model.modelId === 'naive')!
+      const naiveModelAfter = patched.models.find((model) => model.modelId === 'naive')!
+      expect(Math.abs(naiveModelAfter.rmse! - naiveModelBefore.rmse!)).toBeGreaterThan(1e-9)
+    }
   })
 })
 
