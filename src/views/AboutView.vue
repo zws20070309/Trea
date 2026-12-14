@@ -25,11 +25,11 @@ const syncNarrow = () => {
 /** 六张过程图走 src 资源导入：单文件构建会把它们内联成 base64，断网打开也不破图 */
 const shots = [
   { src: shotIdeation, caption: '01 · 立项：先查清比赛规则' },
-  { src: shotRebuild, caption: '02 · 重构：算法图鉴的第一版' },
-  { src: shotPolish, caption: '03 · 打磨：夜间模式与动效' },
+  { src: shotRebuild, caption: '02 · 重构：从 25 到 38 个算法' },
+  { src: shotPolish, caption: '03 · 打磨：让每个页面都能读' },
   { src: shotFormula, caption: '04 · 审校：公式逐条修正' },
   { src: shotWrapup, caption: '05 · 收尾：写下做这件事的理由' },
-  { src: shotSecurity, caption: '06 · 安全：复现漏洞再修复' },
+  { src: shotSecurity, caption: '06 · 安全与可信：先复现再修复' },
 ]
 
 function syncSunColor(): void {
@@ -354,12 +354,12 @@ onBeforeUnmount(() => {
           <span class="about-kicker-rule" aria-hidden="true" />
           Gallery / 创作过程
         </p>
-        <h2 class="about-gallery-title">这六张截图，来自我和 AI 的对话。</h2>
+        <h2 class="about-gallery-title">这六张过程卡，记录白箱的两次重构。</h2>
         <p class="about-gallery-lede">
-          从立项查规则、重构算法图鉴，到公式审校、关于页收尾与安全加固，
-          下面六张都是创作过程中的真实对话截图——点一下文件夹把它们摊开，再点一下收回。
+          从立项查规则、把 25 个算法扩到 38 个，到公式审校、关于页收尾与安全加固，
+          下面六张是创作过程记录卡——点一下文件夹把它们摊开，再点一下收回。
         </p>
-        <GalleryFolder title="创作对话 · 组图 01" hint="点一下文件夹" :items="shots" />
+        <GalleryFolder title="创作过程 · 组图 01" hint="点一下文件夹" :items="shots" />
         <p class="about-gallery-note">
           线上版本仍保留 public/about 下的原图；单文件版把同一组图内联进 HTML，断网打开也不会破图。
         </p>
